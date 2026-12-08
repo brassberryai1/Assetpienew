@@ -61,14 +61,97 @@ function renderSideUser() {
   const sn = $('#sideScopeName');if (sn) sn.textContent = scopeName();
 }
 // 4.21: simple menu - a short, plain-word menu (default); Settings > Behaviour brings the full menu back
-var MENU_SIMPLE = [['dashboard', 'Home'], ['holdings', 'My money'], ['stocks', 'Shares'], ['mfs', 'Mutual funds'], ['fds', 'FD'], ['reports', 'Reports'], ['news', 'News'], ['reminders', 'Alerts'], ['import', 'Add data'], ['settings', 'Settings']];
+var MENU_SIMPLE = [['dashboard', 'Home'], ['holdings', 'My money'], ['stocks', 'Shares'], ['mfs', 'Mutual funds'], ['fds', 'FD'], ['signals', 'Charts & patterns'], ['fundamentals', 'P/E & ratios'], ['reports', 'Reports'], ['news', 'News'], ['reminders', 'Alerts'], ['import', 'Add data'], ['settings', 'Settings']]; // 4.22: charts & ratios back; 4.23: sub menus (MENU_SUBS)
+// 4.23: nothing is hidden - the rest of the screens sit one level down, under the entry they belong to
+// (tap the little arrow beside an entry to open / close its sub menu; the entry itself still opens its own screen)
+var MENU_SUBS = { stocks: [['market', 'Live market']], holdings: [['family', 'Family & profiles'], ['profiles', 'Profiles'], ['docs', 'Documents'], ['sgbs', 'Gold bonds (SGB)'], ['bonds', 'Bonds']], reports: [['analysis', 'Analysis & tax'], ['downloads', 'Downloads']], import: [['apikeys', 'API keys & live data']] };
+var menuOpenSubs = (function () { try { return JSON.parse(localStorage.getItem('mv_menu_open') || '{}') || {}; } catch (e) { return {}; } })();
+function menuSubParent(tab) { for (const k in MENU_SUBS) { if (MENU_SUBS[k].some(r => { return r[0] === tab; })) return k; } return ''; }
+function menuToggleSub(parent, on) {
+  menuOpenSubs[parent] = on === undefined ? !menuOpenSubs[parent] : !!on;
+  try { localStorage.setItem('mv_menu_open', JSON.stringify(menuOpenSubs)); } catch (e) { }
+  menuSubsApply();
+}
+// order, indent, arrows and open / closed state of the drawer / sidebar buttons
+function menuSubsApply() {
+  const nav = $('#tabbar'); if (!nav) return;
+  const simple = menuMode() === 'simple';
+  const all = $$('#tabbar [data-tab]');
+  all.forEach((b, i) => { if (b.getAttribute('data-ord') === null) b.setAttribute('data-ord', i); });
+  const order = [];
+  if (simple) {
+    const byTab = {}; all.forEach(b => { byTab[b.getAttribute('data-tab')] = b; });
+    MENU_SIMPLE.forEach(r => { if (byTab[r[0]]) { order.push(byTab[r[0]]); (MENU_SUBS[r[0]] || []).forEach(c => { if (byTab[c[0]]) order.push(byTab[c[0]]); }); } });
+    all.forEach(b => { if (order.indexOf(b) < 0) order.push(b); });
+  } else all.slice().sort((a, b) => { return a.getAttribute('data-ord') - b.getAttribute('data-ord'); }).forEach(b => { order.push(b); });
+  const same = order.every((b, i) => { return $$('#tabbar [data-tab]')[i] === b; });
+  if (!same) order.forEach(b => { nav.appendChild(b); });
+  const activeParent = menuSubParent(tab);
+  all.forEach(b => {
+    const t = b.getAttribute('data-tab');
+    const par = simple ? menuSubParent(t) : '';
+    b.classList.toggle('nav-sub', !!par);
+    b.classList.toggle('sub-closed', !!par && !menuOpenSubs[par] && activeParent !== par);
+    let ch = $('.nav-chev', b);
+    const kids = simple && MENU_SUBS[t] ? MENU_SUBS[t].filter(c => { const cb = $('#tabbar [data-tab="' + c[0] + '"]'); return cb && !cb.hidden; }).length : 0;
+    if (kids) {
+      if (!ch) { ch = document.createElement('i'); ch.className = 'nav-chev'; ch.setAttribute('role', 'button'); ch.setAttribute('tabindex', '0'); ch.onclick = e => { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); }; ch.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); } }; b.appendChild(ch); }
+      const open = !!menuOpenSubs[t] || activeParent === t;
+      ch.textContent = open ? '▾' : '▸'; ch.setAttribute('aria-label', (open ? 'Hide ' : 'Show ') + kids + ' more under ' + ($('span', b) ? $('span', b).textContent : t)); ch.setAttribute('aria-expanded', String(open));
+      ch.setAttribute('data-n', kids);
+    } else if (ch) ch.remove();
+  });
+}
+// 4.24: Detail / Compact view. Compact (default): long cards fold to their heading; tap the heading (or its arrow) to open.
+// "Detail" shows every card in full as before. The bar at the top of each screen switches both ways and has Open all / Fold all.
+function viewMode() { return S.settings.viewMode === 'detail' ? 'detail' : 'compact'; }
+var czOpen = {};
+function czKey(card) { const h = card.firstElementChild; return tab + '|' + (h ? h.textContent.trim().slice(0, 60) : ''); }
+function setViewMode(m) { S.settings.viewMode = m === 'detail' ? 'detail' : 'compact'; saveUi(); render(true); }
+function czSetAll(open) {
+  $$('#main .card.cz').forEach(c => { czOpen[czKey(c)] = open; czPaint(c); });
+}
+function czPaint(c) {
+  const open = !!czOpen[czKey(c)];
+  c.classList.toggle('cz-closed', !open);
+  const ch = $('.cz-chev', c); if (ch) { ch.textContent = open ? '▾' : '▸'; }
+  const h = c.firstElementChild; if (h) h.setAttribute('aria-expanded', String(open));
+}
+function applyViewMode(main) {
+  main = main || $('#main'); if (!main) return;
+  document.body.classList.toggle('view-compact', viewMode() === 'compact');
+  const old = $('#viewBar'); if (old) old.remove();
+  if (tab === 'settings' || tab === 'themes') return;
+  const compact = viewMode() === 'compact';
+  let n = 0;
+  if (compact) {
+    $$('.card', main).forEach(c => {
+      const h = c.firstElementChild;
+      if (!h || h.tagName !== 'H3' || c.classList.contains('cz') || c.closest('.sheet')) return;
+      if (c.scrollHeight < 240) return; // short cards stay open: nothing to save
+      c.classList.add('cz'); n++;
+      const ch = document.createElement('i'); ch.className = 'cz-chev'; ch.setAttribute('aria-hidden', 'true'); h.appendChild(ch);
+      h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0');
+      const tg = e => { if (e.target.closest('a,input,select,textarea') ) return; if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); czOpen[czKey(c)] = !czOpen[czKey(c)]; czPaint(c); };
+      h.addEventListener('click', tg); h.addEventListener('keydown', tg);
+      czPaint(c);
+    });
+  }
+  const bar = document.createElement('div'); bar.id = 'viewBar'; bar.className = 'view-bar';
+  bar.innerHTML = `<span class="vb-seg" role="group" aria-label="Page view"><button type="button" data-vm="compact" class="${compact ? 'on' : ''}" aria-pressed="${compact}">▤ Compact</button><button type="button" data-vm="detail" class="${compact ? '' : 'on'}" aria-pressed="${!compact}">☰ Detail</button></span>${(n ? '<span class="vb-all"><button type="button" data-vall="1">Open all</button><button type="button" data-vall="0">Fold all</button></span>' : '')}`;
+  bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-vm')) setViewMode(b.getAttribute('data-vm')); else if (b.hasAttribute('data-vall')) czSetAll(b.getAttribute('data-vall') === '1'); };
+  main.insertBefore(bar, main.firstChild);
+}
 function menuMode() { return S.settings.menuMode === 'full' ? 'full' : 'simple'; }
 function navigationRoutes() {
   syncDebtNav();
   const btns = $$('#tabbar [data-tab]').filter(b => { return !b.hidden; });
   if (menuMode() === 'simple') {
     const byTab = {}; btns.forEach(b => { byTab[b.getAttribute('data-tab')] = b; });
-    return MENU_SIMPLE.filter(r => { return byTab[r[0]]; }).map(r => { const b = byTab[r[0]]; return { tab: r[0], label: r[1], icon: $('svg', b) ? $('svg', b).outerHTML : '' }; });
+    const out = [];
+    const add = (r, sub) => { const b = byTab[r[0]]; if (b) out.push({ tab: r[0], label: r[1], sub: sub, icon: $('svg', b) ? $('svg', b).outerHTML : '' }); };
+    MENU_SIMPLE.forEach(r => { add(r, false); (MENU_SUBS[r[0]] || []).forEach(c => { add(c, true); }); });
+    return out;
   }
   return btns.map(b => {
     return { tab: b.getAttribute('data-tab'), label: ($('span', b) || {}).textContent || b.getAttribute('data-tab'), icon: $('svg', b) ? $('svg', b).outerHTML : '' };
@@ -100,7 +183,7 @@ function toggleNavTheme() {
 }
 function navRouteHtml(route, style) {
   const role = style === 'sheet' ? '' : ' role="menuitem"';
-  return `<button type="button"${role} class="nav-route nav-route-${esc(style)}" data-navroute="${esc(route.tab)}">${route.icon}<span>${esc(route.label)}</span></button>`;
+  return `<button type="button"${role} class="nav-route nav-route-${esc(style)}${(route.sub ? ' nav-route-subitem' : '')}" data-navroute="${esc(route.tab)}">${route.icon}<span>${esc(route.label)}</span></button>`;
 }
 function openNavSheet() {
   closeDrawer(); closeOverflowMenu(false); closeNavFabMenu();

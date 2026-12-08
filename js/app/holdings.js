@@ -565,16 +565,18 @@ function syncDebtNav() {
   $$('#tabbar [data-tab]').forEach(b => {
     const t = b.getAttribute('data-tab');
     if (t !== 'sgbs' && t !== 'bonds') { // debt rule above wins
-      const hid = simple && !keep[t];
-      if (b.hidden !== hid) { b.hidden = hid; ch = true; }
+      // 4.23: nothing is hidden any more; the other screens are sub items (see menuSubsApply)
+      if (b.hidden !== !debtTabShown(t)) { b.hidden = !debtTabShown(t); ch = true; }
     }
     const sp = $('span', b);
     if (sp) {
       if (!b.getAttribute('data-orig-label')) b.setAttribute('data-orig-label', sp.textContent);
-      const want = simple && lbl[t] ? lbl[t] : b.getAttribute('data-orig-label');
+      const sub = simple && window.MENU_SUBS && menuSubParent(t) ? MENU_SUBS[menuSubParent(t)].filter(c => { return c[0] === t; })[0] : null;
+      const want = simple && lbl[t] ? lbl[t] : (sub ? sub[1] : b.getAttribute('data-orig-label'));
       if (sp.textContent !== want) sp.textContent = want;
     }
   });
+  if (window.menuSubsApply) menuSubsApply();
   if (ch) { const rail = $('#navRail'); if (rail) { rail.innerHTML = ''; if (!rail.hidden) applyMenuLayout(); } }
 }
 function debtSymbols() {

@@ -89,12 +89,31 @@ check('editorial themes: registered, previewed, precached, linked, bundled fonts
   assert.ok(gain && loss, 'gain / loss colours missing');
 });
 
-check('version bumps agree (4.21)', function () {
+check('version bumps agree with version.json', function () {
   var v = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
-  assert.strictEqual(v.version, '4.21');
-  assert.strictEqual(v.history[0].version, '4.21');
-  assert.ok(app.indexOf("var APP_VERSION = '4.21'") > 0, 'APP_VERSION');
-  assert.ok(sw.indexOf("var VERSION = 'b2-web-v4.21'") > 0, 'sw VERSION');
+  assert.strictEqual(v.history[0].version, v.version);
+  assert.ok(app.indexOf("var APP_VERSION = '" + v.version + "'") > 0, 'APP_VERSION');
+  assert.ok(sw.indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0, 'sw VERSION');
+});
+
+check('4.22: Charts & patterns and P/E & ratios are on the simple menu', function () {
+  var m = /var MENU_SIMPLE = \[(.*?)\];/.exec(app)[0];
+  assert.ok(m.indexOf("['signals', 'Charts & patterns']") > 0, 'signals entry missing');
+  assert.ok(m.indexOf("['fundamentals', 'P/E & ratios']") > 0, 'fundamentals entry missing');
+});
+
+check('4.23: simple menu hides nothing: every tab is a top entry or a sub item', function () {
+  var top = /var MENU_SIMPLE = \[(.*?)\];/.exec(app)[1].match(/\['([a-z]+)'/g).map(function (s) { return s.slice(2, -1); });
+  var subs = /var MENU_SUBS = \{(.*?)\};/.exec(app)[1].match(/\['([a-z]+)', '/g).map(function (s) { return s.slice(2, -4); });
+  var tabs = (html.match(/data-tab="([a-z]+)"/g) || []).map(function (s) { return s.slice(10, -1); });
+  tabs.forEach(function (t) { assert.ok(top.indexOf(t) >= 0 || subs.indexOf(t) >= 0, t + ' would be unreachable'); });
+  assert.ok(app.indexOf('function menuSubsApply()') > 0 && app.indexOf('nav-chev') > 0, 'sub menu code missing');
+});
+
+check('4.24: compact / detail view is wired', function () {
+  ['function applyViewMode(', 'function setViewMode(', "id=\"viewCompact\""].forEach(function (f) { assert.ok(app.indexOf(f) > 0, f + ' missing'); });
+  assert.ok(app.indexOf('applyViewMode(main)') > 0, 'renderContent does not call applyViewMode');
+  assert.ok(css.indexOf('.card.cz.cz-closed') > 0, 'css missing');
 });
 
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

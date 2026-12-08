@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v4.21
+# Dugar MarketView (web app) v4.24
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,15 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 4.24
+- **Compact / Detail view** (`S.settings.viewMode`, `applyViewMode()` in `js/app/nav.js`, called from `renderContent`): in Compact (default) cards taller than 240px whose first child is an h3 fold to their heading; tap to open (state in `czOpen`, kept across renders). View bar at the top of every screen: Compact / Detail, Open all / Fold all; also Settings > Behaviour > Compact view. Sub menus stay closed until the arrow is tapped.
+
+## New in 4.23
+- Simple menu **sub menus** (`MENU_SUBS`, `menuSubsApply()` in `js/app/nav.js`): no screen is hidden any more. Sub items sit under Shares, My money, Reports and Add data with an arrow to open / close (state in localStorage `mv_menu_open`; opens itself when you are on a sub screen). Full menu restores the original order.
+
+## New in 4.22
+- Simple menu adds **Charts & patterns** (`signals`) and **P/E & ratios** (`fundamentals`) to `MENU_SIMPLE`; 12 entries, both one tap from the menu.
 
 ## New in 4.21
 - **Simple menu** (`S.settings.menuMode`, `MENU_SIMPLE` in `js/app/nav.js`): the drawer, navigate sheet and FAB menu show 10 plain-word destinations by default; "Simple menu" off in Settings > Behaviour restores the full menu.

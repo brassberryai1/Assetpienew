@@ -84,3 +84,26 @@ html[data-theme="editorialnight"] .kpi small { text-transform: uppercase; letter
 .sum-card .sum-line b { font-weight: 800; }
 .sum-card .row.mt { margin-top: 10px; }
 .news-key { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 4px; margin-right: 5px; vertical-align: 1px; }
+
+/* 4.23: simple menu sub items */
+#tabbar button .nav-chev { margin-left: auto; min-width: 34px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 15px; border-radius: 10px; color: var(--muted); }
+#tabbar button .nav-chev:hover, #tabbar button .nav-chev:focus-visible { background: var(--card2); color: var(--accent); outline: none; }
+#tabbar button.nav-sub { padding-left: 38px; font-size: .93em; }
+#tabbar button.nav-sub svg { width: 18px; height: 18px; opacity: .8; }
+#tabbar button.nav-sub.sub-closed { display: none !important; }
+.nav-route.nav-route-subitem { padding-left: 30px; font-weight: 550; font-size: .93em; }
+.nav-route-sheet.nav-route-subitem { padding-left: 6px; font-size: 11.5px; opacity: .92; }
+#tabbar.grid-mode button.nav-sub { padding-left: 14px; }
+
+/* 4.24: Compact / Detail view */
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.view-bar button { border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 650; padding: 6px 11px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.view-bar .vb-seg { display: inline-flex; gap: 0; }
+.view-bar .vb-seg button:first-child { border-radius: 999px 0 0 999px; }
+.view-bar .vb-seg button:last-child { border-radius: 0 999px 999px 0; margin-left: -1px; }
+.view-bar button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.view-bar .vb-all { display: inline-flex; gap: 6px; }
+.card.cz > h3[role="button"] { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card.cz > h3 .cz-chev { font-style: normal; color: var(--muted); flex: 0 0 auto; min-width: 24px; text-align: center; }
+.card.cz.cz-closed > h3 { margin-bottom: 0; }
+.card.cz.cz-closed > :not(h3) { display: none !important; }

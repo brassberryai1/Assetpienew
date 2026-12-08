@@ -1,14 +1,27 @@
 {
-  "version": "4.21",
+  "version": "4.24",
   "notes": [
-    "Simple menu: a short, plain-word menu (Home, My money, Shares, Mutual funds, FD, Reports, News, Alerts, Add data, Settings). It is the new default; Settings > Behaviour > Simple menu brings the full menu back.",
-    "Price alerts: set above / below targets on your stocks (Alerts screen or Dashboard). Checked on every price refresh, with optional phone notifications.",
-    "Evening summary on the Dashboard: net worth, today's move and top gainer / loser, with Copy and Send on WhatsApp buttons.",
-    "News on your holdings now flags results, dividends and other key events, with a one-tap Results & dividends filter.",
-    "Tax view adds a per family member capital gains table (long / short-term split and an estimated tax if sold today).",
-    "New Editorial themes: Editorial Ivory (light) and Editorial Ink (dark), with serif display type, under Settings > Theme > New themes."
+    "Compact / Detail view: long sections fold to their heading so pages stay short; tap a heading to open it. Switch with the Compact / Detail buttons at the top of every screen (or Settings > Behaviour > Compact view). Menu sub items open only when you tap the small arrow."
   ],
   "history": [
+    {
+      "version": "4.24",
+      "notes": [
+        "Compact / Detail view: long sections fold to their heading so pages stay short; tap a heading to open it. Switch with the Compact / Detail buttons at the top of every screen (or Settings > Behaviour > Compact view). Menu sub items open only when you tap the small arrow."
+      ]
+    },
+    {
+      "version": "4.23",
+      "notes": [
+        "Simple menu now has sub menus, nothing is hidden: Shares > Live market; My money > Family & profiles, Profiles, Documents, SGBs, Bonds; Reports > Analysis & tax, Downloads; Add data > API keys & live data. Tap the small arrow beside an entry to open it; it opens by itself when you are on one of its screens."
+      ]
+    },
+    {
+      "version": "4.22",
+      "notes": [
+        "Simple menu: Charts & patterns (candlestick patterns and one-day strategies) and P/E & ratios (fundamental and stock analysis) are back as their own entries, one tap away."
+      ]
+    },
     {
       "version": "4.21",
       "notes": [

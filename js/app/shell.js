@@ -410,6 +410,7 @@ function renderContent(keepScroll) {
   else if (tab === 'reminders') renderReminders(main);
   else renderSettings(main);
   todayStrip(main);
+  if (window.applyViewMode) applyViewMode(main);
   syncFab();
   syncDebtNav();
   debtMigNotice();
@@ -428,6 +429,7 @@ function setTab(t, fromBack) {
   tab = t;
   try { sessionStorage.setItem('b2_tab', t); } catch (e) { } // 2.19.7: a reload comes back to this screen
   $$('#tabbar button').forEach(b => { const on = b.getAttribute('data-tab') === t; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (window.menuSubsApply) menuSubsApply();
   const main = $('#main'); main.classList.remove('fade-in'); void main.offsetWidth; main.classList.add('fade-in');
   syncBottomNav();
   render();
