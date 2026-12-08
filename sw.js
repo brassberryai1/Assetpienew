@@ -53,6 +53,10 @@
  * 3.15: css/kits-3-15.css (five new theme kits) + bundled Rajdhani and Jost fonts (no Google Fonts requests).
  * 4.02 (hellorajiv1008.github.io): css/kits-4-02.css (seven theme kits); also clears this site's old 2.9.0 cache fp-web-v2.9.0.
  * Bump VERSION whenever any shell file changes so clients pick up the new build.
+ * 4.28: sleeker edge panel (slimmer strip, smaller icons, finer glass; css/kits-4-21.css only); no new files.
+ * 4.27: Buy/Sell leans on signal tables + swipeable edge-panel pages (js/app/signals.js, js/app/nav.js, css/kits-4-21.css); no new files.
+ * 4.26: Samsung Edge style side panel (styles appended to css/kits-4-21.css, js/app/nav.js); no new files.
+ * 4.25: new candles, weekly candles, trend and volume signals, pattern alerts, candle chart, track record, table export (no new files).
  * 4.24: Compact / Detail view (styles appended to css/kits-4-21.css); no new files.
  * 4.23: simple menu gets sub menus (styles appended to css/kits-4-21.css); no new files.
  * 4.22: simple menu also shows Charts & patterns and P/E & ratios; no new files.
@@ -67,7 +71,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v4.24';
+var VERSION = 'b2-web-v4.28';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'js/app/alerts.js', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js',

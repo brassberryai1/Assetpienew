@@ -182,6 +182,7 @@ function stockDetailInto(body, entry, h, o) {
       x += '</div></div>';
       x += `<div class="chips" style="margin-top:12px">${[['1d', '1D'], ['5d', '5D'], ['1mo', '1M'], ['6mo', '6M'], ['1y', '1Y'], ['5y', '5Y']].map(rg => { return `<button class="chip${(range === rg[0] ? ' on' : '')}" data-rg="${rg[0]}">${rg[1]}</button>`; }).join('')}</div>`;
       x += '<div class="chart-box"><div class="chart-tip" id="ctip"></div><canvas id="pchart"></canvas></div><div class="chart-src" id="csrc" aria-live="polite"></div></div>';
+      x += '<div class="card" id="cdlCard"><h3>🕯️ Candles &amp; patterns <span class="muted small">last 60 days</span></h3><div id="cdlBox" class="muted small">Loading candles…</div></div>';
       if (!o.group) x += '<div class="card"><h3>Your position</h3><div class="stats">';
       if (!o.group) x += `<div><small>Quantity</small><b>${C.fmtNum(h.qty, 4)}</b></div><div><small>Avg ${(h.position === 'short' ? 'sell' : 'buy')} price</small><b>${C.fmtINR(h.avgPrice)}</b></div>`;
       if (!o.group) x += `<div><small>${(h.position === 'short' ? 'Exposure at entry' : 'Invested')}</small><b>${C.fmtINR(m.exposure, 0)}</b></div><div><small>Market value</small><b>${C.fmtINR(m.marketValue, 0)}</b></div>`;
@@ -218,6 +219,7 @@ function stockDetailInto(body, entry, h, o) {
       if (!o.group) { $('#edit', body).onclick = () => { openForm('stock', h); }; $('#del', body).onclick = () => { deleteHolding(h); }; bindTradeBtns(body, h); }
       const ssb = $('#stSugBtn', body); if (ssb) ssb.onclick = () => { runStockSuggest(ys, () => { if (document.body.contains(body)) draw(); }); };
       loadChart();
+      fillCandleCard($('#cdlBox', body), ys, h);
       loadNewsInto($('#snews', body), h, 8);
       fillShareholding($('#shBox', body), h.symbol);
       const bb = $('#bseBtn', body);
@@ -423,4 +425,97 @@ function openTrade(h0, kind) {
       }, sell ? `Sold ${C.fmtNum(q, mf ? 3 : 4)} of ${nm}` : `Bought ${C.fmtNum(q, mf ? 3 : 4)} more of ${nm}`);
     };
   }, '', { size: 'form' });
+}
+
+// ---------------- 4.25: candle chart with the patterns marked + track record ----------------
+var DET_BARS = {}, DET_STATS = null;
+function detBars(ys) {
+  const today = istDayKey();
+  const c = DET_BARS[ys];
+  if (c && c.day === today && Date.now() - c.ts < 10 * 60000) return Promise.resolve(c.b);
+  return (window.BarStore ? BarStore.all() : Promise.resolve({})).then(store => {
+    const rec = store[ys];
+    if (rec && rec.b && rec.d === today) return Signals.mergeCandles(Signals.cloneBars(rec.b), (CACHE.candles || {})[ys]);
+    return yahoo(`/v7/finance/spark?symbols=${encodeURIComponent(ys)}&range=1y&interval=1d`, true).then(t => {
+      const B = Signals.bars(t); const b = B[ys] || B[Object.keys(B)[0]];
+      if (b && window.BarStore) BarStore.put(ys, { d: today, ts: Date.now(), b: b });
+      return b ? Signals.mergeCandles(Signals.cloneBars(b), (CACHE.candles || {})[ys]) : null;
+    }, () => { return rec && rec.b ? Signals.mergeCandles(Signals.cloneBars(rec.b), (CACHE.candles || {})[ys]) : null; });
+  }).then(b => { if (b) DET_BARS[ys] = { day: today, ts: Date.now(), b: b }; return b; });
+}
+function detStats() {
+  if (DET_STATS && Date.now() - DET_STATS.ts < 6 * 3600000) return Promise.resolve(DET_STATS);
+  return (window.BarStore ? BarStore.all() : Promise.resolve({})).then(store => {
+    const tally = {}; let n = 0;
+    Object.keys(store).forEach(y => { const r = store[y]; if (!r || !r.b || r.b.c.length < 60) return; n++; Signals.tallyHistory(tally, Signals.candleHistory(r.b, 5)); });
+    DET_STATS = { ts: Date.now(), stocks: n, by: tally }; return DET_STATS;
+  }, () => { return { ts: Date.now(), stocks: 0, by: {} }; });
+}
+function detTrackText(t, bias) {
+  if (!t || !t.done) return t && t.n ? `${t.n} past case${(t.n === 1 ? '' : 's')}, too recent to measure` : 'no past cases';
+  const avg = t.sum / t.done * 100;
+  return `worked ${t.win} of ${t.done} (${Math.round(t.win / t.done * 100)}%), avg ${(avg >= 0 ? '+' : '')}${avg.toFixed(1)}% in 5 sessions${(t.done < 20 ? ' · small sample' : '')}`;
+}
+function candleSvg(b, hist, cur) {
+  const N = Math.min(60, b.c.length), from = b.c.length - N;
+  const W = 360, H = 200, pl = 4, pr = 46, pt = 10, pb = 20;
+  const e20 = Signals._ema(b.c, 20), e50 = Signals._ema(b.c, 50);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = from; i < b.c.length; i++) { lo = Math.min(lo, b.l[i]); hi = Math.max(hi, b.h[i]); [e20[i], e50[i]].forEach(v => { if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }); }
+  const padv = (hi - lo) * 0.06 || 1; lo -= padv; hi += padv;
+  const cw = (W - pl - pr) / N;
+  const X = i => { return pl + (i - from) * cw + cw / 2; };
+  const Y = v => { return pt + (hi - v) / (hi - lo) * (H - pt - pb); };
+  let s = `<svg class="cdl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily candles for the last ${N} sessions with detected patterns marked">`;
+  for (let g = 0; g <= 3; g++) { const v = lo + (hi - lo) * g / 3; s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${W - pr + 3}" y="${(Y(v) + 3).toFixed(1)}" class="ax">${esc(C.fmtNum(v, v >= 1000 ? 0 : 1))}</text>`; }
+  // pattern bands for the latest candle(s)
+  cur.filter(p => { return p.k === 'candle' || p.k === 'wkcandle'; }).forEach(p => {
+    const P = Signals.CANDLES.filter(c => { return c.k === p.ck; })[0]; const n = p.k === 'wkcandle' ? 5 : (P ? P.n : 1);
+    const x0 = X(b.c.length - n) - cw / 2 + 0.5;
+    s += `<rect x="${x0.toFixed(1)}" y="${pt}" width="${(n * cw - 1).toFixed(1)}" height="${H - pt - pb}" class="band ${p.bias === 'bull' ? 'bu' : p.bias === 'bear' ? 'be' : 'ne'}"/>`;
+  });
+  for (let i = from; i < b.c.length; i++) {
+    const up = b.c[i] >= b.o[i]; const x = X(i);
+    const t = `${b.t[i] ? new Date(b.t[i]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}  O ${C.fmtNum(b.o[i], 2)}  H ${C.fmtNum(b.h[i], 2)}  L ${C.fmtNum(b.l[i], 2)}  C ${C.fmtNum(b.c[i], 2)}`;
+    const top = Y(Math.max(b.o[i], b.c[i])), bot = Y(Math.min(b.o[i], b.c[i]));
+    s += `<g class="${up ? 'up' : 'dn'}"><title>${esc(t)}</title><line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y(b.h[i]).toFixed(1)}" y2="${Y(b.l[i]).toFixed(1)}"/><rect x="${(x - cw * 0.32).toFixed(1)}" y="${top.toFixed(1)}" width="${(cw * 0.64).toFixed(1)}" height="${Math.max(1, bot - top).toFixed(1)}"/></g>`;
+  }
+  [[e20, 'ma20'], [e50, 'ma50']].forEach(m => { const pts = []; for (let i = from; i < b.c.length; i++) if (isFinite(m[0][i])) pts.push(X(i).toFixed(1) + ',' + Y(m[0][i]).toFixed(1)); if (pts.length > 1) s += `<polyline points="${pts.join(' ')}" class="${m[1]}"/>`; });
+  // earlier occurrences of any bullish / bearish candle
+  hist.filter(x => { return x.i >= from && x.i < b.c.length - 1 && x.bias !== 'neutral'; }).forEach(x => {
+    const nm = (Signals.CANDLES.filter(c => { return c.k === x.k; })[0] || {}).name || x.k; const cx = X(x.i);
+    const res = x.fwd === null ? '' : ` · 5 sessions later ${(x.fwd >= 0 ? '+' : '')}${(x.fwd * 100).toFixed(1)}%`;
+    s += x.bias === 'bull' ? `<path d="M${cx.toFixed(1)} ${(Y(b.l[x.i]) + 3).toFixed(1)} l-3.5 6 h7z" class="mk bu"><title>${esc(nm + res)}</title></path>` : `<path d="M${cx.toFixed(1)} ${(Y(b.h[x.i]) - 3).toFixed(1)} l-3.5 -6 h7z" class="mk be"><title>${esc(nm + res)}</title></path>`;
+  });
+  // current candle labels
+  cur.filter(p => { return p.k === 'candle' || p.k === 'wkcandle'; }).slice(0, 2).forEach((p, k) => { s += `<text x="${(W - pr - 2).toFixed(1)}" y="${(pt + 9 + k * 11)}" text-anchor="end" class="lbl ${p.bias === 'bull' ? 'bu' : p.bias === 'bear' ? 'be' : 'ne'}">${esc(p.name)}</text>`; });
+  const lx = X(b.c.length - 1); s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(b.c[b.c.length - 1]).toFixed(1)}" y2="${Y(b.c[b.c.length - 1]).toFixed(1)}" class="last"/>`;
+  [0, Math.floor(N / 2), N - 1].forEach(k => { const i = from + k; if (b.t[i]) s += `<text x="${X(i).toFixed(1)}" y="${H - 5}" text-anchor="${k === 0 ? 'start' : k === N - 1 ? 'end' : 'middle'}" class="ax">${esc(new Date(b.t[i]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))}</text>`; });
+  return s + '</svg>';
+}
+function fillCandleCard(box, ys, h) {
+  if (!box) return;
+  if (!window.Signals) { box.textContent = 'Candles are not available.'; return; }
+  Promise.all([detBars(ys), detStats()]).then(r => {
+    if (!document.body.contains(box)) return;
+    const b = r[0], st = r[1];
+    if (!b || b.c.length < 30) { box.innerHTML = 'Not enough daily history to draw candles for this stock.'; return; }
+    const hist = Signals.candleHistory(b, 5);
+    const cur = Signals.patterns(b);
+    const real = b.real && b.real[b.c.length - 1];
+    let x = candleSvg(b, hist, cur);
+    x += '<div class="cdl-leg"><span><i class="lg up"></i>Up</span><span><i class="lg dn"></i>Down</span><span><i class="lg l20"></i>20-day</span><span><i class="lg l50"></i>50-day</span><span><i class="lg tb"></i>Earlier bullish</span><span><i class="lg tr"></i>Earlier bearish</span></div>';
+    const show = cur.filter(p => { return p.bias === 'bull' || p.bias === 'bear' || p.k === 'candle' || p.k === 'wkcandle'; });
+    if (!real) x += '<p class="hint">Today\'s candle has no open / high / low yet (price only), so single candles are not tested.</p>';
+    if (!show.length) x += '<p class="hint">No candle, chart pattern or signal on the latest candle. Triangles on the chart mark earlier candle patterns; hold a finger on one to see what the stock did 5 sessions later.</p>';
+    else x += '<ul class="cdl-now">' + show.map(p => {
+      let tr = '';
+      if ((p.k === 'candle' || p.k === 'wkcandle') && p.bias !== 'neutral') {
+        const own = Signals.tallyHistory({}, hist.filter(q => { return q.k === p.ck && q.i < b.c.length - 1; }))[p.ck];
+        tr = `<small>This stock, last year: ${esc(detTrackText(own, p.bias))}<br>All ${st.stocks} stocks stored here: ${esc(detTrackText(st.by[p.ck], p.bias))}</small>`;
+      }
+      return `<li><span class="badge ${(p.bias === 'bull' ? 'pos' : p.bias === 'bear' ? 'neg' : '')}">${esc(p.name)}</span> <small class="muted">${esc(p.family || '')}</small>${tr}</li>`;
+    }).join('') + '</ul><p class="hint">Rule-based reading of price action, not advice. The track record counts how often the price moved the pattern\'s way 5 sessions later.</p>';
+    box.classList.remove('muted', 'small'); box.innerHTML = x;
+  }).catch(() => { if (document.body.contains(box)) box.textContent = 'Candles could not be loaded right now.'; });
 }

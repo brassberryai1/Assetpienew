@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v4.24
+# Dugar MarketView (web app) v4.28
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,25 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 4.28
+- **Sleeker edge panel** (styles appended to css/kits-4-21.css): the 4.27 panel slimmed down - 34px icons in a narrower glass strip (46px slots, tighter gaps and padding), smaller page cards, sparklines and dots, a thinner and quieter edge handle, and a more translucent, finer-blurred glass finish. Pages, swipe gestures, edit mode and settings are unchanged.
+
+## New in 4.27
+- **Buy / Sell leans on signal cards**: every signal table (chart patterns, candlesticks, RSI, trend & volume, one-day strategies) has a Lean column: Buy / Accumulate / Hold / Reduce / Sell / Avoid / Watch, from the signal's bias, whether you hold the stock and the trend check (`sigLean` in js/app/signals.js), with the reason under the badge. Rule of thumb, not investment advice.
+- **Edge panel pages**: the side panel now has four swipeable pages (`.sp-page`, swipe or tap the dots): Shortcuts, Top 5 (biggest held stocks with a 40-day mini chart from the on-device candle store), Today (value, day and total P&L, best / worst stock) and Alerts (hit price alerts, newest pattern alerts). Slow slide animation, reduced-motion respected.
+
+## New in 4.26
+- **Edge panel** (Samsung Edge style): thin glowing handle (`.sp-tab`) on the right edge; tap or swipe left opens a slim glass strip of small round shortcut buttons (`.sp-rail`, 0.65 s glide, 70 ms stagger); swipe right, outside tap or Esc closes (0.5 s). On by default on first run with five shortcuts (`SP_DEFAULTS` in js/app/nav.js); a later Off is kept. Styles at the end of css/kits-4-21.css.
+
+## New in 4.25
+- **Expand indicator**: arrows replaced by a glowing dot that opens into a ring (`.nav-chev`, `.cz-chev`, css/kits-4-21.css); reduced-motion respected.
+- **Candles**: 12 more in `Signals.CANDLES` (harami, tweezer, inverted hammer / hanging man, marubozu, three inside, plus neutral doji and spinning top); hammer / hanging man and shooting star / inverted hammer split by the 5-session trend. **Weekly candles** (`Signals.weeklyCandles`, family `wkcandle`).
+- **Trend & volume signals** (`Signals.indSignals`, family `ind`): golden / death cross, MACD cross, 20-day volume breakout, 52-week breakout.
+- **Track record** (`Signals.candleHistory`, `tallyHistory`): what each candle did 5 sessions later over the stored daily bars; shown in the candle help and on the stock page.
+- **Pattern alerts** (`checkPatternAlerts()` in `js/app/alerts.js`, `S.settings.patAlerts / patSeen / patLog`): new signals on held stocks after every Signals scan.
+- **Stock page candle chart** (`fillCandleCard`, `candleSvg` in `js/app/detail.js`): 60 daily candles, 20 / 50-day lines, current pattern band, earlier patterns marked.
+- **Export**: every report table gets CSV / Excel buttons (`addTableExports` in `js/app/shell.js`).
 
 ## New in 4.24
 - **Compact / Detail view** (`S.settings.viewMode`, `applyViewMode()` in `js/app/nav.js`, called from `renderContent`): in Compact (default) cards taller than 240px whose first child is an h3 fold to their heading; tap to open (state in `czOpen`, kept across renders). View bar at the top of every screen: Compact / Detail, Open all / Fold all; also Settings > Behaviour > Compact view. Sub menus stay closed until the arrow is tapped.

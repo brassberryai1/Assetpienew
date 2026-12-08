@@ -16,7 +16,7 @@ var LAZY = {
   reports: { deps: ["news"], files: ["js/signals.js", "js/app/reports.js"] },
   mfstars: { files: ["js/mfrating.js", "js/app/mfstars.js"] },
   signals: { deps: ["mfstars"], files: ["js/barstore.js", "js/signals.js", "js/app/signals.js"] },
-  detail: { deps: ["mfstars"], files: ["js/app/detail.js"] },
+  detail: { deps: ["mfstars"], files: ["js/barstore.js", "js/signals.js", "js/app/detail.js"] },
   fds: { files: ["js/app/fds.js"] },
   fdscan: { deps: ["fds", "fdparse"], files: ["js/fdocr.js", "js/app/fdscan.js"] },
   forms: { deps: ["fds", "fdscan"], files: ["js/app/forms.js"] },

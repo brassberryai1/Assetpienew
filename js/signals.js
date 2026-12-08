@@ -189,6 +189,8 @@
     { k: 'round', icon: '🥣', label: 'Rounding Top & Bottom Patterns', what: 'A slow, curved turn in price (a saucer bottom or a dome top): a gradual reversal.' },
     { k: 'candle', icon: '🕯️', label: 'Candlestick Patterns', what: 'Reversal / continuation candles on the latest true daily candle (playbook rules). They count only at support / resistance, a moving average or VWAP.', candles: 1 },
     { k: 'rsi', icon: '📶', label: 'RSI Signals', what: 'Wilder RSI(14) on daily and weekly closes: divergences and the weekly bull (40–80) / bear (20–60) regime rules from the playbook.', rsi: 1 },
+    { k: 'wkcandle', icon: '🗓️', label: 'Weekly Candlestick Patterns', what: 'The same candle rules on the weekly candle (Monday to Friday). Slower, stronger signals; a week in progress can still change.', candles: 1, wk: 1 },
+    { k: 'ind', icon: '📈', label: 'Trend & Volume Signals', what: 'Golden / death cross (50 and 200 day average), MACD crossover, volume breakouts and 52-week breakouts.', ind: 1 },
     { k: 'wkbear', icon: '🗓️', label: 'Weekly Bearish Screener', what: 'Weekly close below the 50-week EMA, weekly RSI 53–62 (bear-market ceiling), weekly high touching the 20W / 50W EMA, plus a weekly bearish engulfing, shooting star or dark cloud cover.', only: 'bear' }
   ];
   function pivots(b, from, w) {
@@ -319,6 +321,8 @@
     }
     // 3.01: candlestick patterns on the latest true candle + the weekly bearish screener
     out = out.concat(candlePatterns(b, emaArr(c, 20), emaArr(c, 50), rsiArr(c, 14)));
+    out = out.concat(weeklyCandles(b));
+    out = out.concat(indSignals(b));
     const wb = weeklyBear(b);if (wb) out.push(wb);
     out = out.concat(rsiSignals(b));
     return out;
@@ -356,6 +360,19 @@
     { k: 'darkcloud', bias: 'bear', n: 2, name: 'Dark cloud cover', what: 'A red candle opens above the prior high and closes below the 50% midpoint of the previous green body.', rule: 'C1 > O1; O2 > H1; C2 < (O1 + C1) ÷ 2 and C2 > O1' },
     { k: 'eveningstar', bias: 'bear', n: 3, name: 'Evening star', what: 'Strong green candle, a small indecision candle at the peak, then a large red candle closing deep into candle 1.', rule: 'C1 > O1; |C2 − O2| < 0.3 × |C1 − O1|; C3 < (O1 + C1) ÷ 2 (candle 3 red)' },
     { k: 'crows', bias: 'bear', n: 3, name: 'Three black crows', what: 'Three red candles in a row, each opening inside the prior body and closing near its low.', rule: 'C1 < O1, C2 < O2, C3 < O3; C3 < C2 < C1; O2 < O1; O3 < O2 (opens inside prior body, close in bottom 25% of range)' }
+    ,
+    { k: 'bullharami', bias: 'bull', n: 2, name: 'Bullish harami', what: 'A big red candle followed by a small green candle held inside its body: selling is running out of steam.', rule: 'C1 < O1 with body ≥ 50% of its range; C2 > O2; O2 > C1 and C2 < O1; body 2 ≤ 0.6 × body 1' },
+    { k: 'tweezerbottom', bias: 'bull', n: 2, name: 'Tweezer bottom', what: 'Two candles with the same low after a fall, red then green: the low was defended twice.', rule: 'C1 < O1, C2 > O2; lows within 0.15%; price lower than 5 sessions earlier' },
+    { k: 'invhammer', bias: 'bull', n: 1, name: 'Inverted hammer', what: 'Small body at the bottom with a long upper shadow after a fall: buyers tried a rally, needs a green candle next to confirm.', rule: 'Upper wick ≥ 2 × body; lower wick ≤ 0.3 × body; close lower than 5 sessions earlier by 3%+' },
+    { k: 'bullmarubozu', bias: 'bull', n: 1, name: 'Bullish marubozu', what: 'A big green candle with almost no wicks: buyers controlled the whole day.', rule: 'Body ≥ 90% of range; range ≥ 1.2% of open; C > O' },
+    { k: 'insideup', bias: 'bull', n: 3, name: 'Three inside up', what: 'Bullish harami followed by a green candle closing above candle 1\'s open: the turn is confirmed.', rule: 'Candle 1 red, candle 2 green inside its body, C3 > O3 and C3 > O1' },
+    { k: 'bearharami', bias: 'bear', n: 2, name: 'Bearish harami', what: 'A big green candle followed by a small red candle held inside its body: buying is losing steam.', rule: 'C1 > O1 with body ≥ 50% of its range; C2 < O2; O2 < C1 and C2 > O1; body 2 ≤ 0.6 × body 1' },
+    { k: 'tweezertop', bias: 'bear', n: 2, name: 'Tweezer top', what: 'Two candles with the same high after a rise, green then red: the high was rejected twice.', rule: 'C1 > O1, C2 < O2; highs within 0.15%; price higher than 5 sessions earlier' },
+    { k: 'hangingman', bias: 'bear', n: 1, name: 'Hanging man', what: 'Hammer-shaped candle after a rise: sellers showed up, a red candle next confirms.', rule: 'Lower wick ≥ 2 × body; upper wick ≤ 0.3 × body; close higher than 5 sessions earlier by 3%+' },
+    { k: 'bearmarubozu', bias: 'bear', n: 1, name: 'Bearish marubozu', what: 'A big red candle with almost no wicks: sellers controlled the whole day.', rule: 'Body ≥ 90% of range; range ≥ 1.2% of open; C < O' },
+    { k: 'insidedown', bias: 'bear', n: 3, name: 'Three inside down', what: 'Bearish harami followed by a red candle closing below candle 1\'s open: the turn is confirmed.', rule: 'Candle 1 green, candle 2 red inside its body, C3 < O3 and C3 < O1' },
+    { k: 'doji', bias: 'neutral', n: 1, name: 'Doji', what: 'Open and close almost equal with wicks on both sides: buyers and sellers are balanced. Look at the next candle.', rule: 'Body ≤ 0.1 × range; neither wick twice the other' },
+    { k: 'spinning', bias: 'neutral', n: 1, name: 'Spinning top', what: 'Small body with wicks on both sides: indecision after a move.', rule: 'Body between 10% and 30% of range; both wicks ≥ body' }
   ];
   // which candle patterns end at bar i (pure geometry, no context). b: { o, h, l, c }
   function candleTest(b, i) {
@@ -399,6 +416,42 @@
       if (g && c[i] > c[m] && c[m] > c[a] && o[m] > o[a] && o[i] > o[m] && o[m] <= c[a] && o[i] <= c[m]) hit.soldiers = 1;
       const r = [a, m, i].every(k => { return c[k] < o[k] && rng(k) > 0 && (c[k] - l[k]) <= 0.25 * rng(k); });
       if (r && c[i] < c[m] && c[m] < c[a] && o[m] < o[a] && o[i] < o[m] && o[m] >= c[a] && o[i] >= c[m]) hit.crows = 1;
+    }
+    // 4.25: more candles
+    if (R > 0) {
+      if (B <= 0.1 * R && !hit.dragonfly && !hit.gravestone && U < 2 * W + 1e-12 && W < 2 * U + 1e-12) hit.doji = 1;
+      if (B > 0.1 * R && B <= 0.3 * R && U >= B && W >= B) hit.spinning = 1;
+      if (B >= 0.9 * R && R >= 0.012 * o[i]) { if (c[i] > o[i]) hit.bullmarubozu = 1; else if (c[i] < o[i]) hit.bearmarubozu = 1; }
+      if (i >= 6) {
+        const dn = c[i - 1] < c[i - 6] * 0.97;
+        const upT = c[i - 1] > c[i - 6] * 1.03;
+        if (hit.shootingstar && dn) { hit.invhammer = 1; delete hit.shootingstar; }
+        if (hit.hammer && upT) { hit.hangingman = 1; delete hit.hammer; }
+      }
+    }
+    if (i >= 1) {
+      const p = i - 1;
+      const bp = body(p);
+      const rp = rng(p);
+      if (rp > 0 && bp >= 0.5 * rp && B > 0 && B <= 0.6 * bp) {
+        if (c[p] < o[p] && c[i] > o[i] && o[i] > c[p] && c[i] < o[p]) hit.bullharami = 1;
+        if (c[p] > o[p] && c[i] < o[i] && o[i] < c[p] && c[i] > o[p]) hit.bearharami = 1;
+      }
+      if (i >= 5) {
+        const tol = 0.0015;
+        if (c[p] < o[p] && c[i] > o[i] && Math.abs(l[i] - l[p]) <= tol * l[p] && c[p] < c[i - 5]) hit.tweezerbottom = 1;
+        if (c[p] > o[p] && c[i] < o[i] && Math.abs(h[i] - h[p]) <= tol * h[p] && c[p] > c[i - 5]) hit.tweezertop = 1;
+      }
+    }
+    if (i >= 2) {
+      const a = i - 2;
+      const m = i - 1;
+      const ba = body(a);
+      const ra = rng(a);
+      if (ra > 0 && ba >= 0.5 * ra && body(m) <= 0.6 * ba) {
+        if (c[a] < o[a] && c[m] > o[m] && o[m] > c[a] && c[m] < o[a] && c[i] > o[i] && c[i] > o[a]) hit.insideup = 1;
+        if (c[a] > o[a] && c[m] < o[m] && o[m] < c[a] && c[m] > o[a] && c[i] < o[i] && c[i] < o[a]) hit.insidedown = 1;
+      }
     }
     // a doji-shaped candle is reported as the doji, not also as a hammer / shooting star
     if (hit.dragonfly) delete hit.hammer;
@@ -475,10 +528,122 @@
     const wri = wr[wr.length - 1];
     candleTest(b, i).forEach(P => {
       for (var k = i - P.n + 1; k <= i; k++) if (!R[k]) return; // every candle in the pattern must be a true candle
+      if (P.bias === 'neutral') { out.push({ k: 'candle', ck: P.k, family: 'Candlestick Patterns', icon: '🕯️', name: P.name, bias: 'neutral', why: P.rule, stage: 'indecision', soft: 1 }); return; }
       const cx = candleContext(b, P.bias, e20, e50, r, wri);
       out.push({ k: 'candle', ck: P.k, family: 'Candlestick Patterns', icon: '🕯️', name: P.name, bias: P.bias, why: P.rule + ' · ' + cx.tags.join(' · '), stage: cx.conf ? 'confluence' : (cx.at ? 'atlevel' : 'nolevel'), soft: 1 });
     });
     return out;
+  }
+  // 4.25: candle patterns on the latest weekly candle
+  function weeklyCandles(b) {
+    const wk = weekly(b);
+    const i = wk.c.length - 1;
+    const out = [];
+    if (i < 6 || !wk.real[i]) return out;
+    const closed = wk.days[i] >= 4;
+    candleTest(wk, i).forEach(P => {
+      for (let k = i - P.n + 1; k <= i; k++) if (!wk.real[k]) return;
+      out.push({ k: 'wkcandle', ck: P.k, family: 'Weekly Candlestick Patterns', icon: '🗓️', name: 'Weekly ' + P.name, bias: P.bias, why: P.rule + ` · weekly candle O ${wk.o[i].toFixed(1)} H ${wk.h[i].toFixed(1)} L ${wk.l[i].toFixed(1)} C ${wk.c[i].toFixed(1)}`, stage: P.bias === 'neutral' ? 'indecision' : (closed ? 'weekclosed' : 'weekopen'), soft: 1 });
+    });
+    return out;
+  }
+  // 4.25: trend and volume signals
+  const INDS = [
+    { k: 'golden', bias: 'bull', name: 'Golden cross', rule: '50-day average crosses above the 200-day average in the last 5 sessions' },
+    { k: 'macdbull', bias: 'bull', name: 'MACD bullish crossover', rule: 'MACD line (12, 26) crosses above its 9-day signal line in the last 3 sessions' },
+    { k: 'volbreak', bias: 'bull', name: 'Volume breakout', rule: 'Close above the highest close of the previous 20 sessions with volume at least 1.5 × its 20-day average' },
+    { k: 'hi52', bias: 'bull', name: '52-week high breakout', rule: 'Close above the highest close of the previous year (at least 6 months of data)' },
+    { k: 'death', bias: 'bear', name: 'Death cross', rule: '50-day average crosses below the 200-day average in the last 5 sessions' },
+    { k: 'macdbear', bias: 'bear', name: 'MACD bearish crossover', rule: 'MACD line (12, 26) crosses below its 9-day signal line in the last 3 sessions' },
+    { k: 'volbreakdn', bias: 'bear', name: 'Volume breakdown', rule: 'Close below the lowest close of the previous 20 sessions with volume at least 1.5 × its 20-day average' },
+    { k: 'lo52', bias: 'bear', name: '52-week low breakdown', rule: 'Close below the lowest close of the previous year (at least 6 months of data)' }
+  ];
+  function macdArr(c) {
+    const e12 = emaArr(c, 12);
+    const e26 = emaArr(c, 26);
+    const m = c.map((x, i) => { return fin(e12[i]) && fin(e26[i]) ? e12[i] - e26[i] : NaN; });
+    const s = m.map(() => NaN);
+    const first = m.findIndex(x => { return fin(x); });
+    if (first >= 0 && m.length - first >= 9) {
+      let e = 0;
+      for (let j = first; j < first + 9; j++) e += m[j];
+      e /= 9;
+      s[first + 8] = e;
+      const k = 2 / 10;
+      for (let j = first + 9; j < m.length; j++) { e = m[j] * k + e * (1 - k); s[j] = e; }
+    }
+    return { m: m, s: s };
+  }
+  function indSignals(b) {
+    const out = [];
+    const c = b.c;
+    const n = c.length;
+    const i = n - 1;
+    if (n < 40) return out;
+    function add(key, why, fresh) { const R = INDS.filter(x => { return x.k === key; })[0]; out.push({ k: 'ind', ik: key, family: 'Trend & Volume Signals', icon: '📈', name: R.name, bias: R.bias, why: why + ' · ' + R.rule, stage: 'fresh', soft: 1 }); }
+    function ago(d) { return d === 0 ? 'today' : d + ' session' + (d === 1 ? '' : 's') + ' ago'; }
+    // golden / death cross
+    if (n >= 205) {
+      for (let j = i; j >= i - 4; j--) {
+        const a0 = sma(c, 50, j - 1), b0 = sma(c, 200, j - 1), a1 = sma(c, 50, j), b1 = sma(c, 200, j);
+        if (!(fin(a0) && fin(b0) && fin(a1) && fin(b1))) continue;
+        if (a0 <= b0 && a1 > b1) { add('golden', `50-day ${a1.toFixed(1)} over 200-day ${b1.toFixed(1)}, ${ago(i - j)}`); break; }
+        if (a0 >= b0 && a1 < b1) { add('death', `50-day ${a1.toFixed(1)} under 200-day ${b1.toFixed(1)}, ${ago(i - j)}`); break; }
+      }
+    }
+    // MACD
+    const mc = macdArr(c);
+    for (let j = i; j >= i - 2; j--) {
+      if (!(fin(mc.m[j]) && fin(mc.s[j]) && fin(mc.m[j - 1]) && fin(mc.s[j - 1]))) continue;
+      if (mc.m[j - 1] <= mc.s[j - 1] && mc.m[j] > mc.s[j]) { add('macdbull', `MACD ${mc.m[j].toFixed(2)} over signal ${mc.s[j].toFixed(2)}, ${ago(i - j)}`); break; }
+      if (mc.m[j - 1] >= mc.s[j - 1] && mc.m[j] < mc.s[j]) { add('macdbear', `MACD ${mc.m[j].toFixed(2)} under signal ${mc.s[j].toFixed(2)}, ${ago(i - j)}`); break; }
+    }
+    // volume breakout / breakdown
+    if (n >= 22) {
+      const av = avgVol(b.v, i - 20, i - 1);
+      const vr = fin(b.v[i]) && fin(av) && av > 0 ? b.v[i] / av : NaN;
+      const hi20 = maxOf(c, i - 20, i - 1);
+      const lo20 = minOf(c, i - 20, i - 1);
+      if (fin(vr) && vr >= 1.5) {
+        if (c[i] > hi20) add('volbreak', `close ${c[i].toFixed(1)} over 20-day high ${hi20.toFixed(1)} on ${vr.toFixed(1)}× volume`);
+        else if (c[i] < lo20) add('volbreakdn', `close ${c[i].toFixed(1)} under 20-day low ${lo20.toFixed(1)} on ${vr.toFixed(1)}× volume`);
+      }
+    }
+    // 52-week breakout / breakdown
+    if (n >= 126) {
+      const from = Math.max(0, i - 250);
+      const hi = maxOf(c, from, i - 1);
+      const lo = minOf(c, from, i - 1);
+      if (c[i] > hi) add('hi52', `close ${c[i].toFixed(1)} over the previous high ${hi.toFixed(1)}`);
+      else if (c[i] < lo) add('lo52', `close ${c[i].toFixed(1)} under the previous low ${lo.toFixed(1)}`);
+    }
+    return out;
+  }
+  // 4.25: how did each candle pattern do on this stock's past bars? fwd = change after `H` sessions
+  function candleHistory(b, H, from) {
+    H = H || 5;
+    const out = [];
+    const n = b.c.length;
+    const R = b.real || [];
+    for (let i = Math.max(10, from || 10); i < n; i++) {
+      if (!R[i]) continue;
+      candleTest(b, i).forEach(P => {
+        for (let k = i - P.n + 1; k <= i; k++) if (!R[k]) return;
+        out.push({ i: i, k: P.k, bias: P.bias, n: P.n, fwd: i + H < n ? b.c[i + H] / b.c[i] - 1 : null });
+      });
+    }
+    return out;
+  }
+  // add one stock's history to a { k: { n, done, win, sum } } tally
+  function tallyHistory(tally, hist) {
+    hist.forEach(x => {
+      const t = tally[x.k] || (tally[x.k] = { n: 0, done: 0, win: 0, sum: 0 });
+      t.n++;
+      if (x.fwd === null || x.bias === 'neutral') return;
+      t.done++; t.sum += x.fwd;
+      if (x.bias === 'bull' ? x.fwd > 0 : x.fwd < 0) t.win++;
+    });
+    return tally;
   }
   // PDF section 5: weekly bearish screener (Close < EMA50w; RSI14w 53–62; High ≥ 0.99 × EMA20w or EMA50w; bearish candle)
   function weeklyBear(b) {
@@ -607,7 +772,7 @@
     else pts.push('Less than 200 days of data: no 200-day average');
     if (fin(d50)) pts.push(`50-day average ${d50.toFixed(1)}${(fin(d200) ? (d50 > d200 ? ' above' : ' below') + ' the 200-day' : '')}`);
     if (fin(pos)) pts.push(`52-week range ${lo.toFixed(1)} – ${hi.toFixed(1)} · at ${Math.round(pos * 100)}% of it`);
-    const STG = { rsid: 'daily RSI', rsiw: 'weekly RSI', rsiwopen: 'weekly RSI, week in progress', warning: 'warning', atlevel: 'at a key level', nolevel: 'not at a key level', confluence: 'confluence', weekclosed: 'week closed', weekopen: 'week in progress' };
+    const STG = { indecision: 'indecision', fresh: 'fresh signal', rsid: 'daily RSI', rsiw: 'weekly RSI', rsiwopen: 'weekly RSI, week in progress', warning: 'warning', atlevel: 'at a key level', nolevel: 'not at a key level', confluence: 'confluence', weekclosed: 'week closed', weekopen: 'week in progress' };
     pats.forEach(p => { pts.push((p.k === 'candle' ? 'Candle: ' : p.k === 'rsi' ? 'RSI: ' : 'Pattern: ') + p.name + ' (' + (STG[p.stage] || p.stage) + ')'); });
     strs.forEach(s => { pts.push(`Setup: ${s.label}`); });
     var verdict, why;
@@ -656,6 +821,6 @@
     return out;
   }
 
-  const api = { bars: bars, mergeCandles: mergeCandles, lastCandle: lastCandle, istDay: istDay, strategies: strategies, patterns: patterns, CANDLES: CANDLES, candleTest: candleTest, weekly: weekly, weeklyBear: weeklyBear, avwap: avwap, RSIS: RSIS, rsiSignals: rsiSignals, rsiWeekly: rsiWeekly, rsiDiv: rsiDiv, cloneBars: cloneBars, lastDay: lastDay, cacheUsable: cacheUsable, advice: advice, STRATS: STRATS, PATTERNS: PATTERNS, parseFiiDii: parseFiiDii, parseParticipantOI: parseParticipantOI, _ema: emaArr, _rsi: rsiArr };
+  const api = { bars: bars, mergeCandles: mergeCandles, lastCandle: lastCandle, istDay: istDay, strategies: strategies, patterns: patterns, CANDLES: CANDLES, candleTest: candleTest, weeklyCandles: weeklyCandles, indSignals: indSignals, INDS: INDS, macd: macdArr, candleHistory: candleHistory, tallyHistory: tallyHistory, weekly: weekly, weeklyBear: weeklyBear, avwap: avwap, RSIS: RSIS, rsiSignals: rsiSignals, rsiWeekly: rsiWeekly, rsiDiv: rsiDiv, cloneBars: cloneBars, lastDay: lastDay, cacheUsable: cacheUsable, advice: advice, STRATS: STRATS, PATTERNS: PATTERNS, parseFiiDii: parseFiiDii, parseParticipantOI: parseParticipantOI, _ema: emaArr, _rsi: rsiArr };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Signals = api;
 }))(typeof window !== 'undefined' ? window : this);

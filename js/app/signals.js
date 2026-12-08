@@ -95,7 +95,7 @@ function ensureSignals(force, bg, list) {
         SIG.net += b.length;
       }, e => { SIG.err = (e && e.message) || 'Yahoo unavailable'; }).then(() => { SIG.done += b.length; sigPaint(); });
     });
-  }).then(() => { SIG.ms = Date.now() - SIG.t0; SIG.last = { n: SIG.total, local: SIG.local, ms: SIG.ms }; SIG.job = null; saveCache(); sigPaint(true); if (window.BarStore && !ensureSignals._pruned) { ensureSignals._pruned = 1; BarStore.prune(10); } },
+  }).then(() => { SIG.ms = Date.now() - SIG.t0; SIG.last = { n: SIG.total, local: SIG.local, ms: SIG.ms }; SIG.job = null; saveCache(); sigPaint(true); sigTrackRecord(true).then(() => { if (tab === 'signals') sigPaint(); }); if (window.checkPatternAlerts) checkPatternAlerts(); if (window.BarStore && !ensureSignals._pruned) { ensureSignals._pruned = 1; BarStore.prune(10); } },
     () => { SIG.job = null; });
   return SIG.job;
 }
@@ -110,7 +110,7 @@ function sigRows(t, pick) {
     const e = (CACHE.sig || {})[y]; if (!e) return;
     const h = held[y];
     (pick(e) || []).forEach(hit => {
-      list.push({ ys: y, hit: hit, held: !!h, session: sess, stale: !!(e.day && e.day < sess), cnd: e.real ? e.cnd : null, label: h ? C.stockLabel(h) : y.replace(/\.(NS|BO)$/, ''), price: e.c, chg: e.chg, at: e.at });
+      list.push({ ys: y, hit: hit, held: !!h, adv: e.a || null, session: sess, stale: !!(e.day && e.day < sess), cnd: e.real ? e.cnd : null, label: h ? C.stockLabel(h) : y.replace(/\.(NS|BO)$/, ''), price: e.c, chg: e.chg, at: e.at });
     });
   });
   return list;
@@ -128,15 +128,45 @@ function sigHead(kind) {
   const cs = candleState(days[days.length - 1]);
   const realN = any.filter(e => { return e.real; }).length;
   x += `<p class="cndl ${cs.kind}">${esc(cs.text)}${(any.length ? ` <small>${realN} of ${any.length} with a true open-high-low candle; the rest close-only.</small>` : '')}</p>`;
-  x += `<p class="hint" style="margin:6px 0 0">${(kind === 'strategy' ? 'Setups for the next trading session.' : 'Patterns from swing highs / lows over the last ~6 months; candlestick patterns on the latest true candle.')} Rule-based screens on Yahoo daily data, not investment advice.</p></div>`;
+  x += `<p class="hint" style="margin:6px 0 0">${(kind === 'strategy' ? 'Setups for the next trading session.' : 'Patterns from swing highs / lows over the last ~6 months; candlestick patterns on the latest true candle.')} Rule-based screens on Yahoo daily data, not investment advice. The Lean column combines the signal with the trend check (Buy / Accumulate / Hold / Reduce / Sell) and shows its reason; it is a rule of thumb, not investment advice.</p></div>`;
   return x;
 }
 var sigBias = 'bull', patOpen = {};
+// 4.27: a rule-based lean (Buy / Accumulate / Hold / Reduce / Sell / Avoid / Watch) on every signal row,
+// from the signal's bias, whether you hold the stock and the trend check (Signals.advice). A rule of thumb, not investment advice.
+var SIG_LEAN = { buy: ['Buy', 'pos'], add: ['Accumulate', 'pos'], hold: ['Hold', ''], reduce: ['Reduce', 'warn'], sell: ['Sell', 'neg'], avoid: ['Avoid', 'neg'], watch: ['Watch', 'warn'] };
+var SIG_LEAN_ORD = { buy: 0, add: 1, hold: 2, watch: 3, reduce: 4, avoid: 5, sell: 6 };
+function sigLean(hit, held, a) {
+  const b = hit && hit.bias, v = a && a.v;
+  if (b === 'bull') {
+    if (held) {
+      if (v === 'Review') return { k: 'hold', why: 'bullish signal, but the trend is weak: adding now fights the trend' };
+      return { k: 'add', why: 'bullish signal on a stock you hold' + (v === 'Hold' ? ' in an uptrend' : '') };
+    }
+    if (v === 'Review') return { k: 'watch', why: 'bullish signal, but the trend is weak: wait for strength first' };
+    return { k: 'buy', why: 'bullish signal' + (v === 'Hold' ? ' in an uptrend' : '') };
+  }
+  if (b === 'bear') {
+    if (held) {
+      if (v === 'Review') return { k: 'sell', why: (a && a.w) ? ('trend says Review: ' + a.w) : 'bearish signal and a weak trend: consider selling' };
+      if (v === 'Watch') return { k: 'reduce', why: 'bearish signal in a mixed trend: consider trimming' };
+      return { k: 'hold', why: v === 'Hold' ? 'bearish signal, but the uptrend is intact: keep a stop in mind' : 'bearish signal on a stock you hold: watch it closely' };
+    }
+    return { k: 'avoid', why: 'bearish signal: not an entry' };
+  }
+  return { k: held ? 'hold' : 'watch', why: 'indecision: wait for the next candle for direction' };
+}
+function sigLeanCell(r) {
+  const l = sigLean(r.hit, r.held, r.adv);
+  const m = SIG_LEAN[l.k] || SIG_LEAN.watch;
+  return `<td class="sig-lean"><span class="badge ${m[1]}">${m[0]}</span><small>${esc(l.why)}</small></td>`;
+}
 function sigTable(id, rows, extraCol) {
   const cols = [{ k: 's', label: 'Stock', v: r => { return r.label; }, td: r => { return `<td class="nm"><b>${esc(r.label)}</b>${(r.held ? ' <span class="badge">HELD</span>' : '')}${(r.stale ? ` <span class="badge neg" title="No candle for the latest session">no ${esc(shortDay(r.session))} candle</span>` : '')}<small>${esc(r.hit.why)}${(r.cnd ? ` · O ${C.fmtNum(r.cnd[0], 1)} H ${C.fmtNum(r.cnd[1], 1)} L ${C.fmtNum(r.cnd[2], 1)} C ${C.fmtNum(r.cnd[3], 1)}` : '')}</small></td>`; } },
     { k: 'p', label: 'Price', num: 1, v: r => { return r.price; }, td: r => { return `<td class="num">${(isFinite(r.price) ? C.fmtINR(r.price) : '—')}</td>`; } },
     { k: 'c', label: 'Day', num: 1, v: r => { return r.chg; }, td: r => { return fmtPctCell(r.chg, 6); } }];
   if (extraCol) cols.push(extraCol);
+  cols.push({ k: 'ln', label: 'Lean', v: r => { const o = SIG_LEAN_ORD[sigLean(r.hit, r.held, r.adv).k]; return o === undefined ? 9 : o; }, td: r => { return sigLeanCell(r); } });
   return tableHtml(id, cols, rows, { sort: 'c', rowAttr: r => { return ` data-sigsym="${esc(r.ys)}"`; }, empty: SIG.job ? 'Scanning…' : 'No stocks right now' });
 }
 function strategySection(t) {
@@ -150,7 +180,7 @@ function strategySection(t) {
   return x;
 }
 // 3.01: status text for chart patterns, candlestick patterns and the weekly screener
-var SIG_STAGE = { breakout: '⬆ Breakout', breakdown: '⬇ Breakdown', forming: '… Forming', confluence: '⭐ Confluence', atlevel: '📍 At a key level', nolevel: '· Not at a key level', weekclosed: '✓ Week closed', weekopen: '… Week in progress', rsid: '📅 Daily RSI', rsiw: '🗓️ Weekly RSI', rsiwopen: '🗓️ Weekly RSI · week in progress', warning: '⚠ Warning: not a buy' };
+var SIG_STAGE = { indecision: '⚪ Indecision', fresh: '✚ Fresh signal', breakout: '⬆ Breakout', breakdown: '⬇ Breakdown', forming: '… Forming', confluence: '⭐ Confluence', atlevel: '📍 At a key level', nolevel: '· Not at a key level', weekclosed: '✓ Week closed', weekopen: '… Week in progress', rsid: '📅 Daily RSI', rsiw: '🗓️ Weekly RSI', rsiwopen: '🗓️ Weekly RSI · week in progress', warning: '⚠ Warning: not a buy' };
 function rsiHelp(bias) {
   const list = Signals.RSIS.filter(c => { return c.bias === bias; });
   return `<details class="cdl-help"><summary>📘 ${(bias === 'bull' ? 'Bullish' : 'Bearish')} RSI signals: the exact rules</summary><ul class="cdl-list">${list.map(c => { return `<li><b>${esc(c.name)}</b> <span class="muted small">(${(c.tf === 'D' ? 'daily' : 'weekly')})</span><br><span class="small">${esc(c.rule)}</span></li>`; }).join('')}</ul><p class="hint">RSI(14) uses Wilder smoothing: average gain = (previous average × 13 + today\'s gain) ÷ 14. Weekly regime: bull when weekly RSI held 40–80 over the last 20 weeks, bear when it held 20–60.${(bias === 'bear' ? ' The oversold-trap row is a warning against buying, not a sell signal.' : '')} Not investment advice.</p></details>`;
@@ -158,7 +188,37 @@ function rsiHelp(bias) {
 // 3.01: help card for the candlestick group (Candlestick, RSI & VWAP playbook): the pattern rules for the open tab + how to read them
 function candleHelp(bias) {
   const list = Signals.CANDLES.filter(c => { return c.bias === bias; });
-  return `<details class="cdl-help"><summary>📘 ${(bias === 'bull' ? 'Bullish' : 'Bearish')} candles: what each one means &amp; the exact rule</summary><ul class="cdl-list">${list.map(c => { return `<li><b>${esc(c.name)}</b> <span class="muted small">(${c.n}-candle)</span><br><span class="small">${esc(c.what)}</span><br><code class="small">${esc(c.rule)}</code></li>`; }).join('')}</ul><p class="hint"><b>Location first:</b> a candle counts only when it closes at a major support / resistance, a moving average (20 / 50 EMA) or VWAP. Rows show 📍 when the candle touched the 20 or 50-day EMA, the anchored VWAP (from the 52-week ${(bias === 'bull' ? 'low' : 'high')}) or the 20-day ${(bias === 'bull' ? 'support' : 'resistance')}.</p><p class="hint"><b>Confluence (⭐):</b> VWAP location + RSI divergence + the candle trigger together. ${(bias === 'bull' ? 'Bullish: price makes a lower low while RSI makes a higher low, and the candle closes above VWAP. Stop-loss below the pattern\'s lower wick.' : 'Bearish: price makes a higher high while RSI makes a lower high, and the candle closes below VWAP. Stop-loss above the pattern\'s upper wick.')}</p><p class="hint"><b>Weekly RSI regime:</b> in a bull market weekly RSI stays in 40–80 (40–45 is the buy zone, 55–62 healthy continuation); in a bear market it stays in 20–60 (53–62 is the selling ceiling, single hammers at 20–35 are traps). Each row shows the weekly RSI.</p><p class="hint">Rules: Wilder RSI(14), EMA with k = 2 ÷ (N + 1). Only true daily candles (open / high / low known) are checked. Not investment advice.</p></details>`;
+  const nm = bias === 'bull' ? 'Bullish' : (bias === 'bear' ? 'Bearish' : 'Neutral');
+  return `<details class="cdl-help"><summary>📘 ${nm} candles: what each one means &amp; the exact rule</summary><ul class="cdl-list">${list.map(c => { return `<li><b>${esc(c.name)}</b> <span class="muted small">(${c.n}-candle)</span><br><span class="small">${esc(c.what)}</span><br><code class="small">${esc(c.rule)}</code>${trackLine(c.k, bias)}</li>`; }).join('')}</ul><p class="hint"><b>Location first:</b> a candle counts most at a support / resistance level, a moving average or VWAP. <b>Track record</b> = what the stock did 5 sessions after the same candle in the last year, on the stocks scanned on this device; past results do not promise the future. Not investment advice.</p></details>`;
+}
+function indHelp(bias) {
+  const list = Signals.INDS.filter(c => { return c.bias === bias; });
+  return `<details class="cdl-help"><summary>📘 ${(bias === 'bull' ? 'Bullish' : 'Bearish')} trend and volume signals: the exact rules</summary><ul class="cdl-list">${list.map(c => { return `<li><b>${esc(c.name)}</b><br><span class="small">${esc(c.rule)}</span></li>`; }).join('')}</ul><p class="hint">These are fresh events on daily closes. MACD uses 12 / 26 / 9. Volume needs a volume figure, so a stock with price only (no volume) cannot show the volume signals. Not investment advice.</p></details>`;
+}
+// 4.25: track record of each candle (5 sessions later) from the daily bars stored on this device
+var SIGSTATS = null, sigStatsJob = null;
+function sigTrackRecord(force) {
+  if (!window.BarStore || !window.Signals) return Promise.resolve(null);
+  if (sigStatsJob) return sigStatsJob;
+  if (SIGSTATS && !force && Date.now() - SIGSTATS.ts < 6 * 3600000) return Promise.resolve(SIGSTATS);
+  sigStatsJob = BarStore.all().then(store => {
+    const tally = {}; let n = 0;
+    Object.keys(store).forEach(y => { const rec = store[y]; if (!rec || !rec.b || rec.b.c.length < 60) return; n++; Signals.tallyHistory(tally, Signals.candleHistory(rec.b, 5)); });
+    SIGSTATS = { ts: Date.now(), stocks: n, by: tally };
+    sigStatsJob = null; return SIGSTATS;
+  }, () => { sigStatsJob = null; return null; });
+  return sigStatsJob;
+}
+function trackText(t, bias) {
+  if (!t || !t.n) return 'no past cases in the stored data';
+  if (bias === 'neutral') return `${t.n} past cases`;
+  if (!t.done) return `${t.n} past case${(t.n === 1 ? '' : 's')}, too recent to measure`;
+  const avg = t.sum / t.done * 100;
+  return `worked ${Math.round(t.win / t.done * 100)}% of ${t.done} times (avg ${(avg >= 0 ? '+' : '')}${avg.toFixed(1)}% in 5 sessions)${(t.done < 20 ? ' · small sample' : '')}`;
+}
+function trackLine(k, bias) {
+  if (!SIGSTATS) return '';
+  return `<br><span class="small trk">📊 Track record (last year, ${SIGSTATS.stocks} stocks): ${esc(trackText(SIGSTATS.by[k], bias))}</span>`;
 }
 function patternSection(t) {
   let rows = sigRows(t, e => { return e.p; });
@@ -175,10 +235,10 @@ function patternSection(t) {
   rows = rows.filter(r => { return pb === 'neutral' ? (r.hit.bias !== 'bull' && r.hit.bias !== 'bear') : r.hit.bias === pb; });
   Signals.PATTERNS.forEach(P => {
     if (P.only && P.only !== pb) return; // 3.01: the weekly bearish screener shows on the Bearish tab only
-    if ((P.candles || P.rsi) && pb === 'neutral') return; // candles and RSI signals are strictly Bullish or Bearish
+    if ((P.rsi || P.ind) && pb === 'neutral') return; // RSI and trend signals are strictly Bullish or Bearish; candles also have neutral ones (doji, spinning top)
     const rs = rows.filter(r => { return r.hit.k === P.k; });
     const open = !!patOpen[P.k];
-    x += `<div class="card wide pat-card${(open ? ' open' : '')}"><button type="button" class="pat-head" data-patk="${P.k}"><span class="pat-ic">${P.icon}</span><span class="pat-t"><b>${esc(P.label)}</b><small>${esc(P.what)}</small></span><span class="pat-n">${rs.length} stock${(rs.length === 1 ? '' : 's')} ${(open ? '▴' : '▾')}</span></button>${(open ? (P.candles ? candleHelp(pb) : P.rsi ? rsiHelp(pb) : '') + sigTable(`pt_${P.k}`, rs, stageCol) : '')}</div>`;
+    x += `<div class="card wide pat-card${(open ? ' open' : '')}"><button type="button" class="pat-head" data-patk="${P.k}"><span class="pat-ic">${P.icon}</span><span class="pat-t"><b>${esc(P.label)}</b><small>${esc(P.what)}</small></span><span class="pat-n">${rs.length} stock${(rs.length === 1 ? '' : 's')} <i class="cz-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true"></i></span></button>${(open ? (P.candles ? candleHelp(pb) : P.rsi ? rsiHelp(pb) : P.ind ? indHelp(pb) : '') + sigTable(`pt_${P.k}`, rs, stageCol) : '')}</div>`;
   });
   return x;
 }
@@ -195,6 +255,7 @@ function renderSignals(el) {
   const pb = $('#rpPin', el);if (pb) pb.onclick = () => { const id = pb.getAttribute('data-pin'); if (spItems().indexOf(id) >= 0) toast('Already in the side panel'); else pinToPanel(id); render(true); };
   bindTables(el, () => { render(true); });
   bindSignals(el);
+  if (!SIGSTATS) sigTrackRecord().then(() => { if (tab === 'signals') sigPaint(); });
   ensureSignals();
 }
 function bindSignals(el) {

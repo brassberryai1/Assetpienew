@@ -168,7 +168,7 @@ function deadSectionHtml(dead) {
   let ti = 0;
   dead.forEach(r => { tv += Math.max(0, r.value || 0); ti += r.invested || 0; });
   const open = S.settings.deadOpen !== 0;
-  let h = `<div class="section-title" id="deadHead" style="margin:16px 0 6px;cursor:pointer">${(open ? '▾' : '▸')} 🗃 Unlisted, delisted &amp; zero-value · ${dead.length} · ${C.fmtShort(tv)}</div>`;
+  let h = `<div class="section-title" id="deadHead" style="margin:16px 0 6px;cursor:pointer"><i class="cz-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true" style="vertical-align:middle"></i> 🗃 Unlisted, delisted &amp; zero-value · ${dead.length} · ${C.fmtShort(tv)}</div>`;
   if (!open) return h;
   h += `<div class="card" style="padding:4px 14px"><p class="hint" style="margin:6px 0">Kept out of the main list. Invested ${C.fmtShort(ti)}. Tap a holding to change its status.</p>`;
   const groups = {};

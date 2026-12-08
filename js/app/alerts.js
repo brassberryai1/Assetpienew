@@ -58,7 +58,57 @@ function alertsListHtml() {
   if (!list.length) return '<p class="muted small">No price alerts yet. Add one and the app checks it whenever prices refresh, and can notify you.</p>';
   return list.map(alertRowHtml).join('');
 }
+// ---------------- 4.25: pattern alerts on the stocks you hold ----------------
+// When a stock you hold gets a new candle, chart pattern, RSI or trend signal (a signal it did not have at the previous
+// scan), a toast (and a phone notification when Price alerts > Phone notifications is on) tells you. Checked after every
+// Signals scan. The first scan only records what is already there, so it does not flood you.
+function patAlertsOn() { return S.settings.patAlerts !== false; }
+function patKey(h) { return [h.k, h.ck || h.rk || h.ik || '', h.name].join('|'); }
+function checkPatternAlerts() {
+  if (!patAlertsOn() || !CACHE.sig) return;
+  const seen = S.settings.patSeen || (S.settings.patSeen = {});
+  const held = {}; S.holdings.forEach(h => { if (h.type === 'stock' && h.symbol && h.position !== 'short') held[C.yahooSymbol(h.symbol, h.exchange)] = h; });
+  const fresh = []; let changed = false;
+  Object.keys(held).forEach(y => {
+    const e = CACHE.sig[y]; if (!e || !e.at || !Array.isArray(e.p)) return;
+    const day = e.day || '';
+    const cur = e.p.filter(p => { return p.bias === 'bull' || p.bias === 'bear'; }).map(patKey);
+    const rec = seen[y];
+    if (!rec) { seen[y] = { day: day, keys: cur, cur: cur }; changed = true; return; }
+    let add;
+    if (rec.day !== day) { add = cur.filter(k => { return (rec.cur || []).indexOf(k) < 0; }); seen[y] = { day: day, keys: cur.slice(), cur: cur }; changed = true; }
+    else { add = cur.filter(k => { return rec.keys.indexOf(k) < 0; }); if (add.length) { rec.keys = rec.keys.concat(add); changed = true; } }
+    add.forEach(k => { const hit = e.p.filter(p => { return patKey(p) === k; })[0]; if (hit) fresh.push({ t: Date.now(), y: y, label: C.stockLabel(held[y]), name: hit.name, bias: hit.bias, fam: hit.family || '' }); });
+  });
+  if (fresh.length) {
+    const log = S.settings.patLog || (S.settings.patLog = []);
+    fresh.forEach(f => { log.unshift(f); });
+    if (log.length > 40) log.length = 40;
+    changed = true;
+    const first = fresh[0];
+    toast(fresh.length === 1 ? `${first.label}: ${first.name} (${first.bias === 'bull' ? 'bullish' : 'bearish'})` : `${fresh.length} new signals on your stocks, e.g. ${first.label}: ${first.name}`);
+    notifyPattern(fresh);
+  }
+  if (changed) { save(); if (tab === 'reminders') render(true); }
+}
+function notifyPattern(list) {
+  const cfg = alertCfg();
+  if (!cfg.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const title = list.length === 1 ? `New signal: ${list[0].label}` : `${list.length} new signals on your stocks`;
+  const body = list.slice(0, 4).map(f => { return `${f.label}: ${f.name} (${f.bias === 'bull' ? 'bullish' : 'bearish'})`; }).join('\n');
+  const opt = { body: body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'pat-' + Date.now().toString(36) };
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => { if (reg) reg.showNotification(title, opt); else new Notification(title, opt); }).catch(() => { });
+  else try { new Notification(title, opt); } catch (e) { }
+}
+function patternAlertsCardHtml() {
+  const log = S.settings.patLog || [];
+  let x = `<div class="card alert-card reminder-glass"><div class="row between"><div><h2 style="margin:0">🕯️ Pattern alerts</h2><div class="hint">A heads-up when a stock you hold gets a new candle, chart pattern, RSI or trend signal. Checked after every Signals scan, so open Signals once a day (it keeps scanning in the background after that).</div></div><label class="switch"><input type="checkbox" id="patAlertSw"${(patAlertsOn() ? ' checked' : '')} aria-label="Pattern alerts on or off"><span></span></label></div>`;
+  if (log.length) x += log.slice(0, 6).map(f => { return `<div class="al-row"><div class="al-tgt"><span class="al-sym">${esc(f.label)}</span><small>${esc(f.name)} · ${esc(new Date(f.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></div><span class="badge ${(f.bias === 'bull' ? 'pos' : 'neg')}">${(f.bias === 'bull' ? 'Bullish' : 'Bearish')}</span></div>`; }).join('');
+  else x += '<div class="muted small mt">No new signals yet. The first scan only notes what is already there.</div>';
+  return x + '</div>';
+}
 function bindAlertRows(root) {
+  const ps = $('#patAlertSw', root); if (ps) ps.onchange = function () { S.settings.patAlerts = !!this.checked; save(); toast(this.checked ? 'Pattern alerts on' : 'Pattern alerts off'); };
   $$('[data-aledit]', root).forEach(b => { b.onclick = () => { const a = alerts().filter(x => { return x.id === b.getAttribute('data-aledit'); })[0]; if (a) openAlertForm(a); }; });
   $$('[data-act="alertadd"]', root).forEach(b => { b.onclick = () => { openAlertPicker(); }; });
   $$('[data-act="alertset"]', root).forEach(b => { b.onclick = () => { openAlertSettings(); }; });

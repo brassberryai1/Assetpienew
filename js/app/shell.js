@@ -497,7 +497,43 @@ function tableHtml(id, cols, items, opts) {
   return h + '</tbody></table></div>';
 }
 function stripTags(s) { return new DOMParser().parseFromString(String(s), 'text/html').body.textContent; } // DOMParser does not run scripts or load images
+// 4.25: every report table gets CSV / Excel buttons (exports the rows as shown, in the current sort order)
+function tableRowsOf(tbl) {
+  const cellText = td => { return Array.prototype.map.call(td.childNodes, n => { return (n.textContent || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).join(' · '); };
+  const head = Array.prototype.map.call(tbl.querySelectorAll('thead th'), th => { return th.textContent.replace(/ [▲▼]$/, '').replace(/\s+/g, ' ').trim(); });
+  const rows = [head];
+  tbl.querySelectorAll('tbody tr').forEach(tr => { const tds = tr.querySelectorAll('td'); if (tds.length === 1 && tds[0].colSpan > 1) return; rows.push(Array.prototype.map.call(tds, cellText)); });
+  return rows;
+}
+function exportTable(tbl, kind, id) {
+  const rows = tableRowsOf(tbl);
+  if (rows.length < 2) return toast('Nothing to export');
+  const day = isoDay(new Date());
+  const base = ('MarketView-' + (tab || 'report') + '-' + String(id).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') + '-' + day).replace(/-+/g, '-');
+  if (kind === 'csv') { saveFile(base + '.csv', 'text/csv;charset=utf-8', '\ufeff' + rows.map(r => { return r.map(v => { return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n')); return; }
+  const go = () => {
+    const num = v => { const t = String(v).replace(/[₹,\s+%]/g, ''); return /^-?\d+(\.\d+)?$/.test(t) && !/^0\d/.test(t) ? parseFloat(t) : v; };
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows.map((r, i) => { return i ? r.map(num) : r; })), 'Report');
+    const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    downloadBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), base + '.xlsx');
+    toast('Downloaded ' + base + '.xlsx');
+  };
+  if (window.XLSX && XLSX.write) go(); else need('xlsx').then(go, () => { toast('Excel export is unavailable: the spreadsheet library did not load.'); });
+}
+function addTableExports(el) {
+  $$('table[data-tbl]', el).forEach(tbl => {
+    const wrap = tbl.closest('.tbl-wrap'); if (!wrap || (wrap.previousElementSibling && wrap.previousElementSibling.classList.contains('tbl-export'))) return;
+    if (tbl.querySelectorAll('tbody tr').length < 1 || tbl.querySelector('tbody td[colspan]')) return;
+    const id = tbl.getAttribute('data-tbl');
+    const bar = document.createElement('div'); bar.className = 'tbl-export';
+    bar.innerHTML = '<button type="button" data-ex="csv" aria-label="Download this table as CSV">⬇ CSV</button><button type="button" data-ex="xlsx" aria-label="Download this table as Excel">⬇ Excel</button>';
+    bar.onclick = e => { const b = e.target.closest('[data-ex]'); if (b) exportTable(tbl, b.getAttribute('data-ex'), id); };
+    wrap.parentNode.insertBefore(bar, wrap);
+  });
+}
 function bindTables(el, rerender) {
+  addTableExports(el);
   $$('[data-tsort]', el).forEach(b => {
     b.onclick = () => {
       const id = b.getAttribute('data-tsort');

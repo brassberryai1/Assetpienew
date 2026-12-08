@@ -1,9 +1,41 @@
 {
-  "version": "4.24",
+  "version": "4.28",
   "notes": [
-    "Compact / Detail view: long sections fold to their heading so pages stay short; tap a heading to open it. Switch with the Compact / Detail buttons at the top of every screen (or Settings > Behaviour > Compact view). Menu sub items open only when you tap the small arrow."
+    "Sleeker edge panel: a slimmer glass strip with smaller round icons, tighter spacing, smaller page cards and dots, and a thinner, quieter edge handle. Same pages, swipe gestures and settings as 4.27."
   ],
   "history": [
+    {
+      "version": "4.28",
+      "notes": [
+        "Sleeker edge panel: a slimmer glass strip with smaller round icons, tighter spacing, smaller page cards and dots, and a thinner, quieter edge handle. Same pages, swipe gestures and settings as 4.27."
+      ]
+    },
+    {
+      "version": "4.27",
+      "notes": [
+        "Buy / Accumulate / Hold / Reduce / Sell lean on every signal row (signals tables): the signal bias combined with the trend check, with its reason shown under the badge. Rule of thumb, not investment advice.",
+        "Edge panel pages: swipe the open side panel (or tap the dots) for Top 5 stocks with mini charts, a Today page (value, day and total profit, best and worst stock) and an Alerts page (hit price alerts and new patterns), next to the Shortcuts page."
+      ]
+    },
+    {
+      "version": "4.26",
+      "notes": [
+        "Edge panel (Samsung Edge style): a thin glowing handle on the screen edge. Tap or swipe it to glide open a slim panel of small round shortcut buttons; swipe back, tap outside or press Esc to close.",
+        "On by default with Home, All holdings, Signals, Reports and Settings; change them in Menu > Side panel. Slow, smooth animation; respects reduced-motion."
+      ]
+    },
+    {
+      "version": "4.25",
+      "notes": [
+        "New expand indicator: a glowing dot that opens into a ring replaces the arrows.",
+        "12 more candlestick patterns (harami, tweezer, inverted hammer, hanging man, marubozu, three inside up / down, doji, spinning top) and a weekly candle scan.",
+        "New trend and volume signals: golden / death cross, MACD crossover, volume breakout, 52-week breakout.",
+        "Track record: how each candle pattern did 5 sessions later, on the stock page and in the candle help.",
+        "Pattern alerts: a heads-up when a stock you hold gets a new signal (Alerts screen).",
+        "Stock page: candle chart with patterns marked.",
+        "Every report table can be downloaded as CSV or Excel."
+      ]
+    },
     {
       "version": "4.24",
       "notes": [

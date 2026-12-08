@@ -95,9 +95,9 @@ function menuSubsApply() {
     let ch = $('.nav-chev', b);
     const kids = simple && MENU_SUBS[t] ? MENU_SUBS[t].filter(c => { const cb = $('#tabbar [data-tab="' + c[0] + '"]'); return cb && !cb.hidden; }).length : 0;
     if (kids) {
-      if (!ch) { ch = document.createElement('i'); ch.className = 'nav-chev'; ch.setAttribute('role', 'button'); ch.setAttribute('tabindex', '0'); ch.onclick = e => { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); }; ch.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); } }; b.appendChild(ch); }
+      if (!ch) { ch = document.createElement('i'); ch.className = 'nav-chev'; ch.setAttribute('data-open', '0'); ch.setAttribute('role', 'button'); ch.setAttribute('tabindex', '0'); ch.onclick = e => { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); }; ch.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); } }; b.appendChild(ch); }
       const open = !!menuOpenSubs[t] || activeParent === t;
-      ch.textContent = open ? '▾' : '▸'; ch.setAttribute('aria-label', (open ? 'Hide ' : 'Show ') + kids + ' more under ' + ($('span', b) ? $('span', b).textContent : t)); ch.setAttribute('aria-expanded', String(open));
+      ch.textContent = ''; ch.setAttribute('data-open', open ? '1' : '0'); ch.setAttribute('aria-label', (open ? 'Hide ' : 'Show ') + kids + ' more under ' + ($('span', b) ? $('span', b).textContent : t)); ch.setAttribute('aria-expanded', String(open));
       ch.setAttribute('data-n', kids);
     } else if (ch) ch.remove();
   });
@@ -114,7 +114,7 @@ function czSetAll(open) {
 function czPaint(c) {
   const open = !!czOpen[czKey(c)];
   c.classList.toggle('cz-closed', !open);
-  const ch = $('.cz-chev', c); if (ch) { ch.textContent = open ? '▾' : '▸'; }
+  const ch = $('.cz-chev', c); if (ch) { ch.setAttribute('data-open', open ? '1' : '0'); }
   const h = c.firstElementChild; if (h) h.setAttribute('aria-expanded', String(open));
 }
 function applyViewMode(main) {
@@ -130,7 +130,7 @@ function applyViewMode(main) {
       if (!h || h.tagName !== 'H3' || c.classList.contains('cz') || c.closest('.sheet')) return;
       if (c.scrollHeight < 240) return; // short cards stay open: nothing to save
       c.classList.add('cz'); n++;
-      const ch = document.createElement('i'); ch.className = 'cz-chev'; ch.setAttribute('aria-hidden', 'true'); h.appendChild(ch);
+      const ch = document.createElement('i'); ch.className = 'cz-chev'; ch.setAttribute('aria-hidden', 'true'); ch.setAttribute('data-open', '0'); h.appendChild(ch);
       h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0');
       const tg = e => { if (e.target.closest('a,input,select,textarea') ) return; if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); czOpen[czKey(c)] = !czOpen[czKey(c)]; czPaint(c); };
       h.addEventListener('click', tg); h.addEventListener('keydown', tg);
@@ -257,7 +257,7 @@ function renderDrawerScope() {
       const subOn = memberFilter && fs.some(m => { return m.id === memberFilter; }) && clsFilter === sec[0];
       const canExp = fs.length > 1 || (fs[0] && folderLabel(fs[0], p) !== 'Main account');
       const open = canExp && (drawerExp[key] || subOn || drawerEdit);
-      rows += `<div class="ds-p${(open ? ' open' : '')}"><div class="ds-prow"><button type="button" class="ds-row ds-main${(onP ? ' on' : '')}" data-scope="p:${esc(p.id)}" data-cls="${sec[0]}" data-lp="p:${esc(p.id)}"><i class="dot" style="background:${esc(p.color || '#999')}"></i><span class="ds-n">${esc(p.name)}</span>${(fs.length > 1 ? `<small class="ds-cnt">${fs.length}</small>` : '')}</button>${(canExp ? `<button type="button" class="ds-exp" data-exp="${esc(key)}" aria-label="${(open ? 'Hide' : 'Show')} sub-folders of ${esc(p.name)}" aria-expanded="${!!open}">${(open ? '▾' : '▸')}</button>` : '')}${(drawerEdit ? `<button type="button" class="ds-pen" data-act="p:${esc(p.id)}" aria-label="Edit ${esc(p.name)}">✎</button>` : '')}</div>`;
+      rows += `<div class="ds-p${(open ? ' open' : '')}"><div class="ds-prow"><button type="button" class="ds-row ds-main${(onP ? ' on' : '')}" data-scope="p:${esc(p.id)}" data-cls="${sec[0]}" data-lp="p:${esc(p.id)}"><i class="dot" style="background:${esc(p.color || '#999')}"></i><span class="ds-n">${esc(p.name)}</span>${(fs.length > 1 ? `<small class="ds-cnt">${fs.length}</small>` : '')}</button>${(canExp ? `<button type="button" class="ds-exp" data-exp="${esc(key)}" aria-label="${(open ? 'Hide' : 'Show')} sub-folders of ${esc(p.name)}" aria-expanded="${!!open}"><i class="cz-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true"></i></button>` : '')}${(drawerEdit ? `<button type="button" class="ds-pen" data-act="p:${esc(p.id)}" aria-label="Edit ${esc(p.name)}">✎</button>` : '')}</div>`;
       if (open) rows += `<div class="ds-subs">${fs.map(m => {
   return `<div class="ds-prow"><button type="button" class="ds-row ds-subf${(memberFilter === m.id && clsFilter === sec[0] ? ' on' : '')}" data-scope="f:${esc(m.id)}" data-cls="${sec[0]}" data-lp="f:${esc(m.id)}"><span class="ds-tree">└</span><span class="ds-n">${esc(folderLabel(m, p))}</span>${(m.broker && C.personKey(brokerShort(m.broker)) !== C.personKey(folderLabel(m, p)) ? `<small class="ds-bk">${esc(brokerShort(m.broker))}</small>` : '')}</button>${(drawerEdit ? `<button type="button" class="ds-pen" data-act="f:${esc(m.id)}" aria-label="Edit folder ${esc(m.name)}">✎</button>` : '')}</div>`;
 }).join('')}${(drawerEdit ? `<button type="button" class="ds-addsub" data-addsub="${esc(p.id)}">+ Sub-folder</button>` : '')}</div>`;
@@ -455,7 +455,7 @@ function renderDrawerReports() {
   const open = !!S.settings.drawerRpOpen;
   const ds = reportDests();
   const sp = spItems();
-  let x = '<button type="button" class="drawer-rp-h" id="drawerRpH" aria-expanded="' + open + '" aria-controls="drawerRpList"><span class="drp-ic">📑</span><span class="grow">All reports<small>52-week, movers, volume and ' + (ds.length - 3) + ' more · 📌 = side panel</small></span><span class="drp-car">' + (open ? '▴' : '▾') + '</span></button>';
+  let x = '<button type="button" class="drawer-rp-h" id="drawerRpH" aria-expanded="' + open + '" aria-controls="drawerRpList"><span class="drp-ic">📑</span><span class="grow">All reports<small>52-week, movers, volume and ' + (ds.length - 3) + ' more · 📌 = side panel</small></span><i class="cz-chev drp-car" data-open="' + (open ? 1 : 0) + '" aria-hidden="true"></i></button>';
   if (open) {
     let grp = '';
     x += `<div class="drawer-rp-list" id="drawerRpList">${ds.map(d => {
@@ -616,8 +616,10 @@ function spClose() {
   if (still) { document.body.classList.remove('sp-open'); renderSidePanel(); return; }
   document.body.classList.add('sp-closing');
   clearTimeout(spCloseT);
-  spCloseT = setTimeout(() => { document.body.classList.remove('sp-open', 'sp-closing'); renderSidePanel(); }, 320);
+  spCloseT = setTimeout(() => { document.body.classList.remove('sp-open', 'sp-closing'); renderSidePanel(); }, 560);
 }
+function spOpen() { clearTimeout(spCloseT); document.body.classList.remove('sp-closing'); document.body.classList.add('sp-open'); spAnimNext = true; renderSidePanel(); }
+var SP_DEFAULTS = ['tab:dashboard', 'tab:holdings', 'tab:signals', 'tab:reports', 'tab:settings'];
 function renderSidePanel() {
   const on = !!S.settings.sidePanel;
   document.body.classList.toggle('has-sidepanel', on);
@@ -630,17 +632,33 @@ function renderSidePanel() {
   }
   const items = spItems();
   const anim = spAnimNext && document.body.classList.contains('sp-open'); spAnimNext = false; // stagger only on the render that opens the panel
-  let x = `<button type="button" class="sp-tab" id="spTab" aria-label="Shortcuts" aria-expanded="${document.body.classList.contains('sp-open')}"><span>⋮</span></button><div class="sp-rail${(anim ? ' sp-anim' : '')}"><button type="button" class="sp-search" id="spSearch" aria-label="Search everything" title="Search" style="--i:0"><span class="sp-ic">🔍</span><span class="sp-l">Search</span></button>`;
-  x += items.map((id, i) => {
-    const d = id && destById(id);
-    return d ? '<button type="button" class="sp-slot' + ((`tab:${tab}`) === id ? ' on' : '') + (spEditMode ? ' editing' : '') + '" data-sp="' + i + '" title="' + esc(d.label) + '" style="--i:' + (i + 1) + '"><span class="sp-ic">' + d.icon + '</span><span class="sp-l">' + esc(d.short) + '</span>' + (spEditMode ? '<i class="sp-x">✕</i>' : '') + '</button>'
-      : '<button type="button" class="sp-slot empty" data-sp="' + i + '" aria-label="Add shortcut ' + (i + 1) + '" style="--i:' + (i + 1) + '"><span class="sp-ic">+</span></button>';
-  }).join('');
-  x += '<button type="button" class="sp-edit' + (spEditMode ? ' on' : '') + '" id="spEdit" aria-pressed="' + spEditMode + '" title="Edit shortcuts" style="--i:' + (items.length + 1) + '">' + (spEditMode ? '✓' : '✎') + '</button></div>';
+  const panim = spPageAnim; spPageAnim = '';
+  let x = `<button type="button" class="sp-tab" id="spTab" aria-label="Shortcuts" aria-expanded="${document.body.classList.contains('sp-open')}"><span>⋮</span></button><div class="sp-rail${(anim ? ' sp-anim' : '')}"><div class="sp-pages">`;
+  // 4.27: swipeable pages - Shortcuts, Top 5 with mini charts, Today, Alerts
+  const pages = [spPageShortcuts(items), spPageTop(), spPageToday(), spPageAlerts()];
+  x += pages.map((pg, i) => { return `<div class="sp-page${(i === spPage ? ' on' + (panim ? ' sp-in-' + panim : '') : '')}" data-spp="${i}" role="group" aria-label="${SP_PAGE_TITLES[i]}">${pg}</div>`; }).join('');
+  x += `</div><div class="sp-dots">${SP_PAGE_TITLES.map((t, i) => { return `<button type="button" class="sp-dot${(i === spPage ? ' on' : '')}" data-spdot="${i}" aria-label="${t} page" aria-pressed="${(i === spPage)}"></button>`; }).join('')}</div></div>`;
   box.innerHTML = x;
-  $('#spTab', box).onclick = () => { if (document.body.classList.contains('sp-open')) return spClose(); clearTimeout(spCloseT); document.body.classList.remove('sp-closing'); document.body.classList.add('sp-open'); spAnimNext = true; renderSidePanel(); };
-  $('#spEdit', box).onclick = () => { spEditMode = !spEditMode; renderSidePanel(); };
-  $('#spSearch', box).onclick = () => { openGlobalSearch(); };
+  $('#spTab', box).onclick = () => { if (spSwiped) return; if (document.body.classList.contains('sp-open')) return spClose(); spOpen(); };
+  // 4.26: swipe the handle toward the screen (left) to open, swipe right to close, like an edge panel
+  (function () { const tb = $('#spTab', box); let sx = 0, sy = 0, sw = false; tb.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; sw = true; }, { passive: true }); tb.addEventListener('touchend', e => { if (!sw) return; sw = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.2) { e.preventDefault(); if (dx < 0) { if (!document.body.classList.contains('sp-open')) spOpen(); } else spClose(); } }); })();
+  // 4.27: a horizontal swipe on the open rail flips between its pages
+  (function () {
+    const rail = $('.sp-rail', box); if (!rail) return;
+    let sx = 0, sy = 0, sw = false;
+    rail.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; sw = true; }, { passive: true });
+    rail.addEventListener('touchmove', e => {
+      if (!sw) return;
+      const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy) * 1.4) { sw = false; spSwiped = true; spGoPage(spPage + (dx < 0 ? 1 : -1), dx < 0 ? 'l' : 'r'); }
+    }, { passive: true });
+    rail.addEventListener('touchend', () => { sw = false; setTimeout(() => { spSwiped = false; }, 320); });
+  })();
+  $$('[data-spdot]', box).forEach(b => { b.onclick = () => { if (spSwiped) return; const i = +b.getAttribute('data-spdot'); spGoPage(i, i > spPage ? 'l' : 'r'); }; });
+  $$('[data-spstock]', box).forEach(b => { b.onclick = () => { if (spSwiped) return; document.body.classList.remove('sp-open'); openStockBySym(b.getAttribute('data-spstock')); }; });
+  $$('[data-spgo]', box).forEach(b => { b.onclick = () => { if (spSwiped) return; document.body.classList.remove('sp-open'); setTab(b.getAttribute('data-spgo')); }; });
+  $('#spEdit', box).onclick = () => { if (spSwiped) return; spEditMode = !spEditMode; renderSidePanel(); };
+  $('#spSearch', box).onclick = () => { if (spSwiped) return; openGlobalSearch(); };
   $$('[data-sp]', box).forEach(b => {
     const i = +b.getAttribute('data-sp');
     let t = null;
@@ -650,10 +668,97 @@ function renderSidePanel() {
     b.addEventListener('touchstart', start, { passive: true });b.addEventListener('touchend', stop);b.addEventListener('touchmove', stop, { passive: true });
     b.addEventListener('mousedown', start);b.addEventListener('mouseup', stop);b.addEventListener('mouseleave', stop);
     b.addEventListener('contextmenu', e => { e.preventDefault(); if (items[i]) { long = true; spEdit(i); } });
-    b.onclick = () => { if (long) { long = false; return; } if (!items[i]) return spPick(i); if (spEditMode) return spEdit(i); goDest(items[i]); };
+    b.onclick = () => { if (long) { long = false; return; } if (spSwiped) return; if (!items[i]) return spPick(i); if (spEditMode) return spEdit(i); goDest(items[i]); };
   });
+  if (spPage === 1) spBarsEnsure();
+}
+// 4.27: the four edge-panel pages
+var SP_PAGE_TITLES = ['Shortcuts', 'Top 5', 'Today', 'Alerts'];
+var spPage = 0, spPageAnim = '', spSwiped = false, spBars = null, spBarsJob = false;
+function spGoPage(n, dir) {
+  const N = SP_PAGE_TITLES.length;
+  n = ((n % N) + N) % N;
+  if (n === spPage) return;
+  spPage = n; spPageAnim = dir || '';
+  renderSidePanel();
+}
+function spPageShortcuts(items) {
+  let x = `<button type="button" class="sp-search" id="spSearch" aria-label="Search everything" title="Search" style="--i:0"><span class="sp-ic">🔍</span><span class="sp-l">Search</span></button>`;
+  x += items.map((id, i) => {
+    const d = id && destById(id);
+    return d ? '<button type="button" class="sp-slot' + ((`tab:${tab}`) === id ? ' on' : '') + (spEditMode ? ' editing' : '') + '" data-sp="' + i + '" title="' + esc(d.label) + '" style="--i:' + (i + 1) + '"><span class="sp-ic">' + d.icon + '</span><span class="sp-l">' + esc(d.short) + '</span>' + (spEditMode ? '<i class="sp-x">✕</i>' : '') + '</button>'
+      : '<button type="button" class="sp-slot empty" data-sp="' + i + '" aria-label="Add shortcut ' + (i + 1) + '" style="--i:' + (i + 1) + '"><span class="sp-ic">+</span></button>';
+  }).join('');
+  x += '<button type="button" class="sp-edit' + (spEditMode ? ' on' : '') + '" id="spEdit" aria-pressed="' + spEditMode + '" title="Edit shortcuts" style="--i:' + (items.length + 1) + '">' + (spEditMode ? '✓' : '✎') + '</button>';
+  return x;
+}
+// last ~40 daily closes per stock from the on-device store (Signals scans keep it fresh) for the mini charts
+function spBarsEnsure() {
+  if (spBars || spBarsJob || !window.BarStore) return;
+  spBarsJob = true;
+  BarStore.all().then(store => {
+    spBars = {};
+    Object.keys(store || {}).forEach(y => { const b = store[y] && store[y].b; if (b && b.c && b.c.length > 10) spBars[y] = b.c.slice(-40); });
+    spBarsJob = false;
+    if (document.body.classList.contains('sp-open') && spPage === 1 && S.settings.sidePanel) renderSidePanel();
+  }, () => { spBarsJob = false; });
+}
+function spSparkSvg(closes) {
+  if (!closes || closes.length < 2) return '<span class="sp-spark no">···</span>';
+  const w = 46, hgt = 20, n = closes.length;
+  let mn = Infinity, mx = -Infinity;
+  closes.forEach(c => { if (c < mn) mn = c; if (c > mx) mx = c; });
+  const rg = (mx - mn) || 1;
+  const pts = closes.map((c, i) => { return (i / (n - 1) * w).toFixed(1) + ',' + (hgt - 1.5 - (c - mn) / rg * (hgt - 3)).toFixed(1); }).join(' ');
+  const up = closes[n - 1] >= closes[0];
+  return `<svg class="sp-spark" viewBox="0 0 ${w} ${hgt}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--${(up ? 'gain' : 'loss')})" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function spPageTop() {
+  const t = C.summarize(S, ctx(), scopeOpts());
+  const rows = (t.rows || []).filter(r => { return r.type === 'stock' && r.h && r.h.symbol; }).sort((a, b) => { return b.value - a.value; }).slice(0, 5);
+  let x = `<div class="sp-pt">Top 5<small>by value</small></div>`;
+  if (!rows.length) return x + `<p class="sp-empty">No stocks yet</p>`;
+  x += rows.map(r => {
+    const ys = C.yahooSymbol(r.h.symbol, r.h.exchange);
+    const pct = r.dayChangePct;
+    const closes = spBars && spBars[ys];
+    return `<button type="button" class="sp-mini" data-spstock="${esc(ys)}" title="${esc(r.name)}"><span class="sp-mini-h"><b>${esc(C.stockLabel(r.h))}</b><small class="${cls(pct)}">${(isFinite(pct) ? C.fmtPct(pct) : '—')}</small></span>${spSparkSvg(closes)}</button>`;
+  }).join('');
+  if (!spBars) x += `<p class="sp-empty">charts appear after a Signals scan</p>`;
+  return x;
+}
+function spPageToday() {
+  const t = C.summarize(S, ctx(), scopeOpts());
+  let x = `<div class="sp-pt">${esc(dayWord())}<small>${esc(isScoped() ? scopeName() : 'whole family')}</small></div>`;
+  x += `<button type="button" class="sp-stat" data-spgo="dashboard"><small>Total amount</small><b>${C.fmtShort(t.value)}</b></button>`;
+  x += `<button type="button" class="sp-stat" data-spgo="dashboard"><small>${esc(dayWord())} P&amp;L</small><b class="${cls(t.dayChange)}">${sgn(t.dayChange, C.fmtShort)}</b><small class="${cls(t.dayChange)}">${C.fmtPct(t.dayChangePct)}</small></button>`;
+  x += `<button type="button" class="sp-stat" data-spgo="dashboard"><small>Total P&amp;L</small><b class="${cls(t.pnl)}">${sgn(t.pnl, C.fmtShort)}</b><small class="${cls(t.pnl)}">${C.fmtPct(t.pnlPct)}</small></button>`;
+  const priced = (t.rows || []).filter(r => { return r.type === 'stock' && isFinite(r.dayChangePct) && r.dayChangePct !== 0 && r.m && r.m.priceSource !== 'cost'; });
+  const g = priced.slice().sort((a, b) => { return b.dayChangePct - a.dayChangePct; });
+  if (g.length) {
+    const best = g[0], worst = g[g.length - 1];
+    x += `<button type="button" class="sp-stat" data-spgo="dashboard"><small>▲ ${esc(best.name.slice(0, 14))}</small><b class="gain">${C.fmtPct(best.dayChangePct)}</b></button>`;
+    if (worst !== best) x += `<button type="button" class="sp-stat" data-spgo="dashboard"><small>▼ ${esc(worst.name.slice(0, 14))}</small><b class="loss">${C.fmtPct(worst.dayChangePct)}</b></button>`;
+  }
+  return x;
+}
+function spPageAlerts() {
+  let x = `<div class="sp-pt">Alerts<small>tap to open</small></div>`;
+  const fired = alerts().filter(a => { return a.fired; });
+  const log = (S.settings.patLog || []).slice(0, 3);
+  fired.slice(0, 3).forEach(a => {
+    x += `<button type="button" class="sp-stat" data-spgo="reminders"><small>🔔 ${esc(a.name || a.symbol)}</small><b class="warn-t">${(a.op === 'below' ? '▼' : '▲')} ${C.fmtNum(a.price, 1)}</b></button>`;
+  });
+  log.forEach(f => {
+    x += `<button type="button" class="sp-stat" data-spgo="reminders"><small>🕯 ${esc(f.label)}</small><b class="${(f.bias === 'bull' ? 'gain' : 'loss')}">${esc(f.name)}</b></button>`;
+  });
+  if (!fired.length && !log.length) x += `<p class="sp-empty">No alerts yet. Price alerts and new patterns on your stocks show up here.</p>`;
+  return x;
 }
 function initSidePanel() {
+  // 4.26: the edge panel is on by default (first run only; a later Off is kept) with five ready shortcuts
+  if (S.settings.sidePanel === undefined) { S.settings.sidePanel = true; if (!Array.isArray(S.settings.sidePanelItems) || !S.settings.sidePanelItems.some(Boolean)) S.settings.sidePanelItems = SP_DEFAULTS.slice(); save(); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('sp-open')) spClose(); });
   // a pin on every drawer menu item (shown only while the side panel is on)
   $$('#tabbar button[data-tab]').forEach(b => { if (!b.querySelector('.pin-btn')) b.insertAdjacentHTML('beforeend', pinHtml(`tab:${b.getAttribute('data-tab')}`)); });
   bindPins($('#tabbar'));
@@ -668,6 +773,7 @@ function openSidePanelSettings() {
       let x = `<div class="row between toggle-row"><div><b>Show side panel</b><div class="hint">A slim rail with 5 shortcuts on the right edge: a small pull tab on phones, docked on wide screens.</div></div><label class="switch"><input type="checkbox" id="spOn"${(S.settings.sidePanel ? ' checked' : '')}><span></span></label></div>`;
       x += `<div class="section-title">Slots</div><div class="mh-list">${items.map((id, i) => { const d = id && destById(id); return '<div class="mh-row"><span class="grow"><b>' + (i + 1) + '. ' + (d ? d.icon + ' ' + esc(d.label) : '<span class="muted">Empty</span>') + '</b></span><button type="button" class="btn sm ghost" data-sps="' + i + '">' + (d ? 'Change' : '+ Add') + '</button>' + (d ? `<button type="button" class="btn sm ghost" data-spd="${i}">Remove</button>` : '') + '</div>'; }).join('')}</div>`;
       x += '<p class="hint">Also: tap 📌 next to a menu item or a report (side menu › All reports, or the 📌 button on each report) to put it in the first empty slot; long-press a slot (or tap ✎ on the panel) to replace or remove it. 🔍 at the top of the panel searches everything.</p>';
+      x += '<p class="hint">4.27: swipe the open panel left / right (or tap the dots) for more pages: <b>Top 5</b> (your biggest stocks with a small chart), <b>Today</b> (value and profit) and <b>Alerts</b> (price alerts and new patterns).</p>';
       body.innerHTML = x;
       $('#spOn', body).onchange = function () { S.settings.sidePanel = this.checked; save(); renderSidePanel(); render(true); };
       $$('[data-sps]', body).forEach(b => { b.onclick = () => { spPick(+b.getAttribute('data-sps')); }; });
