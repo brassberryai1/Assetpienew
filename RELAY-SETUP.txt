@@ -1,0 +1,32 @@
+MarketView: your own live-price relay (Cloudflare, free, about 10 minutes)
+==========================================================================
+Why: without it the app uses shared public relays, which are slow and often blocked.
+Your own relay is private to you and stores nothing. Free plan = 100,000 requests a day.
+
+A. Create the relay
+ 1. Go to https://dash.cloudflare.com and sign up / sign in (free plan).
+ 2. Left menu: Workers & Pages > Create > Create Worker. Name it dugar-relay. Click Deploy.
+ 3. Click "Edit code". Delete the sample code. Open relay/worker.js from this folder,
+    copy ALL of it, paste it in, click Deploy.
+ 4. Worker > Settings > Variables and Secrets > Add:
+      Name RELAY_TOKEN, type Secret, value = a long random password (32+ characters,
+      make it with your phone's password manager). KEEP IT PRIVATE. Do not send it to anyone, not in chat.
+      Name ALLOWED_ORIGINS, type Text, value = https://brassberryai1.github.io
+      (this is your site's address, without /assetspie-plus)
+    Click Deploy again.
+ 5. Note your worker address, like https://dugar-relay.YOURNAME.workers.dev
+
+B. Connect it in the app
+ 1. Open the app > Menu > "API keys & live data". Create the key vault (once).
+ 2. + Add API key > Provider: NSE India.
+    Relay URL = your worker address. Relay token = the secret from step A4.
+ 3. Tap Test. It should fetch RELIANCE. Save.
+ 4. Menu > Settings > Behaviour > Refresh speed: choose Fast (every 1 min).
+    Fastest (30 s) is possible, but may hit limits.
+
+C. Optional: ICICI Breeze for real broker quotes
+ Follow "ICICI Breeze daily session" in relay/README.md. You must paste a new session
+ token every trading day. Keep your Breeze secret key to yourself.
+
+Notes: NSE sometimes blocks cloud servers; the app then falls back to BSE/Yahoo by itself.
+Free data can still be delayed by seconds to minutes.

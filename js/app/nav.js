@@ -1,0 +1,587 @@
+/* MarketView · navigation: drawer, scope menu, "+" button, overflow menu, side panel, global search
+ * Split from the old single js/app.js in 3.13. Classic script: its top-level functions and variables are globals shared with
+ * the other js/app/*.js files (load order is in index.html; screens marked "on demand" are loaded by js/app/lazy.js). */
+'use strict';
+// ---------------- reports tab ----------------
+var rpSec = 'summary';
+var RP_SECTIONS = [['summary', 'Portfolios'], ['realised', 'Realised P&L'], ['heatmaps', 'Heatmaps'], ['movers', 'Gainers / losers'], ['fiidii', '🏛️ FII / DII'], ['volume', 'Volume'], ['dayrange', 'Day high / low'], ['w52', '52-week'], ['ath', 'All-time high / low'], ['nonperf', 'Non-performers'], ['biggest', 'Biggest holdings'], ['events', 'Events & dividends'], ['share', 'Shareholding'], ['mfbroker', '🧺 MF by broker'], ['newlist', '🆕 New listings'], ['nottrading', '💤 Not trading'], ['insights', 'Insights']];
+// 2.11.0: every report (Reports + Analysis) as a destination for the side menu, the side panel and search
+var RP_META = { summary: ['📋', 'Portfolio summary', 'Portfolios', 'portfolio summary folders'], heatmaps: ['🟩', 'Heatmaps', 'Heatmap', 'heatmap treemap indices'],
+  movers: ['🚀', 'Top movers · gainers / losers', 'Movers', 'moving shares gainers losers top movers today'], fiidii: ['🏛️', 'FII / DII activity', 'FII / DII', 'fii dii fpi institutional net buy sell activity cash futures options open interest'], strategy: ['⚡', 'One-day bullish / bearish strategies', 'Strategies', 'cannon sword dagger momentum continuation reversal bullish bearish one day strategy setup'], patterns: ['📐', 'Chart patterns', 'Patterns', 'chart pattern triangle head shoulders flag wedge channel double top bottom rounding technical'], volume: ['📊', 'Volume · shockers, high, low', 'Volume', 'volume shockers high volume average turnover'],
+  dayrange: ['↕️', 'Day high / low', 'Day range', 'intraday range'], w52: ['📈', '52-week high / low', '52-week', '52 week high low 52w near'], ath: ['🏔️', 'All-time high / low', 'ATH / ATL', 'all time high low ath atl'],
+  nonperf: ['📉', 'Non-performers', 'Losers', 'non performing below cost loss'], biggest: ['🥇', 'Biggest holdings', 'Biggest', 'largest concentration weight'], events: ['📅', 'Events & dividends', 'Events', 'results board meeting dividend bonus split'],
+  share: ['🧾', 'Shareholding', 'Holding %', 'promoter fii dii shareholding pattern'], realised: ['💰', 'Realised P&L', 'Realised P&L', 'realised realized profit loss sold holdings'], mfbroker: ['🧺', 'Mutual funds by broker', 'MF broker', 'mutual fund broker platform distributor angel zerodha coin ifa planet cams kfintech'],
+  newlist: ['🆕', 'New listings', 'New listings', 'ipo listing'], nottrading: ['💤', 'Not trading', 'Not trading', 'suspended delisted unlisted no price'], insights: ['💡', 'Insights', 'Insights', 'flags alerts'] };
+var AN_META = { sector: ['🏭', 'Sector-wise', 'Sectors'], industry: ['🔧', 'Industry', 'Industry'], mcap: ['📏', 'Market cap split', 'Mkt cap'], conc: ['🎯', 'Concentration', 'Concentr.'], mix: ['🧩', 'Asset mix', 'Asset mix'], fd: ['🏦', 'FD ladder', 'FD ladder'], income: ['💰', 'Income', 'Income'], tax: ['🧾', 'Tax view', 'Tax view'] };
+// 2.20.0: chart patterns and one-day strategies moved out of Reports to their own Signals page (ids stay rp:* so
+// side-panel pins and saved links keep working; goDest sends them to Signals)
+var SIG_SECTIONS = [['patterns', '📐 Chart patterns'], ['strategy', '⚡ One-day strategies']];
+var sigSec = 'patterns';
+function isSigSec(k) { return k === 'patterns' || k === 'strategy'; }
+function reportDests() {
+  let out = SIG_SECTIONS.map(sc => { const m = RP_META[sc[0]]; return { id: `rp:${sc[0]}`, icon: m[0], label: m[1], short: m[2], kind: 'report', group: 'Signals', keys: `signals technical ${(m[3] || '')}` }; });
+  out = out.concat(RP_SECTIONS.map(sc => { const m = RP_META[sc[0]] || ['📊', sc[1], sc[1], '']; return { id: `rp:${sc[0]}`, icon: m[0], label: m[1], short: m[2], kind: 'report', group: 'Reports', keys: `report ${(m[3] || '')}` }; }));
+  return out.concat(AN_SECTIONS.map(sc => { const m = AN_META[sc[0]] || ['🧭', sc[1].replace(/^\S+\s/, ''), sc[1], '']; return { id: `an:${sc[0]}`, icon: m[0], label: m[1], short: m[2], kind: 'report', group: 'Analysis', keys: 'analysis report' }; }));
+}
+
+// ---------------- drawer (hamburger menu) + scope ----------------
+var drawerGridMode = false;
+function setDrawerMenuMode(grid) {
+  drawerGridMode = !!grid;
+  const nav = $('#tabbar');
+  const button = $('#drawerMenuMode');
+  if (nav) nav.classList.toggle('grid-mode', drawerGridMode);
+  if (button) {
+    button.setAttribute('aria-pressed', String(drawerGridMode));
+    button.setAttribute('aria-label', drawerGridMode ? 'Switch to list menu' : 'Switch to grid menu');
+    button.title = drawerGridMode ? 'Switch to list menu' : 'Switch to grid menu';
+  }
+}
+function openDrawer() { closeOverflowMenu(false); setDrawerMenuMode(drawerGridMode); document.body.classList.add('drawer-open'); $('#menuBtn').setAttribute('aria-expanded', 'true'); renderDrawerScope(); }
+function closeDrawer() { document.body.classList.remove('drawer-open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
+// 2.13.0: on a laptop / desktop (wide window) the menu is always a permanent left sidebar, expanded or an icon rail
+function drawerIsOverlay() { return !isWide(); }
+function toggleSideRail(rail) {
+  rail = rail === undefined ? !document.documentElement.classList.contains('side-rail') : !!rail;
+  S.settings.sidebar = rail ? 'rail' : 'full'; saveUi(); applyAppearance(); writeUiHint(); syncSideToggle();
+  if (tab === 'themes') tpMark($('#main'), 'sidebar', S.settings.sidebar);
+}
+function syncSideToggle() {
+  const b = $('#sideToggle'); if (!b) return;
+  const rail = document.documentElement.classList.contains('side-rail');
+  b.setAttribute('aria-expanded', String(!rail)); b.setAttribute('aria-label', rail ? 'Expand sidebar' : 'Collapse sidebar'); b.title = rail ? 'Expand sidebar' : 'Collapse sidebar';
+}
+// account / family card at the bottom of the sidebar (no e-mail shown, only the User ID)
+function renderSideUser() {
+  const box = $('#sideUser');if (!box) return;
+  const name = ACC && ACC.userId ? ACC.userId : APP_FAMILY;
+  const sub = ACC ? (DEK ? 'Google Drive sync on' : 'Signed out') : 'Data only on this device';
+  box.innerHTML = `<button type="button" class="su-main" data-su="account" title="${esc(name + ' · ' + sub)}"><span class="su-av">${esc(initials(name))}<i class="${(ACC && DEK ? 'on' : '')}"></i></span><span class="su-t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button><button type="button" class="su-more" data-su="settings" aria-label="Settings" title="Settings">⋮</button>`;
+  box.onclick = e => { const b = e.target.closest('[data-su]'); if (!b) return; if (b.getAttribute('data-su') === 'account') openAccount(); else setTab('settings'); };
+  const sn = $('#sideScopeName');if (sn) sn.textContent = scopeName();
+}
+function navigationRoutes() {
+  syncDebtNav();
+  return $$('#tabbar [data-tab]').filter(b => { return !b.hidden; }).map(b => {
+    return { tab: b.getAttribute('data-tab'), label: ($('span', b) || {}).textContent || b.getAttribute('data-tab'), icon: $('svg', b) ? $('svg', b).outerHTML : '' };
+  });
+}
+function navThemeControlHtml() {
+  const mode = menuColorMode();
+  const dark = menuIsDark(mode);
+  const next = dark ? 'light' : 'dark';
+  return `<button type="button" class="nav-theme-control" data-navtheme aria-label="Switch navigation menu to ${next}"><span aria-hidden="true">${(next === 'dark' ? '🌙' : '☀️')}</span><span>Switch menu to ${(next === 'dark' ? 'Dark' : 'Light')}</span></button>`;
+}
+function menuIsDark(mode) {
+  if (mode === 'dark') return true;
+  if (mode === 'light') return false;
+  if (mode === 'custom') {
+    const hex = menuCustomColor();
+    return (parseInt(hex.slice(1, 3), 16) * 299 + parseInt(hex.slice(3, 5), 16) * 587 + parseInt(hex.slice(5, 7), 16) * 114) / 1000 <= 150;
+  }
+  return document.documentElement.classList.contains('dark');
+}
+function refreshNavThemeControls() {
+  $$('[data-navtheme]').forEach(b => { const holder = document.createElement('div'); holder.innerHTML = navThemeControlHtml(); b.replaceWith(holder.firstChild); });
+}
+function toggleNavTheme() {
+  const dark = menuIsDark(menuColorMode());
+  S.settings.menuColor = dark ? 'light' : 'dark';
+  saveUi(); applyTheme(); writeUiHint(); refreshNavThemeControls();
+  toast(dark ? 'Light navigation menu' : 'Dark navigation menu');
+}
+function navRouteHtml(route, style) {
+  const role = style === 'sheet' ? '' : ' role="menuitem"';
+  return `<button type="button"${role} class="nav-route nav-route-${esc(style)}" data-navroute="${esc(route.tab)}">${route.icon}<span>${esc(route.label)}</span></button>`;
+}
+function openNavSheet() {
+  closeDrawer(); closeOverflowMenu(false); closeNavFabMenu();
+  openSheet('Navigate', body => {
+    body.innerHTML = `<nav aria-label="Main navigation" class="nav-route-list nav-route-sheet">${navigationRoutes().map(r => { return navRouteHtml(r, 'sheet'); }).join('')}</nav>${navThemeControlHtml()}`;
+    body.onclick = e => {
+      const b = e.target.closest('[data-navroute]'); if (!b) return;
+      const destination = b.getAttribute('data-navroute');
+      closeTop(); setTab(destination);
+    };
+  }, '', { size: 'form' });
+}
+function openNavFabMenu(on) {
+  const menu = $('#navFabMenu');
+  const button = $('#navFab');
+  if (!menu || !button) return;
+  on = on === undefined ? menu.hidden : !!on;
+  if (on) {
+    fabOpen(false); closeDrawer(); closeOverflowMenu(false);
+    menu.innerHTML = navigationRoutes().map(r => { return navRouteHtml(r, 'fab'); }).join('') + navThemeControlHtml();
+  }
+  menu.hidden = !on;
+  button.setAttribute('aria-expanded', String(on));
+}
+function closeNavFabMenu() { openNavFabMenu(false); }
+function openPrimaryNav() {
+  if (isWide()) return toggleSideRail();
+  const style = menuLayout();
+  if (style === 'side' || style === 'grid') return openDrawer();
+  if (style === 'tabs') return openNavSheet();
+  if (style === 'fab') return openNavFabMenu();
+  if (style === 'sheet' || style === 'rail' || style === 'rudder') return openNavSheet();
+  openOverflowMenu();
+}
+// 2.7: "Viewing" is organised by asset type (Stocks, Mutual funds, FDs, Other) in serial order. Under each section
+// the main names (persons) in the user's order, expandable to their sub-folders. Tap a main name = whole person,
+// a sub-folder = only that folder; the asset filter follows the section. Long-press (or ✎) = rename / organise.
+var DS_SECS = [['stock', '📈', 'Stocks', 'stocks'], ['mf', '🧺', 'Mutual funds', 'mfs'], ['fd', '🏦', 'FDs', 'fds'], ['other', '💼', 'Other assets', '']];
+var drawerExp = {}, drawerEdit = false;
+function folderTypes() {
+  const t = {};
+  S.holdings.forEach(h => { const k = h.type === 'stock' || h.type === 'mf' || h.type === 'fd' ? h.type : 'other'; (t[h.memberId] = t[h.memberId] || {})[k] = (t[h.memberId][k] || 0) + 1; });
+  S.members.forEach(m => { if (!t[m.id]) { t[m.id] = {}; t[m.id][m.kind === 'mf' ? 'mf' : (m.kind === 'fd' ? 'fd' : (m.kind === 'other' ? 'other' : 'stock'))] = 0; } });
+  return t;
+}
+function shortFolderName(m, p) {
+  let n = m.name || '';
+  const pn = p ? p.name : '';
+  if (pn && n.toLowerCase().indexOf(pn.toLowerCase()) === 0) { const rest = n.slice(pn.length).replace(/^[\s·:\-|]+/, ''); if (rest) n = rest; }
+  const parts = n.split(/\s+·\s+/);if (parts.length === 2 && C.personKey(parts[0]).slice(-C.personKey(parts[1]).length) === C.personKey(parts[1])) n = parts[0];
+  return n;
+}
+function renderDrawerScope() {
+  renderSideUser();
+  const box = $('#drawerScope');if (!box) return;
+  const ft = folderTypes();
+  const sugg = organiseSuggestions().length;
+  let x = `<div class="ds-top"><div class="ds-label">Viewing</div><button type="button" class="ds-edit${(drawerEdit ? ' on' : '')}" id="dsEdit" aria-pressed="${drawerEdit}">${(drawerEdit ? '✓ Done' : '✎ Edit')}</button></div>`;
+  x += `<div class="ds-chips"><button type="button" class="ds-chip${(!isScoped() && !clsFilter ? ' on' : '')}" data-scope="" data-cls="">👪 Whole family</button></div>`;
+  const nIss = issueCount();
+  x += `<div class="ds-tools"><button type="button" class="ds-tool" id="dsCheck">🩺 Check accounts${(nIss ? ` <b>${nIss}</b>` : '')}</button><button type="button" class="ds-tool" id="dsFix">🛠️ Check &amp; fix records${((() => { const n = typeof recordIssueCount === 'function' ? recordIssueCount() : 0; return n ? ` <b>${n}</b>` : ''; }))()}</button><button type="button" class="ds-tool" id="dsManage">👥 Manage profiles</button>${((() => { let nNt = 0; try { nNt = notTradingList({}).length; } catch (e) { } return `<button type="button" class="ds-tool" id="dsNotTrading">💤 Not trading${(nNt ? ` <b>${nNt}</b>` : '')}</button>`; }))()}</div>`;
+  if (sugg) x += `<button type="button" class="ds-org" id="dsOrg">✨ Organise into main names <b>${sugg}</b></button>`;
+  if (drawerEdit) x += '<div class="ds-hint">Tap ✎ to rename, add a sub-folder, move under a main name or change the order. Long-press works too.</div>';
+  DS_SECS.forEach(sec => {
+    let rows = '';
+    (S.persons || []).forEach(p => {
+      const fs = personFolders(p.id).filter(m => { return ft[m.id] && ft[m.id][sec[0]] !== undefined; });
+      if (!fs.length) return;
+      const key = sec[0] + ':' + p.id;
+      const onP = personFilter === p.id && (clsFilter === sec[0]);
+      const subOn = memberFilter && fs.some(m => { return m.id === memberFilter; }) && clsFilter === sec[0];
+      const canExp = fs.length > 1 || (fs[0] && folderLabel(fs[0], p) !== 'Main account');
+      const open = canExp && (drawerExp[key] || subOn || drawerEdit);
+      rows += `<div class="ds-p${(open ? ' open' : '')}"><div class="ds-prow"><button type="button" class="ds-row ds-main${(onP ? ' on' : '')}" data-scope="p:${esc(p.id)}" data-cls="${sec[0]}" data-lp="p:${esc(p.id)}"><i class="dot" style="background:${esc(p.color || '#999')}"></i><span class="ds-n">${esc(p.name)}</span>${(fs.length > 1 ? `<small class="ds-cnt">${fs.length}</small>` : '')}</button>${(canExp ? `<button type="button" class="ds-exp" data-exp="${esc(key)}" aria-label="${(open ? 'Hide' : 'Show')} sub-folders of ${esc(p.name)}" aria-expanded="${!!open}">${(open ? '▾' : '▸')}</button>` : '')}${(drawerEdit ? `<button type="button" class="ds-pen" data-act="p:${esc(p.id)}" aria-label="Edit ${esc(p.name)}">✎</button>` : '')}</div>`;
+      if (open) rows += `<div class="ds-subs">${fs.map(m => {
+  return `<div class="ds-prow"><button type="button" class="ds-row ds-subf${(memberFilter === m.id && clsFilter === sec[0] ? ' on' : '')}" data-scope="f:${esc(m.id)}" data-cls="${sec[0]}" data-lp="f:${esc(m.id)}"><span class="ds-tree">└</span><span class="ds-n">${esc(folderLabel(m, p))}</span>${(m.broker && C.personKey(brokerShort(m.broker)) !== C.personKey(folderLabel(m, p)) ? `<small class="ds-bk">${esc(brokerShort(m.broker))}</small>` : '')}</button>${(drawerEdit ? `<button type="button" class="ds-pen" data-act="f:${esc(m.id)}" aria-label="Edit folder ${esc(m.name)}">✎</button>` : '')}</div>`;
+}).join('')}${(drawerEdit ? `<button type="button" class="ds-addsub" data-addsub="${esc(p.id)}">+ Sub-folder</button>` : '')}</div>`;
+      rows += '</div>';
+    });
+    if (rows) x += `<div class="ds-sec"><div class="ds-sec-h"><span>${sec[1]}</span>${esc(sec[2])}</div>${rows}</div>`;
+  });
+  // 2.7.1: main names without any sub-folder (new profiles, or every folder moved away) were invisible here
+  const bare = (S.persons || []).filter(p => { return !personFolders(p.id).length; });
+  if (bare.length) x += `<div class="ds-sec"><div class="ds-sec-h"><span>👤</span>No sub-folders yet</div>${bare.map(p => { return `<div class="ds-prow"><button type="button" class="ds-row ds-main ds-bare" data-bare="${esc(p.id)}" data-lp="p:${esc(p.id)}"><i class="dot" style="background:${esc(p.color || '#999')}"></i><span class="ds-n">${esc(p.name)}</span><small class="ds-cnt">+ add</small></button></div>`; }).join('')}</div>`;
+  const orphH = S.holdings.filter(h => { return !member(h.memberId); }).length;
+  if (orphH) x += `<button type="button" class="ds-org ds-warn" id="dsOrph">⚠ ${orphH} holding${(orphH > 1 ? 's' : '')} without a folder <b>Fix</b></button>`;
+  const orphan = S.members.filter(m => { return !person(m.personId); });
+  if (orphan.length) x += `<div class="ds-sec"><div class="ds-sec-h">📁 No main name</div>${orphan.map(m => { return `<div class="ds-prow"><button type="button" class="ds-row ds-subf" data-scope="f:${esc(m.id)}" data-cls="" data-lp="f:${esc(m.id)}"><span class="ds-n">${esc(m.name)}</span></button></div>`; }).join('')}</div>`;
+  x += `<div class="ds-label ds-label2">Asset type</div><div class="ds-chips ds-cls">${viewClsList().map(c => { return `<button type="button" class="ds-chip${(clsFilter === c[0] ? ' on' : '')}" data-vcls="${c[0]}">${(c[0] ? c[1] : '🧩 All')}</button>`; }).join('')}</div>`;
+  box.innerHTML = x;
+  let lpFired = false;
+  $$('[data-scope]', box).forEach(b => {
+    b.onclick = () => {
+      if (lpFired) { lpFired = false; return; }
+      const v = b.getAttribute('data-scope');
+      const c = b.getAttribute('data-cls') || '';
+      const sec = DS_SECS.filter(s => { return s[0] === c; })[0];
+      clsFilter = c;
+      if (!v) { clsFilter = ''; setScope('', ''); }
+      else if (oneClassTab(tab) && sec && sec[3]) { memberFilter = v.indexOf('f:') === 0 ? v.slice(2) : ''; personFilter = v.indexOf('p:') === 0 ? v.slice(2) : ''; holdLimit = 150; if (tab !== sec[3]) setTab(sec[3]); else render(); renderDrawerScope(); }
+      else applyScopeValue(v);
+      if (drawerIsOverlay()) closeDrawer();
+    };
+  });
+  $$('[data-lp]', box).forEach(b => {
+    let t = null;
+    const start = () => { clearTimeout(t); t = setTimeout(() => { lpFired = true; scopeActions(b.getAttribute('data-lp')); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { } }, 550); };
+    const stop = () => { clearTimeout(t); };
+    b.addEventListener('touchstart', start, { passive: true }); b.addEventListener('touchend', stop); b.addEventListener('touchmove', stop, { passive: true });
+    b.addEventListener('mousedown', start); b.addEventListener('mouseup', stop); b.addEventListener('mouseleave', stop);
+    b.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(t); lpFired = false; scopeActions(b.getAttribute('data-lp')); });
+  });
+  $$('[data-act]', box).forEach(b => { b.onclick = () => { scopeActions(b.getAttribute('data-act')); }; });
+  $$('[data-exp]', box).forEach(b => { b.onclick = () => { const k = b.getAttribute('data-exp'); drawerExp[k] = !b.closest('.ds-p').classList.contains('open'); renderDrawerScope(); }; });
+  $$('[data-addsub]', box).forEach(b => { b.onclick = () => { memberForm(null, null, b.getAttribute('data-addsub')); }; });
+  $('#dsEdit', box).onclick = () => { drawerEdit = !drawerEdit; renderDrawerScope(); };
+  if ($('#dsOrg', box)) $('#dsOrg', box).onclick = () => { openOrganise(); };
+  $('#dsCheck', box).onclick = () => { if (drawerIsOverlay()) closeDrawer(); openAccountsCheck(); };
+  $('#dsFix', box).onclick = () => { if (drawerIsOverlay()) closeDrawer(); openRecordCheck(); };
+  $('#dsManage', box).onclick = () => { if (drawerIsOverlay()) closeDrawer(); openManageProfiles(); };
+  $('#dsNotTrading', box).onclick = () => { if (drawerIsOverlay()) closeDrawer(); openNotTrading(); };
+  if ($('#dsOrph', box)) $('#dsOrph', box).onclick = () => { if (drawerIsOverlay()) closeDrawer(); openAccountsCheck(); };
+  $$('[data-bare]', box).forEach(b => { b.onclick = () => { if (lpFired) { lpFired = false; return; } addSubFolderQuick(b.getAttribute('data-bare')); }; });
+  $$('[data-vcls]', box).forEach(b => { b.onclick = () => { const c = b.getAttribute('data-vcls'); if (oneClassTab(tab) && c) { clsFilter = c; setTab('dashboard'); renderDrawerScope(); } else setClsFilter(c); if (drawerIsOverlay()) closeDrawer(); }; });
+}
+var AN_SECTIONS = [['sector', '🏭 Sector-wise'], ['industry', '🔧 Industry'], ['mcap', '📏 Market cap'], ['conc', '🎯 Concentration'], ['mix', '🧩 Asset mix'], ['fd', '🏦 FD ladder'], ['income', '💰 Income'], ['tax', '🧾 Tax view']];
+
+// ================= 2.8.0: "+" button on every screen with a small chooser =================
+var FAB_ITEMS = [['stock', '📈', 'Add stock', 'NSE / BSE · long or short'], ['mf', '🧺', 'Add mutual fund', 'Search by scheme name'], ['fd', '🏦', 'Add FD', 'Type it in or scan the receipt'], ['sgb', '🪙', 'Add SGB', 'Sovereign Gold Bond · interest & live price'], ['bond', '📜', 'Add bond', 'Bond, NCD, G-sec, T-bill'], ['other', '💼', 'Other asset', 'PPF, EPF, NPS, gold, property, crypto'], ['sep'], ['import', '⬇️', 'Import statement', 'Broker / CAS file, PDF or text']];
+function fabMenuHtml() {
+  return FAB_ITEMS.map(f => { return f[0] === 'sep' ? '<div class="fm-sep"></div>' : `<button type="button" role="menuitem" data-fab="${f[0]}"><span class="fm-ic">${f[1]}</span><span>${esc(f[2])}<small>${esc(f[3])}</small></span></button>`; }).join('');
+}
+function fabOpen(on) {
+  const b = document.body; on = on === undefined ? !b.classList.contains('fab-open') : !!on;
+  if (on) { const m = $('#fabMenu'); if (m && !m.innerHTML) m.innerHTML = fabMenuHtml(); measureBottomNav(); }
+  b.classList.toggle('fab-open', on);
+  const g = $('#gFab'); if (g) g.setAttribute('aria-expanded', String(on));
+}
+function fabPick(k) {
+  fabOpen(false);
+  if (k === 'import') return setTab('import');
+  if (k === 'other') return picker('Add other asset', OTHER_TYPES.map(o => { return { label: (CLASS_ICON[o[0]] || '💼') + '  ' + o[1], value: o[0] }; }), v => {
+    openForm('other', { id: C.uid(), type: 'other', subtype: v, memberId: defaultFolderId(), source: 'Manual' }, { isNew: true, title: `Add ${(OTHER_TYPES.filter(o => { return o[0] === v; })[0] || [0, 'investment'])[1]}` });
+  });
+  openForm(k, null);
+}
+function syncFab() { const g = $('#gFab'); if (g) g.hidden = !!appLocked; if (appLocked) fabOpen(false); }
+// the + sits just above the bottom bar (Cards / grid layout): measure its real height per theme
+function measureBottomNav() {
+  const bn = $('#bottomNav');if (!bn || bn.hidden) return;
+  const h = bn.getBoundingClientRect().height;
+  const cs = getComputedStyle(bn);
+  const off = parseFloat(cs.bottom) || 0;
+  if (h > 0) document.documentElement.style.setProperty('--bn-h', Math.round(h + off) + 'px');
+}
+function bindFab() {
+  const g = $('#gFab'); if (!g) return;
+  g.onclick = e => { e.stopPropagation(); fabOpen(); };
+  const sc = $('#fabScrim'); if (sc) sc.onclick = () => { fabOpen(false); };
+  const m = $('#fabMenu'); if (m) m.onclick = e => { const b = e.target.closest('[data-fab]'); if (b) fabPick(b.getAttribute('data-fab')); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('fab-open')) fabOpen(false); });
+  window.addEventListener('resize', () => { clearTimeout(bindFab._t); bindFab._t = setTimeout(measureBottomNav, 150); });
+}
+function closeOverflowMenu(restoreFocus) {
+  const menu = $('#overflowMenu');
+  const button = $('#moreBtn');
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  if (button) {
+    button.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) button.focus();
+  }
+}
+function openOverflowMenu(on) {
+  const menu = $('#overflowMenu');
+  const button = $('#moreBtn');
+  if (!menu || !button) return;
+  on = on === undefined ? menu.hidden : !!on;
+  if (on) { fabOpen(false); closeDrawer(); closeNavFabMenu(); }
+  menu.hidden = !on;
+  button.setAttribute('aria-expanded', String(on));
+  if (on) {
+    const first = $('[role="menuitem"]', menu);
+    if (first) first.focus();
+  }
+}
+function pickOverflowAction(action) {
+  closeOverflowMenu(false);
+  if (action === 'search') return openGlobalSearch();
+  if (action === 'reports' || action === 'settings') return setTab(action);
+  if (action === 'add') return fabOpen(true);
+  if (action === 'refresh') {
+    if (tab === 'news') { CACHE.news = {}; renderNews($('#main')); }
+    return refreshAll({ force: true });
+  }
+}
+function bindOverflowMenu() {
+  const button = $('#moreBtn');
+  const menu = $('#overflowMenu');
+  if (!button || !menu) return;
+  const actions = menu.innerHTML;
+  menu.innerHTML = `<div class="nav-route-list nav-route-overflow">${navigationRoutes().map(r => { return navRouteHtml(r, 'overflow'); }).join('')}</div>${navThemeControlHtml()}<div class="overflow-divider"></div>${actions}`;
+  button.onclick = () => { openOverflowMenu(); };
+  menu.onclick = e => {
+    const route = e.target.closest('[data-navroute]');
+    if (route) { const destination = route.getAttribute('data-navroute'); closeOverflowMenu(false); setTab(destination); return; }
+    const item = e.target.closest('[data-overflow]');
+    if (item) pickOverflowAction(item.getAttribute('data-overflow'));
+  };
+  menu.onkeydown = e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = $$('[role="menuitem"]', menu);
+    const current = items.indexOf(document.activeElement);
+    if (!items.length) return;
+    e.preventDefault();
+    items[(current + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+  };
+  document.addEventListener('click', e => {
+    const themeButton = e.target && e.target.closest && e.target.closest('[data-navtheme]');
+    if (themeButton) { e.preventDefault(); e.stopPropagation(); toggleNavTheme(); return; }
+  });
+  document.addEventListener('click', e => {
+    if (!menu.hidden && !e.target.closest('#overflowMenu') && !e.target.closest('#moreBtn')) closeOverflowMenu(false);
+    if (!$('#navFabMenu').hidden && !e.target.closest('#navFabMenu') && !e.target.closest('#navFab')) closeNavFabMenu();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNavFabMenu(); });
+}
+
+// ================= 2.7.9: side panel ("Shortcuts"): 5 slots on the right edge =================
+// Destinations come from the drawer menu (#tabbar) plus the menu actions below, so the list follows the menu.
+var SP_SLOTS = 5;
+var SP_ACTIONS = [['act:check', '🩺', 'Check accounts', 'Accounts'], ['act:nottrading', '💤', 'Not trading', 'Not trading'], ['act:newlist', '🆕', 'New listings', 'New listings'], ['act:manage', '👥', 'Manage profiles', 'Profiles']];
+var SET_DEST = { check: 'act:check', manage: 'act:manage', nottrading: 'act:nottrading', newlist: 'act:newlist' };
+function navDests() {
+  const icon = { dashboard: ['🏠', 'Home'] };
+  QUICK_TILES.forEach(q => { icon[q[0]] = [q[1], q[2]]; });
+  syncDebtNav();
+  const out = $$('#tabbar button[data-tab]').filter(b => { return !b.hidden; }).map(b => {
+    const t = b.getAttribute('data-tab');
+    const sp = b.querySelector('span');
+    const lbl = sp ? sp.textContent.trim() : t;
+    const ic = icon[t] || ['•', lbl];
+    return { id: `tab:${t}`, icon: ic[0], label: lbl, short: ic[1] };
+  });
+  SP_ACTIONS.forEach(a => { out.push({ id: a[0], icon: a[1], label: a[2], short: a[3] }); });
+  out.push({ id: 'act:search', icon: '🔍', label: 'Search everything', short: 'Search' });
+  return out.concat(reportDests());
+}
+function destById(id) { return navDests().filter(d => { return d.id === id; })[0]; }
+function goDest(id) {
+  while (sheetStack.length) closeTop();
+  if (drawerIsOverlay()) closeDrawer();
+  document.body.classList.remove('sp-open');
+  if (/^tab:/.test(id)) return setTab(id.slice(4));
+  if (id === 'act:check') return openAccountsCheck();
+  if (id === 'act:manage') return openManageProfiles();
+  if (id === 'act:nottrading') return openNotTrading();
+  if (id === 'act:newlist') { rpSec = 'newlist'; return setTab('reports'); }
+  if (id === 'act:search') return openGlobalSearch();
+  if (/^rp:/.test(id) && isSigSec(id.slice(3))) { sigSec = id.slice(3); if (tab === 'signals') { render(); renderDrawerReports(); return; } return setTab('signals'); }
+  if (/^rp:/.test(id)) { rpSec = id.slice(3); if (tab === 'reports') { render(); renderDrawerReports(); return; } return setTab('reports'); }
+  if (/^an:/.test(id)) { anSec = id.slice(3); if (tab === 'analysis') { render(); renderDrawerReports(); return; } return setTab('analysis'); }
+}
+// 2.11.0: side menu › "All reports": every report and analysis view, each with a pin for the side panel
+function renderDrawerReports() {
+  const rb = $('#tabbar button[data-tab="reports"]');if (!rb) return;
+  let box = $('#drawerRp');
+  if (!box) { box = document.createElement('div'); box.id = 'drawerRp'; box.className = 'drawer-rp'; rb.insertAdjacentElement('afterend', box); }
+  const open = !!S.settings.drawerRpOpen;
+  const ds = reportDests();
+  const sp = spItems();
+  let x = '<button type="button" class="drawer-rp-h" id="drawerRpH" aria-expanded="' + open + '" aria-controls="drawerRpList"><span class="drp-ic">📑</span><span class="grow">All reports<small>52-week, movers, volume and ' + (ds.length - 3) + ' more · 📌 = side panel</small></span><span class="drp-car">' + (open ? '▴' : '▾') + '</span></button>';
+  if (open) {
+    let grp = '';
+    x += `<div class="drawer-rp-list" id="drawerRpList">${ds.map(d => {
+      const head = d.group !== grp ? `<div class="drp-g">${esc(d.group)}</div>` : '';grp = d.group;
+      const on = (tab === 'reports' && d.id === `rp:${rpSec}`) || (tab === 'signals' && d.id === `rp:${sigSec}`) || (tab === 'analysis' && d.id === `an:${anSec}`);
+      const pin = sp.indexOf(d.id) >= 0;
+      return head + '<div class="drp-row' + (on ? ' on' : '') + '"><button type="button" class="drp-go" data-rpgo="' + esc(d.id) + '"><span class="drp-i">' + d.icon + '</span><span class="grow">' + esc(d.label) + '</span></button><button type="button" class="drp-pin' + (pin ? ' on' : '') + '" data-rppin="' + esc(d.id) + '" aria-pressed="' + pin + '" title="' + (pin ? 'In the side panel' : 'Add to side panel') + '" aria-label="' + (pin ? esc(d.label) + ' is in the side panel' : `Add ${esc(d.label)} to the side panel`) + '">📌</button></div>';
+    }).join('')}</div>`;
+  }
+  box.innerHTML = x;
+  $('#drawerRpH', box).onclick = () => { S.settings.drawerRpOpen = !open; save(); renderDrawerReports(); };
+  $$('[data-rpgo]', box).forEach(b => { b.onclick = () => { goDest(b.getAttribute('data-rpgo')); renderDrawerReports(); }; });
+  $$('[data-rppin]', box).forEach(b => { b.onclick = e => { e.stopPropagation(); const id = b.getAttribute('data-rppin'); if (spItems().indexOf(id) >= 0) toast('Already in the side panel · long-press its slot to remove'); else pinToPanel(id); renderDrawerReports(); }; });
+}
+
+// 2.11.0: one search over stocks, funds, FDs, other assets, people, sub-folders, screens and reports
+function searchDests() {
+  const out = navDests().filter(d => { return !/^(rp|an):/.test(d.id) && d.id !== 'act:search'; }).map(d => { return { id: d.id, icon: d.icon, label: d.label, kind: 'screen' }; });
+  return out.concat(reportDests());
+}
+let gsRecent = [];
+let gsEngine = 'all';
+function openGlobalSearch(q0, eng0) {
+  // 2.12.0: js/gsearch.js is fetched on first use; 2.13.0: js/market.js adds the extra engines
+  if (!window.GSearch) { need('gsearch').then(() => { openGlobalSearch(q0, eng0); }, e => { toast(`Search could not load: ${e.message}`); }); return; }
+  if (!window.Market) { need('market').then(() => { window.Market.init(window.DP); openGlobalSearch(q0, eng0); }, e => { toast(`Search engines could not load: ${e.message}`); }); return; }
+  if (drawerIsOverlay()) closeDrawer();
+  document.body.classList.remove('sp-open'); if (S.settings.sidePanel) renderSidePanel();
+  if (eng0) gsEngine = eng0;
+  const idx = GSearch.build(S, { dests: searchDests(), folderLabel(m) { return folderLabel(m); }, platform(h, m) { return C.mfPlatform(h, m); } });
+  openSheet('Search', (body, entry) => {
+    const ENG = window.Market.ENGINES;
+    body.innerHTML = `<div class="gs-box"><span class="gs-mag" aria-hidden="true">🔍</span><input type="search" id="gsq" class="gs-q" placeholder="Stocks, funds, FDs, people, reports…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search everything" value="${esc(q0 || '')}"></div><div class="gs-eng" id="gse" role="tablist" aria-label="Where to search">${ENG.map(e => `<button type="button" role="tab" class="gs-e" data-eng="${e[0]}"><span aria-hidden="true">${e[2]}</span> ${esc(e[1])}</button>`).join('')}</div><div id="gsr" class="gs-res"></div>`;
+    const q = $('#gsq', body);
+    const res = $('#gsr', body);
+    let cur = [];
+    let liveItems = [];
+    let seq = 0;
+    let deb = 0;
+    const PH = { all: 'Stocks, funds, FDs, people, reports…', live: 'Any stock, index or ETF: NSE, BSE, world…', mf: 'Mutual fund name or AMC…', news: 'News about a company or topic…', web: 'Search Google, Screener, Moneycontrol…' };
+    function item(e, i) { return `<button type="button" class="gs-item" data-gi="${i}"><span class="gs-ic">${e.icon}</span><span class="grow"><b>${esc(e.label)}</b><small>${esc(e.sub || '')}</small></span><span class="gs-k">${esc(GSearch.KIND_LABEL[e.kind].replace(/ &.*$/, ''))}</span></button>`; }
+    function xitem(e, i) { return `<button type="button" class="gs-item" data-xi="${i}"${e.sym ? ` data-lq="${esc(e.sym)}"` : ''}><span class="gs-ic">${e.icon}</span><span class="grow"><b>${esc(e.label)}</b><small>${esc(e.sub || '')}</small></span>${e.sym ? '<span class="gs-px"><b class="lq-p"></b><small class="lq-c"></small></span>' : `<span class="gs-k">${esc(e.tag || '')}</span>`}</button>`; }
+    function syncEng() {
+      $$('#gse [data-eng]', body).forEach(b => { const on = b.getAttribute('data-eng') === gsEngine; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      q.placeholder = PH[gsEngine] || PH.all;
+    }
+    function elsewhere(v) {
+      return `<div class="gs-h">Search elsewhere for “${esc(v)}”</div><div class="chips gs-else">${ENG.filter(e => e[0] !== 'all').map(e => `<button type="button" class="chip" data-else="${e[0]}">${e[2]} ${esc(e[1])}</button>`).join('')}</div>`;
+    }
+    function bindCommon() {
+      $$('[data-gi]', res).forEach(b => { b.onclick = () => { pick(cur[+b.getAttribute('data-gi')]); }; });
+      $$('[data-gsr]', res).forEach(b => { b.onclick = () => { q.value = b.getAttribute('data-gsr'); draw(); q.focus(); }; });
+      $$('[data-else]', res).forEach(b => { b.onclick = () => { gsEngine = b.getAttribute('data-else'); syncEng(); draw(); }; });
+      $$('[data-xi]', res).forEach(b => { b.onclick = () => { const e = liveItems[+b.getAttribute('data-xi')]; if (e && e.act) { remember(); e.act(); } }; });
+    }
+    function remember() { const v = q.value.trim(); if (v) gsRecent = [v].concat(gsRecent.filter(r => r.toLowerCase() !== v.toLowerCase())).slice(0, 6); }
+    function drawLocal() {
+      const v = q.value.trim();
+      if (!v) {
+        const quick = ['rp:w52', 'rp:movers', 'rp:volume', 'rp:mfbroker', 'tab:market', 'tab:mfs', 'tab:fds', 'act:check', 'tab:downloads'].map(id => idx.filter(e => e.id === id)[0]).filter(Boolean);
+        cur = quick;
+        res.innerHTML = `${gsRecent.length ? `<div class="gs-h">Recent</div><div class="chips">${gsRecent.map(r => `<button type="button" class="chip" data-gsr="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}<div class="gs-h">Quick open</div>${quick.map(item).join('')}<p class="hint">Type a stock (TCS, Reliance), a fund or folio, an FD bank or number, a person, a broker, a DP ID or a report (52-week, volume, movers). Use the tabs above to search live stocks, all mutual funds, news or other websites.</p>`;
+      } else {
+        cur = GSearch.query(idx, v, 80);
+        res.innerHTML = (cur.length ? GSearch.group(cur).map(g => `<div class="gs-h">${esc(g.label)} <span class="muted">${g.items.length}</span></div>${g.items.map(e => item(e, cur.indexOf(e))).join('')}`).join('') : `<div class="empty"><div class="em">🔎</div>Nothing in your portfolio for “${esc(v)}”.</div>`) + elsewhere(v);
+      }
+      bindCommon();
+    }
+    function drawRemote() {
+      const v = q.value.trim();
+      if (!v) { res.innerHTML = `<div class="empty"><div class="em">${gsEngine === 'live' ? '📈' : (gsEngine === 'mf' ? '🧺' : (gsEngine === 'news' ? '📰' : '🌐'))}</div>${esc(PH[gsEngine])}</div>`; return; }
+      const my = ++seq;
+      res.innerHTML = '<div class="gs-wait"><i></i><i></i><i></i></div>';
+      clearTimeout(deb);
+      deb = setTimeout(() => {
+        window.Market.search(gsEngine, v).then(r => {
+          if (my !== seq || !document.body.contains(res)) return;
+          liveItems = r.items;
+          res.innerHTML = (r.items.length ? r.items.map(xitem).join('') + (r.note ? `<p class="hint">${esc(r.note)}</p>` : '') : `<div class="empty"><div class="em">🔎</div>No ${esc(ENG.filter(e => e[0] === gsEngine)[0][1].toLowerCase())} results for “${esc(v)}”.</div>`) + (gsEngine === 'web' ? '' : `<div class="gs-h">Try another source</div><div class="chips gs-else">${ENG.filter(e => e[0] !== 'all' && e[0] !== gsEngine).map(e => `<button type="button" class="chip" data-else="${e[0]}">${e[2]} ${esc(e[1])}</button>`).join('')}</div>`);
+          bindCommon(); window.Market.paint();
+        }, e => {
+          if (my !== seq || !document.body.contains(res)) return;
+          res.innerHTML = `<div class="empty"><div class="em">📡</div>Could not reach the ${esc(ENG.filter(x => x[0] === gsEngine)[0][1])} source: ${esc(e.message)}.<br><button type="button" class="btn sm ghost" id="gsRetry" style="margin-top:10px">Try again</button></div>`;
+          const rb = $('#gsRetry', res); if (rb) rb.onclick = () => { drawRemote(); };
+        });
+      }, 320);
+    }
+    function draw() { if (gsEngine === 'all') drawLocal(); else drawRemote(); }
+    function pick(e) {
+      if (!e) return;
+      remember();
+      openSearchHit(e);
+    }
+    $$('#gse [data-eng]', body).forEach(b => { b.onclick = () => { gsEngine = b.getAttribute('data-eng'); syncEng(); draw(); q.focus(); }; });
+    q.oninput = draw;
+    q.onkeydown = e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const v = q.value.trim(); if (!v) return;
+      if (gsEngine === 'all') {
+        const top = GSearch.query(idx, v, 1)[0];
+        if (top) pick(top); else { gsEngine = 'live'; syncEng(); draw(); }
+      } else {
+        const first = $('[data-xi]', res); if (first) first.click();
+      }
+    };
+    syncEng(); draw();
+    setTimeout(() => { try { q.focus(); } catch (er) { } }, 80);
+  }, '', { size: 'wide' });
+}
+function openSearchHit(e) {
+  while (sheetStack.length) closeTop();
+  if (e.kind === 'screen' || e.kind === 'report') return goDest(e.id);
+  if (e.kind === 'person') return openPerson(e.id);
+  if (e.kind === 'folder') { setScope('folder', e.id); return setTab('holdings'); }
+  const h = S.holdings.filter(x => { return x.id === e.id; })[0]; if (!h) return;
+  if (h.type === 'fd') { setTab('fds'); return openForm('fd', h); }
+  if (C.isDebt(h)) { setTab(DEBT[h.subtype].tab); return openDebtForm(h.subtype, h); }
+  openHolding(e.id);
+}
+function spItems() {
+  const l = Array.isArray(S.settings.sidePanelItems) ? S.settings.sidePanelItems.slice(0, SP_SLOTS) : [];
+  while (l.length < SP_SLOTS) l.push(null);
+  return l.map(id => { return id && destById(id) ? id : null; });
+}
+function spSet(i, id) { const l = spItems(); l[i] = id || null; S.settings.sidePanelItems = l; save(); renderSidePanel(); refreshSheets(); if ($('#drawerRp')) renderDrawerReports(); }
+function pinToPanel(id) {
+  const l = spItems();
+  const d = destById(id);
+  if (!d) return;
+  if (l.indexOf(id) >= 0) return toast(d.label + ' is already in the side panel');
+  const i = l.indexOf(null);if (i < 0) return toast('Side panel is full (5 slots): long-press a slot to replace it');
+  spSet(i, id);
+  if (!S.settings.sidePanel) { S.settings.sidePanel = true; save(); renderSidePanel(); }
+  toast(`📌 ${d.label} added to the side panel`);
+}
+function pinHtml(id) { return `<span class="pin-btn" role="button" tabindex="0" data-pin="${esc(id)}" title="Add to side panel" aria-label="Add to side panel">📌</span>`; }
+function bindPins(root) {
+  $$('[data-pin]', root).forEach(p => {
+    const go = e => { e.preventDefault(); e.stopPropagation(); pinToPanel(p.getAttribute('data-pin')); };
+    p.onclick = go; p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') go(e); };
+  });
+}
+function spPick(i) {
+  const cur = spItems();
+  const opts = navDests().filter(d => { return cur.indexOf(d.id) < 0 || cur[i] === d.id; }).map(d => { return { label: d.icon + '  ' + d.label, sub: /^rp:/.test(d.id) ? 'Report' : (/^an:/.test(d.id) ? 'Analysis' : ''), value: d.id, on: cur[i] === d.id }; });
+  picker('Shortcut ' + (i + 1) + ' of ' + SP_SLOTS, opts, v => { spSet(i, v); });
+}
+function spEdit(i) {
+  const d = destById(spItems()[i]); if (!d) return spPick(i);
+  picker(d.icon + ' ' + d.label, [{ label: '🔁 Replace with…', value: 'rep' }, { label: '✕ Remove from side panel', value: 'del' }, { label: 'Cancel', value: '' }], v => { if (v === 'rep') spPick(i); else if (v === 'del') spSet(i, null); });
+}
+var spEditMode = false, spAnimNext = false, spCloseT = null;
+// 2.19.3: spring close (3D swing out) before the rail is hidden; instant when motion is reduced or on the desktop rail
+function spClose() {
+  if (!document.body.classList.contains('sp-open')) return;
+  const still = heroReduced();
+  if (still) { document.body.classList.remove('sp-open'); renderSidePanel(); return; }
+  document.body.classList.add('sp-closing');
+  clearTimeout(spCloseT);
+  spCloseT = setTimeout(() => { document.body.classList.remove('sp-open', 'sp-closing'); renderSidePanel(); }, 320);
+}
+function renderSidePanel() {
+  const on = !!S.settings.sidePanel;
+  document.body.classList.toggle('has-sidepanel', on);
+  let box = $('#sidePanel');
+  if (!on) { if (box) box.remove(); document.body.classList.remove('sp-open'); return; }
+  if (!box) {
+    box = document.createElement('aside'); box.id = 'sidePanel'; box.className = 'side-panel'; box.setAttribute('aria-label', 'Shortcuts');
+    box.addEventListener('click', e => { e.stopPropagation(); }); // the panel redraws itself on tap: keep the outside-tap closer away
+    ($('#app') || document.body).appendChild(box);
+  }
+  const items = spItems();
+  const anim = spAnimNext && document.body.classList.contains('sp-open'); spAnimNext = false; // stagger only on the render that opens the panel
+  let x = `<button type="button" class="sp-tab" id="spTab" aria-label="Shortcuts" aria-expanded="${document.body.classList.contains('sp-open')}"><span>⋮</span></button><div class="sp-rail${(anim ? ' sp-anim' : '')}"><button type="button" class="sp-search" id="spSearch" aria-label="Search everything" title="Search" style="--i:0"><span class="sp-ic">🔍</span><span class="sp-l">Search</span></button>`;
+  x += items.map((id, i) => {
+    const d = id && destById(id);
+    return d ? '<button type="button" class="sp-slot' + ((`tab:${tab}`) === id ? ' on' : '') + (spEditMode ? ' editing' : '') + '" data-sp="' + i + '" title="' + esc(d.label) + '" style="--i:' + (i + 1) + '"><span class="sp-ic">' + d.icon + '</span><span class="sp-l">' + esc(d.short) + '</span>' + (spEditMode ? '<i class="sp-x">✕</i>' : '') + '</button>'
+      : '<button type="button" class="sp-slot empty" data-sp="' + i + '" aria-label="Add shortcut ' + (i + 1) + '" style="--i:' + (i + 1) + '"><span class="sp-ic">+</span></button>';
+  }).join('');
+  x += '<button type="button" class="sp-edit' + (spEditMode ? ' on' : '') + '" id="spEdit" aria-pressed="' + spEditMode + '" title="Edit shortcuts" style="--i:' + (items.length + 1) + '">' + (spEditMode ? '✓' : '✎') + '</button></div>';
+  box.innerHTML = x;
+  $('#spTab', box).onclick = () => { if (document.body.classList.contains('sp-open')) return spClose(); clearTimeout(spCloseT); document.body.classList.remove('sp-closing'); document.body.classList.add('sp-open'); spAnimNext = true; renderSidePanel(); };
+  $('#spEdit', box).onclick = () => { spEditMode = !spEditMode; renderSidePanel(); };
+  $('#spSearch', box).onclick = () => { openGlobalSearch(); };
+  $$('[data-sp]', box).forEach(b => {
+    const i = +b.getAttribute('data-sp');
+    let t = null;
+    let long = false;
+    const start = () => { long = false; clearTimeout(t); t = setTimeout(() => { long = true; if (items[i]) spEdit(i); }, 550); };
+    const stop = () => { clearTimeout(t); };
+    b.addEventListener('touchstart', start, { passive: true });b.addEventListener('touchend', stop);b.addEventListener('touchmove', stop, { passive: true });
+    b.addEventListener('mousedown', start);b.addEventListener('mouseup', stop);b.addEventListener('mouseleave', stop);
+    b.addEventListener('contextmenu', e => { e.preventDefault(); if (items[i]) { long = true; spEdit(i); } });
+    b.onclick = () => { if (long) { long = false; return; } if (!items[i]) return spPick(i); if (spEditMode) return spEdit(i); goDest(items[i]); };
+  });
+}
+function initSidePanel() {
+  // a pin on every drawer menu item (shown only while the side panel is on)
+  $$('#tabbar button[data-tab]').forEach(b => { if (!b.querySelector('.pin-btn')) b.insertAdjacentHTML('beforeend', pinHtml(`tab:${b.getAttribute('data-tab')}`)); });
+  bindPins($('#tabbar'));
+  renderDrawerReports();
+  document.addEventListener('click', e => { if (document.body.classList.contains('sp-open') && e.target.isConnected && !e.target.closest('#sidePanel') && !e.target.closest('.modal-bg')) spClose(); });
+  renderSidePanel();
+}
+function openSidePanelSettings() {
+  openSheet('Side panel (shortcuts)', (body, entry) => {
+    function draw() {
+      const items = spItems();
+      let x = `<div class="row between toggle-row"><div><b>Show side panel</b><div class="hint">A slim rail with 5 shortcuts on the right edge: a small pull tab on phones, docked on wide screens.</div></div><label class="switch"><input type="checkbox" id="spOn"${(S.settings.sidePanel ? ' checked' : '')}><span></span></label></div>`;
+      x += `<div class="section-title">Slots</div><div class="mh-list">${items.map((id, i) => { const d = id && destById(id); return '<div class="mh-row"><span class="grow"><b>' + (i + 1) + '. ' + (d ? d.icon + ' ' + esc(d.label) : '<span class="muted">Empty</span>') + '</b></span><button type="button" class="btn sm ghost" data-sps="' + i + '">' + (d ? 'Change' : '+ Add') + '</button>' + (d ? `<button type="button" class="btn sm ghost" data-spd="${i}">Remove</button>` : '') + '</div>'; }).join('')}</div>`;
+      x += '<p class="hint">Also: tap 📌 next to a menu item or a report (side menu › All reports, or the 📌 button on each report) to put it in the first empty slot; long-press a slot (or tap ✎ on the panel) to replace or remove it. 🔍 at the top of the panel searches everything.</p>';
+      body.innerHTML = x;
+      $('#spOn', body).onchange = function () { S.settings.sidePanel = this.checked; save(); renderSidePanel(); render(true); };
+      $$('[data-sps]', body).forEach(b => { b.onclick = () => { spPick(+b.getAttribute('data-sps')); }; });
+      $$('[data-spd]', body).forEach(b => { b.onclick = () => { spSet(+b.getAttribute('data-spd'), null); draw(); }; });
+    }
+    entry.refresh = draw; draw();
+  }, '', { size: 'form' });
+}

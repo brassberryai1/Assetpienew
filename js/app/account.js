@@ -1,0 +1,145 @@
+/* MarketView · account + encrypted Google Drive sync, sign-in screen
+ * Split from the old single js/app.js in 3.13. Classic script: its top-level functions and variables are globals shared with
+ * the other js/app/*.js files (load order is in index.html; screens marked "on demand" are loaded by js/app/lazy.js). */
+'use strict';
+// ---------------- boot ----------------
+// ---------------- 2.9.0: account + encrypted Google Drive sync (no server) ----------------
+// Account record (this device): Account.load() / 'fp_account_v1' = { userId, email, created, keyring, fileId,
+// profileId, localStamp (last change here), syncedStamp (stamp both sides had at the last sync), lastSync,
+// withDocs, bio }. The data key (DEK) is only in memory while signed in.
+var ACC = null, DEK = null, syncT = null, syncBusy = false, syncMsg = '', acctRefresh = null;
+var GCFG = window.DUGAR_CONFIG || {};
+function acctOn() { return !!(window.Account && window.GDrive && window.Secure); }
+function acctSave() { if (ACC) Account.save(ACC); }
+function googleReady() { return acctOn() && GDrive.configured(); }
+function notSetUpHtml() { return '<div class="card soft warn-t">⚠️ <b>Google sign-in not set up yet.</b> The app keeps working on this device only (local mode). Add the OAuth client ID in <code>js/config.js</code> (see README).</div>'; }
+function fmtAgo(t) { if (!t) return 'never'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : (m < 60 ? m + ' min ago' : (m < 1440 ? Math.round(m / 60) + ' h ago' : fmtLocal(new Date(t)))); }
+function acctStatus() { if (!ACC) return 'Off · data only on this device'; return ACC.userId + ' · ' + (DEK ? (syncMsg || (`synced ${fmtAgo(ACC.lastSync)}`)) : 'signed out'); }
+function setSyncMsg(m) { renderSideUser(); syncMsg = m || ''; const d = $('#drawerVer'); if (d) d.textContent = APP_NAME + ' ' + APP_VERSION + (WEB ? ' · web' : '') + (ACC ? ` · ☁ ${(DEK ? (syncMsg || `synced ${fmtAgo(ACC.lastSync)}`) : 'signed out')}` : ''); if (acctRefresh) acctRefresh(); }
+// every save() marks the state changed; a quiet upload follows 8 s later while signed in to Google
+function acctChanged() { if (!ACC) return; ACC.localStamp = Date.now(); acctSave(); if (DEK) { clearTimeout(syncT); syncT = setTimeout(() => { syncNow({ auto: true }); }, 8000); } }
+function syncPayload() {
+  const obj = { app: 'DugarPortfolio', version: C.STATE_VERSION, appVersion: APP_VERSION, savedAt: new Date().toISOString(), state: S };
+  const rec = Secure.vault.exportRecord(); if (rec) obj.secure = rec; // the API-key vault stays encrypted with its own passphrase
+  return (ACC.withDocs && window.Vault ? Vault.exportDocs().then(d => { obj.docs = d; }) : Promise.resolve()).then(() => { return obj; });
+}
+function profileJson() { return JSON.stringify({ app: 'DugarPortfolio', userId: ACC.userId, email: ACC.email, created: ACC.created, appVersion: APP_VERSION, updated: new Date().toISOString() }); }
+function uploadNow(stamp) {
+  stamp = stamp || ACC.localStamp || Date.now();
+  return syncPayload().then(obj => { return Account.sealState(DEK, ACC.keyring, obj, { stamp: stamp, userId: ACC.userId, appVersion: APP_VERSION, savedAt: obj.savedAt }); })
+    .then(env => { return GDrive.upload(GCFG.DRIVE_FILE, JSON.stringify(env), { stamp: String(stamp), userId: ACC.userId, v: '1' }, ACC.fileId); })
+    .catch(e => { if (ACC.fileId && e.status === 404) { ACC.fileId = ''; return uploadNow(stamp); } throw e; })
+    .then(f => {
+      ACC.fileId = f.id || ACC.fileId; ACC.syncedStamp = stamp; ACC.lastSync = Date.now(); acctSave();
+      if (ACC.profileId) return;
+      return GDrive.findFile(GCFG.PROFILE_FILE).then(p => { return GDrive.upload(GCFG.PROFILE_FILE, profileJson(), null, p && p.id); }).then(p => { ACC.profileId = p.id; acctSave(); });
+    });
+}
+// replace this device's data with a decrypted Drive copy (safety copy kept in fp_state_v1_pre_sync)
+function applyRemote(obj, env) {
+  try { localStorage.setItem(STATE_KEY + '_pre_sync', JSON.stringify(S)); } catch (e) { }
+  const st = obj && obj.state; if (!st || !st.members) throw new Error('The Drive copy has no portfolio data');
+  S = C.migrate(JSON.parse(JSON.stringify(st))); try { const an = JSON.parse(localStorage.getItem('fp_app_name') || 'null'); if (an && +an.t > (+(S.settings || {}).appNameT || 0)) { S.settings.appNameT = an.t; if (an.appName) S.settings.appName = an.appName; else delete S.settings.appName; if (an.appSub) S.settings.appSub = an.appSub; else delete S.settings.appSub; } } catch (e) { } // 4.13: a newer App name on this device survives a Drive download if (window.FdGroup) FdGroup.migrateFds(S); C.setCustomBrokers(S.customBrokers || []); C.setExtraHolidays(S.settings && S.settings.extraHolidays); S.names = S.names || {}; C.setNameMap(S.names); S.isinSym = S.isinSym || {}; C.setIsinMap(S.isinSym);
+  mfReclassify(null, true); setTimeout(() => { ensureMfCodes(); }, 1500);
+  memberFilter = ''; personFilter = ''; clsFilter = '';
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch (e) { toast('Could not save: device storage is full'); }
+  if (obj.secure && !Secure.vault.exists()) try { Secure.vault.importRecord(obj.secure); } catch (e) { }
+  ACC.keyring = env.keyring; ACC.localStamp = ACC.syncedStamp = +env.stamp || Date.now(); ACC.lastSync = Date.now(); acctSave();
+  applyTheme(); applyLayout(); render(); renderDrawerScope();
+  return (Array.isArray(obj.docs) && window.Vault ? Vault.importDocs(obj.docs, true).catch(() => { }) : Promise.resolve());
+}
+function downloadRemote(file) {
+  return GDrive.download(file.id).then(t => { const env = JSON.parse(t); return Account.openState(env, DEK).then(obj => { return { obj: obj, env: env }; }); });
+}
+// o: { auto, open, restore } — manual calls come from a tap, so Google's window may open
+function syncNow(o) {
+  o = o || {};
+  if (!ACC || !DEK) return Promise.resolve();
+  if (!googleReady()) { setSyncMsg('Google sign-in not set up'); return Promise.resolve(); }
+  if (syncBusy) return Promise.resolve();
+  const getTok = GDrive.hasToken() ? Promise.resolve() : (o.auto ? Promise.reject(Object.assign(new Error('wait'), { code: 'auth' })) : GDrive.signIn({ hint: ACC.email }));
+  syncBusy = true; setSyncMsg('syncing…');
+  return getTok.then(() => { const tk = GDrive.token(); return tk && tk.email ? tk : GDrive.userInfo(); }).then(u => {
+    if (!Account.sameGoogleEmail(u.email, ACC.email)) { GDrive.signOut(); throw new Error(`Google account ${u.email} is not ${ACC.email} (this account’s Gmail)`); }
+    return GDrive.findFile(GCFG.DRIVE_FILE);
+  }).then(file => {
+    if (file) ACC.fileId = file.id;
+    const remote = file ? +((file.appProperties || {}).stamp || 0) || 1 : 0;
+    const act = o.restore ? 'download' : Account.decide(ACC.localStamp, ACC.syncedStamp, remote);
+    if (act === 'upload') return uploadNow().then(() => { return 'Saved to Drive'; });
+    if (act === 'download') {
+      if (!file) return 'No Drive copy yet';
+      return downloadRemote(file).then(r => { return applyRemote(r.obj, r.env); }).then(() => { return `Updated from Drive (${fmtLocal(new Date(file.modifiedTime))})`; });
+    }
+    if (act === 'conflict') {
+      return new Promise(function (res) {
+        syncBusy = false;
+        picker('Changed on this device and on another one. Which copy to keep?', [
+          { label: '📱 Keep this device’s copy', sub: `changed ${fmtAgo(ACC.localStamp)} · replaces the Drive copy`, value: 'device' },
+          { label: '☁ Use the Drive copy', sub: `saved ${fmtLocal(new Date(file.modifiedTime))} · replaces this device’s data`, value: 'drive' },
+          { label: 'Decide later', value: '' }
+        ], v => {
+          syncBusy = true;
+          const p = v === 'device' ? uploadNow(Math.max(Date.now(), remote + 1)).then(() => { return 'Saved to Drive'; }) : (v === 'drive' ? downloadRemote(file).then(r => { return applyRemote(r.obj, r.env); }).then(() => { return 'Updated from Drive'; }) : Promise.resolve('Sync waiting: both copies changed'));
+          res(p);
+        });
+      });
+    }
+    ACC.lastSync = Date.now(); acctSave(); return '';
+  }).then(msg => {
+    syncBusy = false; setSyncMsg(''); if (msg && !o.auto) toast(msg); else if (msg && /Updated/.test(msg)) toast(msg);
+  }, e => {
+    syncBusy = false;
+    if (e.code === 'auth') { setSyncMsg('waiting for Google sign-in · tap Sync now'); if (!o.auto) toast(e.message === 'wait' ? 'Sign in with Google to sync' : e.message); return; }
+    setSyncMsg('sync failed'); if (!o.auto || o.open) toast(`Drive sync: ${e.message}`);
+  });
+}
+// ---- sign-in screen (shown when the app opens and this device has an account) ----
+function showLogin(msg) {
+  if (!ACC || $('#acctLogin')) return;
+  DEK = null; document.body.classList.add('app-locked');
+  const bg = document.createElement('div'); bg.className = 'modal-bg lock-screen'; bg.id = 'acctLogin';
+  const bio = !!(ACC.bio && Secure.bio.enrolled());
+  bg.innerHTML = `<div class="modal text-modal acct-login" role="dialog" aria-modal="true"><img src="icons/icon-192.png" alt="" width="64" height="64"><h3>${esc(APP_NAME)}</h3><div class="hint">Sign in to open your portfolio</div><form id="alForm" autocomplete="on"><input id="alUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="User ID" aria-label="User ID"><input id="alPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="pin-err" id="alErr">${esc(msg || '')}</div><button class="btn block" id="alGo" type="submit">Sign in</button></form>${(bio ? '<button class="btn ghost block mt bio-btn" id="alBio" type="button">👆 Fingerprint / Face ID</button>' : '')}<div class="row wrap gap mt acct-links"><a href="#" id="alFid">Forgot User ID?</a><a href="#" id="alFpw">Forgot password?</a></div></div>`;
+  document.body.appendChild(bg);
+  const err = $('#alErr', bg);
+  function done(dek) { DEK = dek; bg.remove(); document.body.classList.remove('app-locked'); toast(`Signed in as ${ACC.userId}`); afterLogin(); }
+  $('#alForm', bg).onsubmit = e => {
+    e.preventDefault();
+    const u = Account.normUserId($('#alUser', bg).value);
+    const p = $('#alPass', bg).value;
+    if (!u || !p) { err.textContent = 'Enter your User ID and password'; return; }
+    $('#alGo', bg).disabled = true;err.textContent = '…';
+    (u === ACC.userId ? Account.unwrapWithPassword(ACC.keyring, p) : Promise.reject(new Error('x'))).then(done, () => { $('#alGo', bg).disabled = false; err.textContent = 'Wrong User ID or password. Please try again.'; $('#alPass', bg).select(); });
+  };
+  if (bio) {
+    const runBio = () => { err.textContent = ''; Account.bioUnwrap(ACC.bio).then(done, e => { if ($('#acctLogin')) err.textContent = e.message; }); };
+    $('#alBio', bg).onclick = runBio; setTimeout(runBio, 300);
+  } else setTimeout(() => { $('#alUser', bg).focus(); }, 60);
+  $('#alFid', bg).onclick = e => { e.preventDefault(); forgotUserId(); };
+  $('#alFpw', bg).onclick = e => { e.preventDefault(); forgotPassword(); };
+}
+// right after sign-in (still inside the tap): get a Google token and check Drive for a newer copy
+function afterLogin() { renderSideUser();
+  setSyncMsg('');
+  if (!googleReady()) return;
+  if (GDrive.hasToken()) { syncNow({ open: true }); return; }
+  GDrive.signIn({ hint: ACC.email }).then(() => { syncNow({ open: true }); }, e => { setSyncMsg('not synced · tap Sync now'); toast(`Drive sync paused: ${e.message}`); });
+}
+function signOutAcct() {
+  clearTimeout(syncT);
+  const go = () => { DEK = null; if (window.GDrive) GDrive.signOut(); while (sheetStack.length) closeTop(); setSyncMsg(''); showLogin('Signed out'); };
+  if (ACC && DEK && ACC.localStamp > (ACC.syncedStamp || 0) && GDrive.hasToken()) syncNow({}).then(go); else go();
+}
+function acctBoot() {
+  if (!acctOn()) return;
+  ACC = Account.load();
+  if (ACC && googleReady()) { try { const l = document.createElement('link'); l.rel = 'preconnect'; l.href = 'https://accounts.google.com'; document.head.appendChild(l); } catch (e) { } }
+  if (ACC) showLogin();
+  document.addEventListener('visibilitychange', () => {
+    if (!ACC || !DEK) return;
+    if (document.hidden) { if (ACC.localStamp > (ACC.syncedStamp || 0) && GDrive.hasToken()) { clearTimeout(syncT); syncNow({ auto: true }); } acctHiddenAt = Date.now(); }
+    else if (acctHiddenAt && Date.now() - acctHiddenAt > 30 * 60000) showLogin('Signed out after 30 minutes away');
+  });
+}
+var acctHiddenAt = 0;
