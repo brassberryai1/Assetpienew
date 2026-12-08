@@ -3,12 +3,25 @@
  * the other js/app/*.js files (load order is in index.html; screens marked "on demand" are loaded by js/app/lazy.js). */
 'use strict';
 // ---------------- dashboard ----------------
+// 6.02: big round day P&L dial, shown only by Layout = Dial (css/layout-dial.css hides it otherwise). Green for a gain, red for a loss.
+function dialIdxHtml() {
+  try {
+    return [1, 0].map(i => { const f = heroFaceInner(HERO_TICK[i]); return `<span class="di-tile ${f.cls}"><small>${esc(HERO_TICK[i][1])}</small><b>${esc(f.price || '-')}</b><em>${esc(f.short || '')}</em></span>`; }).join('');
+  } catch (e) { return ''; }
+}
+function dialHeroHtml(t) {
+  const up = (t.dayChange || 0) >= 0;
+  const g = Math.max(4, Math.min(100, Math.round(50 + (t.dayChangePct || 0) * 50 / 3)));
+  return `<div class="dial-hero span2 ${up ? 'up' : 'down'}" style="--g:${g}" aria-label="Today's profit and loss"><div class="dial-disc"><span class="dd-clock"><b>${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}</b><small>${C.isMarketOpen() ? 'open' : 'closed'}</small></span><span class="dd-txt"><small class="dd-lbl">${esc(dayWord())}</small><b class="dd-big">${sgn(t.dayChange, C.fmtShort)}</b><span class="dd-pct">${up ? '▲' : '▼'} ${C.fmtPct(t.dayChangePct)}</span><small class="dd-nw">Net worth ${C.fmtShort(t.value)}</small></span><span class="dd-date"><b>${new Date().getDate()}</b><small>${new Date().toLocaleDateString('en-IN', { month: 'long' })}</small></span></div><div class="dial-idx">${dialIdxHtml()}</div></div>`;
+}
 function renderDashboard(el) {
   const t = summarizeForRender(scopeOpts());
   const sc = scopeColor();
-  let h = `<div class="dgrid">${heroBannerHtml()}`;
+  let h = `<div class="dgrid">${dialHeroHtml(t)}${heroBannerHtml()}`;
   h += `<div class="card hero span2" style="${(sc ? `background:linear-gradient(135deg,${esc(sc)},var(--accent2))` : '')}"><div class="lbl">${esc(isScoped() ? scopeName() + ' · net worth' : 'Family net worth')}${(clsApplies() ? ` · ${esc(viewClsLabel(clsFilter))} only` : '')}${(personFilter ? ` · ${personFolders(personFilter).length} folders` : '')}</div>`;
   if (!personFilter) h += `<div class="big">${C.fmtINR(t.value, 0)}</div>`;
+  // 6.01: gauge for today's move (shown only by the Ice Dial, Sand Ring, Mint Arc, Lavender Pill and Graphite Knob themes); --g is 0..100, 50 = flat, +-3% = the ends
+  if (!personFilter) h += `<span class="hero-gauge" aria-hidden="true" style="--g:${Math.max(4, Math.min(100, Math.round(50 + (t.dayChangePct || 0) * 50 / 3)))}">${C.fmtPct(t.dayChangePct)}</span>`;
   if (personFilter) h += personMetricsBlockHtml(t);
   else {
     h += `<div class="grid3"><div><small>Invested</small><b>${C.fmtShort(t.invested)}</b></div>`;
@@ -110,6 +123,7 @@ function renderDashboard(el) {
   // events
   const up2 = upcomingEvents(t.rows, 21);
   h += `<div class="card"><h3>Upcoming events</h3>${(CACHE.events ? (up2.length ? up2.slice(0, 8).map(eventHtml).join('') : '<div class="muted small">No results, dividends or corporate actions for your stocks in the next 3 weeks.</div>') : '<div class="muted small">Loading NSE corporate calendar…</div>')}</div>`;
+  h += '<div id="plusSlot" class="plus-slot span2" hidden></div><div id="v5Slot" class="plus-slot span2" hidden></div>';
   // FDs
   const fds = t.rows.filter(r => { return r.type === 'fd' && r.m.fd && !r.m.fd.matured; }).sort((a, b) => { return a.m.fd.daysLeft - b.m.fd.daysLeft; }).slice(0, 4);
   const maturedFds = t.rows.filter(r => { return r.type === 'fd' && r.m.fd && r.m.fd.matured; });
@@ -121,6 +135,8 @@ function renderDashboard(el) {
   }
   h += '</div>';
   el.innerHTML = h;
+  if ($('#plusSlot')) homePlus(t.rows);
+  if ($('#v5Slot')) homeV5(t.rows);
   if ($('#dClass')) Charts.donut($('#dClass'), clsItems, { size: 120 });
   if ($('#dAlloc')) Charts.donut($('#dAlloc'), allocItems.slice(0, 12), { size: 120 });
   $$('[data-ccls]', el).forEach(b => { b.onclick = () => { const k = b.parentNode.getAttribute('data-ccard'); S.settings.cardCls = S.settings.cardCls || {}; S.settings.cardCls[k] = b.getAttribute('data-ccls'); save(); render(true); }; });

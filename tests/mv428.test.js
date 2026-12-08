@@ -37,10 +37,10 @@ check('pages, gestures and behaviour code are untouched', function () {
   assert.strictEqual(m[1].split(',').length, 4);
   assert.ok(/function spGoPage\(/.test(nav) && /function spOpen\(/.test(nav) && /function spClose\(/.test(nav));
 });
-check('version bumps to 4.28', function () {
+check('version bumps are in step (4.28 or later)', function () {
   var app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
   var sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   var v = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
-  assert.ok(/APP_VERSION = '4\.28'/.test(app) && /b2-web-v4\.28/.test(sw) && v.version === '4.28');
+  assert.ok(app.indexOf("APP_VERSION = '" + v.version + "'") > 0 && sw.indexOf('b2-web-v' + v.version) > 0 && parseFloat(v.version) >= 4.28);
 });
 console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);

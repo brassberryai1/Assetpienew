@@ -65,6 +65,19 @@ var THEMES = [
   ['softglassjadenight', 'Soft Glass Jade (dark)', true, '#14251d', ['#14251d', '#31ad82', '#9bd073']],
   ['editorial', 'Editorial Ivory (light)', false, '#f7f2e7', ['#f7f2e7', '#9d2235', '#b98a2f']],
   ['editorialnight', 'Editorial Ink (dark)', true, '#12100e', ['#12100e', '#e0a458', '#c96f4a']],
+  // 6.01: twelve themes from the reference screens (css/kits-6-01.css)
+  ['railday', 'Rail Day (dark rail, light cards)', false, '#eef0f4', ['#eef0f4', '#b45309', '#fbbf24']],
+  ['emberglass', 'Ember Glass (dark)', true, '#1c0b06', ['#1c0b06', '#ffb347', '#ff7a18']],
+  ['greenglass', 'Green Steps Glass (dark)', true, '#060b08', ['#060b08', '#22c55e', '#16a34a']],
+  ['amber3d', 'Amber Night 3D (dark)', true, '#0b0b0d', ['#0b0b0d', '#f59e0b', '#fbbf24']],
+  ['neoblocks', 'Neo Blocks (dark)', true, '#1a1e3a', ['#1a1e3a', '#ffb347', '#a855f7']],
+  ['silveredge', 'Silver Edge (dark)', true, '#0e0f12', ['#0e0f12', '#d5d9e0', '#8a909c']],
+  ['icedial', 'Ice Dial (light blue)', false, '#dfeaf5', ['#dfeaf5', '#2f6fdd', '#60a5fa']],
+  ['sandring', 'Sand Ring (warm)', false, '#eadfce', ['#eadfce', '#b45309', '#d97706']],
+  ['mintarc', 'Mint Arc (green)', false, '#dff1ea', ['#dff1ea', '#0b7f5f', '#10b981']],
+  ['lavpill', 'Lavender Pill (soft)', false, '#e6e1f3', ['#e6e1f3', '#6d28d9', '#8b5cf6']],
+  ['graphiteknob', 'Graphite Knob (light grey)', false, '#d9dce1', ['#d9dce1', '#dc2626', '#ef4444']],
+  ['icesquircle', 'Ice Squircle (blue + orange)', false, '#dde8f2', ['#dde8f2', '#c2570c', '#f97316']],
   ['dark', 'Dark', true, '#0d1017', ['#0d1017', '#6b8cff', '#a685ff']],
   ['ocean', 'Ocean', false, '#eef7fb', ['#eef7fb', '#0077b6', '#00b4d8']],
   ['forest', 'Forest', false, '#f1f7f2', ['#f1f7f2', '#2d6a4f', '#52b788']],
@@ -132,9 +145,12 @@ function themeInfo(id) { return THEMES.filter(t => { return t[0] === id; })[0] |
 // ---------------- layouts (structure, separate from colour themes) ----------------
 // classic: side menu + full cards (as before) · compact: dense lists, smaller cards and type ·
 // grid: big tile dashboard with quick tiles; primary navigation is selected separately below
-var LAYOUTS = [['classic', 'Classic', 'Full-size cards and comfortable spacing'], ['compact', 'Compact', 'Dense lists, smaller cards and text: more on one screen'], ['grid', 'Cards / grid', 'Big tile dashboard with quick-access tiles']];
+var LAYOUTS = [['classic', 'Classic', 'Full-size cards and comfortable spacing'], ['compact', 'Compact', 'Dense lists, smaller cards and text: more on one screen'], ['grid', 'Cards / grid', 'Big tile dashboard with quick-access tiles'], ['dial', 'Dial', 'Big round day P&L dial on top, round side rail and round buttons'], ['hero', 'P&L card', 'Big Today P&L card on top, themed rail or bottom bar'], ['strip', 'Silver strip', 'Brushed silver strip with date, time, P&L and indices']];
 function layoutInfo(v) { return LAYOUTS.filter(l => { return l[0] === v; })[0] || LAYOUTS[0]; }
-function layoutName() { return layoutInfo(S && S.settings && S.settings.layout)[0]; }
+// 6.02: a theme can bring its own layout (the five dial-type themes use the Dial layout). A layout the user picked in Settings always wins.
+var THEME_LAYOUT = { icedial: 'dial', sandring: 'dial', mintarc: 'dial', lavpill: 'dial', graphiteknob: 'dial', railday: 'hero', emberglass: 'hero', greenglass: 'hero', amber3d: 'hero', neoblocks: 'hero', icesquircle: 'hero', silveredge: 'strip' };
+var THEME_MENU = { lavpill: 'tabs', amber3d: 'tabs', neoblocks: 'tabs', silveredge: 'side', icesquircle: 'tabs', railday: 'rail', emberglass: 'side', greenglass: 'side' };
+function layoutName() { const st = S && S.settings; return layoutInfo((st && st.layout) || (st && THEME_LAYOUT[st.theme]) || '')[0]; }
 function isGridLayout() { return layoutName() === 'grid'; }
 // 2.13.0: eight styles like the reference sheet (grid menu, side menu, tab bar, FAB menu, bottom sheet,
 // three dots, rectangular side rail, rudder). Phones / tablets only: a wide window always shows the sidebar.
@@ -151,7 +167,7 @@ var MENU_LAYOUTS = [
 function menuLayoutInfo(v) { return MENU_LAYOUTS.filter(x => { return x[0] === v; })[0] || MENU_LAYOUTS[0]; }
 function menuLayout() {
   const saved = S && S.settings && S.settings.menuLayout;
-  return menuLayoutInfo(saved || (layoutName() === 'grid' ? 'tabs' : 'side'))[0];
+  return menuLayoutInfo(saved || (layoutName() === 'grid' ? 'tabs' : (layoutName() === 'dial' || layoutName() === 'hero' || layoutName() === 'strip' ? (THEME_MENU[document.documentElement.getAttribute('data-theme')] || 'rail') : 'side')))[0];
 }
 function applyMenuLayout() {
   const style = menuLayout();
@@ -270,6 +286,8 @@ function applyTheme() {
   document.documentElement.classList.toggle('dark', dark);
   document.documentElement.setAttribute('data-theme', ti[2] === null ? (dark ? 'dark' : 'light') : ti[0]);
   document.documentElement.classList.toggle('fx3d', FX3D.indexOf(ti[0]) >= 0);
+  // 6.01: glass themes skip backdrop blur on low-end phones, data saver and reduced transparency (solid cards instead)
+  try { const nv = navigator, cn = nv.connection || {}; document.documentElement.classList.toggle('no-blur', !!(cn.saveData || (nv.deviceMemory && nv.deviceMemory <= 3) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 4) || (window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches))); } catch (e) { }
   applyMenuColor();
   refreshNavThemeControls();
   if (document.body) THEMES.forEach(t => { document.body.classList.toggle(`theme-${t[0]}`, t[0] === ti[0]); });
@@ -278,6 +296,8 @@ function applyTheme() {
   if (!splash || splash.classList.contains('out')) updateThemeColor();
   applyAppearance();
   applyPrivacy();
+  if (document.body && S && !document.body.classList.contains('layout-' + layoutName())) { try { applyLayout(); } catch (e) { } }
+  if (document.body && (layoutName() === 'dial' || layoutName() === 'hero' || layoutName() === 'strip')) { try { applyMenuLayout(); } catch (e) { } } // Dial layout: the Lavender Pill theme uses the tab bar, the rest the round rail
   writeUiHint();
   setTimeout(measureBottomNav, 60); // icon tiles make the bottom bar taller in some themes
 }

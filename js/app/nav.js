@@ -490,6 +490,23 @@ function openGlobalSearch(q0, eng0) {
     const ENG = window.Market.ENGINES;
     body.innerHTML = `<div class="gs-box"><span class="gs-mag" aria-hidden="true">🔍</span><input type="search" id="gsq" class="gs-q" placeholder="Stocks, funds, FDs, people, reports…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search everything" value="${esc(q0 || '')}"></div><div class="gs-eng" id="gse" role="tablist" aria-label="Where to search">${ENG.map(e => `<button type="button" role="tab" class="gs-e" data-eng="${e[0]}"><span aria-hidden="true">${e[2]}</span> ${esc(e[1])}</button>`).join('')}</div><div id="gsr" class="gs-res"></div>`;
     const q = $('#gsq', body);
+    // 5.01: speak to search (Hindi or English), where the phone's browser supports it. Nothing is recorded or sent by the app.
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR && q.parentNode) {
+      const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'gs-mic'; mic.textContent = '🎤'; mic.title = 'Speak to search'; mic.setAttribute('aria-label', 'Speak to search');
+      let rec = null;
+      mic.onclick = () => {
+        if (rec) { try { rec.stop(); } catch (e) { } return; }
+        rec = new SR(); rec.lang = (localStorage.getItem('fp_voice_lang') === 'en' ? 'en-IN' : 'hi-IN'); rec.interimResults = false; rec.maxAlternatives = 1;
+        mic.classList.add('on');
+        rec.onresult = e => { const t = e.results[0] && e.results[0][0] && e.results[0][0].transcript; if (t) { q.value = t.replace(/[.।]$/, ''); q.dispatchEvent(new Event('input', { bubbles: true })); } };
+        rec.onerror = e => { if (e.error === 'not-allowed') toast('Allow the microphone for this site to use voice search'); else if (e.error === 'language-not-supported') toast('Voice language not supported on this phone'); };
+        rec.onend = () => { rec = null; mic.classList.remove('on'); };
+        try { rec.start(); } catch (e) { rec = null; mic.classList.remove('on'); }
+      };
+      mic.oncontextmenu = e => { e.preventDefault(); const en = localStorage.getItem('fp_voice_lang') === 'en'; localStorage.setItem('fp_voice_lang', en ? 'hi' : 'en'); toast(en ? 'Voice: Hindi' : 'Voice: English'); };
+      q.parentNode.appendChild(mic);
+    }
     const res = $('#gsr', body);
     let cur = [];
     let liveItems = [];

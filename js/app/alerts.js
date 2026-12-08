@@ -6,6 +6,9 @@
 function alerts() { if (!Array.isArray(S.alerts)) S.alerts = []; return S.alerts; }
 function alertCfg() { const c = S.settings.priceAlert || (S.settings.priceAlert = { notify: false }); return c; }
 function alertQuote(a) { const q = CACHE.quotes[C.yahooSymbol(a.symbol, a.exchange)]; return q && q.price ? q : null; }
+// 4.29: an alert is a Target (sell-side, at or above), a Stop-loss (at or below) or a plain price alert (either way)
+function alertKindOf(a) { return a.kind === 'target' || a.kind === 'stop' ? a.kind : (a.op === 'below' ? 'below' : 'above'); }
+function alertKindText(a) { const k = alertKindOf(a); return k === 'target' ? '🎯 Target' : k === 'stop' ? '🛑 Stop-loss' : (k === 'below' ? '▼ at or below' : '▲ at or above'); }
 function alertHit(a, price) { return a.op === 'below' ? price <= a.price : price >= a.price; }
 function checkPriceAlerts() {
   const list = alerts(); if (!list.length) return;
@@ -17,7 +20,7 @@ function checkPriceAlerts() {
     if (hit && !a.fired) {
       a.fired = Date.now(); a.firedPrice = q.price; changed = true;
       notifyAlert(a, q.price);
-      toast(`Price alert: ${a.name} ${(a.op === 'below' ? 'fell to' : 'reached')} ${C.fmtINR(q.price, 2)}`);
+      toast(`${alertKindOf(a) === 'stop' ? 'Stop-loss hit' : alertKindOf(a) === 'target' ? 'Target hit' : 'Price alert'}: ${a.name} ${(a.op === 'below' ? 'fell to' : 'reached')} ${C.fmtINR(q.price, 2)}`);
     } else if (!hit && a.fired) { delete a.fired; delete a.firedPrice; changed = true; } // re-arm once the price moves back
   });
   if (changed) { save(); if (tab === 'dashboard' || tab === 'reminders') render(true); }
@@ -25,7 +28,7 @@ function checkPriceAlerts() {
 function notifyAlert(a, price) {
   const cfg = alertCfg();
   if (!cfg.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const title = `Price alert: ${a.name}`;
+  const title = `${alertKindOf(a) === 'stop' ? 'Stop-loss hit' : alertKindOf(a) === 'target' ? 'Target hit' : 'Price alert'}: ${a.name}`;
   const body = `${(a.op === 'below' ? 'At or below' : 'At or above')} your target ${C.fmtINR(a.price, 2)} · now ${C.fmtINR(price, 2)}`;
   const opt = { body: body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: `pa-${a.id}` };
   if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => { if (reg) reg.showNotification(title, opt); else new Notification(title, opt); }).catch(() => { });
@@ -43,7 +46,7 @@ function heldAlertStocks() {
 function alertRowHtml(a) {
   const q = alertQuote(a);
   const fired = !!a.fired;
-  return `<div class="al-row"><div class="al-tgt"><span class="al-sym">${esc(a.name)}</span> <small>${esc(a.symbol)}</small><small>${(a.op === 'below' ? '▼ at or below' : '▲ at or above')} <b>${C.fmtINR(a.price, 2)}</b>${(a.note ? ` · ${esc(a.note)}` : '')}</small></div><div class="al-now"><b class="${(fired ? 'al-fired' : '')}">${(q ? C.fmtINR(q.price, 2) : '—')}</b><small>${(fired ? `alerted ${timeAgoShort(a.fired)}` : (q ? 'last price' : 'price not loaded'))}</small></div><button type="button" class="icon-btn sm" data-aledit="${esc(a.id)}" aria-label="Edit alert">✏️</button></div>`;
+  return `<div class="al-row"><div class="al-tgt"><span class="al-sym">${esc(a.name)}</span> <small>${esc(a.symbol)}</small><small>${alertKindText(a)} <b>${C.fmtINR(a.price, 2)}</b>${(a.note ? ` · ${esc(a.note)}` : '')}</small></div><div class="al-now"><b class="${(fired ? 'al-fired' : '')}">${(q ? C.fmtINR(q.price, 2) : '—')}</b><small>${(fired ? `alerted ${timeAgoShort(a.fired)}` : (q ? 'last price' : 'price not loaded'))}</small></div><button type="button" class="icon-btn sm" data-aledit="${esc(a.id)}" aria-label="Edit alert">✏️</button></div>`;
 }
 function timeAgoShort(ts) {
   if (!ts) return '';
@@ -136,26 +139,30 @@ function openAlertPicker() {
 function openAlertForm(a, manual) {
   const isNew = !a || !a.id;
   a = a || {};
-  openSheet(isNew ? 'New price alert' : 'Edit price alert', body => {
+  openSheet(isNew ? 'New alert' : 'Edit alert', body => {
     const q = a.symbol ? CACHE.quotes[C.yahooSymbol(a.symbol, a.exchange)] : null;
     let x = '';
     if (manual && isNew) x += `<div class="field"><label>Stock symbol (NSE)</label><input id="af_sym" class="input" placeholder="e.g. RELIANCE" autocapitalize="characters" spellcheck="false" value="${esc(a.symbol || '')}"></div>`;
     else x += `<div class="card soft"><b>${esc(a.name || a.symbol || '')}</b> <span class="muted small">${esc(a.symbol || '')}${(q && q.price ? ` · now ${C.fmtINR(q.price, 2)}` : '')}</span></div>`;
-    x += `<div class="field"><label>Alert me when the price is</label><div class="chips" id="af_op"><button type="button" class="chip${(a.op !== 'below' ? ' on' : '')}" data-op="above">▲ at or above</button><button type="button" class="chip${(a.op === 'below' ? ' on' : '')}" data-op="below">▼ at or below</button></div></div>`;
-    x += `<div class="field"><label>Target price (₹)</label><input id="af_price" class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="${(q && q.price ? q.price : 'e.g. 1500')}" value="${(a.price ? a.price : '')}"></div>`;
+    const k0 = alertKindOf(a);
+    x += `<div class="field"><label>What is this alert for?</label><div class="chips" id="af_op"><button type="button" class="chip${(k0 === 'target' ? ' on' : '')}" data-kind="target">🎯 Target (sell at or above)</button><button type="button" class="chip${(k0 === 'stop' ? ' on' : '')}" data-kind="stop">🛑 Stop-loss (at or below)</button><button type="button" class="chip${(k0 === 'above' ? ' on' : '')}" data-kind="above">▲ Price above</button><button type="button" class="chip${(k0 === 'below' ? ' on' : '')}" data-kind="below">▼ Price below</button></div></div>`;
+    if (q && q.price) x += `<div class="chips" id="af_quick"><span class="muted small">Quick fill from ${C.fmtINR(q.price, 2)}:</span> ${[['+10%', 1.1, 'target'], ['+20%', 1.2, 'target'], ['−5%', .95, 'stop'], ['−10%', .9, 'stop']].map(z => { return `<button type="button" class="chip" data-mul="${z[1]}" data-k="${z[2]}">${z[0]}</button>`; }).join('')}</div>`;
+    x += `<div class="field"><label>Price (₹)</label><input id="af_price" class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="${(q && q.price ? q.price : 'e.g. 1500')}" value="${(a.price ? a.price : '')}"></div>`;
     x += `<div class="field"><label>Note (optional)</label><input id="af_note" class="input" placeholder="e.g. buy more below this" value="${esc(a.note || '')}"></div>`;
     x += `<div class="row gap wrap mt"><button type="button" class="btn" id="af_save">${(isNew ? 'Add alert' : 'Save')}</button>${(!isNew ? '<button type="button" class="btn danger ghost" id="af_del">Delete</button>' : '')}</div>`;
     x += '<p class="hint">Checked whenever prices refresh while the app is open. For alerts even when the app is closed, share your portfolio snapshot with Instinct on WhatsApp (Alerts screen) and it watches for you.</p>';
     body.innerHTML = x;
-    let op = a.op === 'below' ? 'below' : 'above';
-    $$('#af_op .chip', body).forEach(b => { b.onclick = () => { op = b.getAttribute('data-op'); $$('#af_op .chip', body).forEach(x2 => { x2.classList.toggle('on', x2 === b); }); }; });
+    let kind = k0;
+    const setKind = k => { kind = k; $$('#af_op .chip', body).forEach(x2 => { x2.classList.toggle('on', x2.getAttribute('data-kind') === k); }); };
+    $$('#af_op .chip', body).forEach(b => { b.onclick = () => { setKind(b.getAttribute('data-kind')); }; });
+    $$('#af_quick [data-mul]', body).forEach(b => { b.onclick = () => { setKind(b.getAttribute('data-k')); $('#af_price', body).value = (q.price * +b.getAttribute('data-mul')).toFixed(2); }; });
     $('#af_save', body).onclick = () => {
       const price = +($('#af_price', body).value || 0);
       if (!(price > 0)) return toast('Enter a target price');
       const sym = manual && isNew ? ($('#af_sym', body).value || '').trim().toUpperCase() : a.symbol;
       if (!sym) return toast('Enter a stock symbol');
       const rec = isNew ? { id: 'al' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), symbol: sym, exchange: a.exchange || '', name: a.name || sym } : a;
-      rec.op = op; rec.price = price; rec.note = ($('#af_note', body).value || '').trim();
+      rec.kind = kind; rec.op = (kind === 'stop' || kind === 'below') ? 'below' : 'above'; rec.price = price; rec.note = ($('#af_note', body).value || '').trim();
       delete rec.fired; delete rec.firedPrice;
       if (isNew) alerts().push(rec);
       save(); closeTop(); render(true); toast(isNew ? 'Alert added' : 'Alert saved'); checkPriceAlerts();

@@ -1,9 +1,53 @@
 {
-  "version": "4.28",
+  "version": "6.02",
   "notes": [
-    "Sleeker edge panel: a slimmer glass strip with smaller round icons, tighter spacing, smaller page cards and dots, and a thinner, quieter edge handle. Same pages, swipe gestures and settings as 4.27."
+    "Each of the new themes now brings its own layout when you pick it (a layout you chose by hand in Settings still wins). Settings > Theme > Layout has three new options: Dial, P&L card and Silver strip.",
+    "Dial layout (Ice Dial, Sand Ring, Mint Arc, Lavender Pill, Graphite Knob): big round Today's P&L centrepiece (dial, ring, half arc, silver knob, or a wide pill with a clock), round side rail or pill tabs.",
+    "P&L card layout (Rail Day, Ember Glass, Green Steps, Amber 3D, Neo Blocks, Ice Squircle): big Today P&L card on top, Sensex and Nifty tiles on Amber 3D, Neo Blocks and Ice Squircle, dark rail on Rail Day, pill bottom bar.",
+    "Silver strip layout (Silver Edge): brushed silver strip with time, date, P&L and indices. The faint MarketView title on light themes is readable. Your default look is unchanged."
   ],
   "history": [
+    {
+      "version": "6.02",
+      "notes": [
+        "Each of the new themes now brings its own layout when you pick it (a layout you chose by hand in Settings still wins). Settings > Theme > Layout has three new options: Dial, P&L card and Silver strip.",
+        "Dial layout (Ice Dial, Sand Ring, Mint Arc, Lavender Pill, Graphite Knob): big round Today's P&L centrepiece (dial, ring, half arc, silver knob, or a wide pill with a clock), round side rail or pill tabs.",
+        "P&L card layout (Rail Day, Ember Glass, Green Steps, Amber 3D, Neo Blocks, Ice Squircle): big Today P&L card on top, Sensex and Nifty tiles on Amber 3D, Neo Blocks and Ice Squircle, dark rail on Rail Day, pill bottom bar.",
+        "Silver strip layout (Silver Edge): brushed silver strip with time, date, P&L and indices. The faint MarketView title on light themes is readable. Your default look is unchanged."
+      ]
+    },
+    {
+      "version": "6.01",
+      "notes": [
+        "Twelve new themes from your reference screens (Settings > Theme > New themes): Rail Day, Ember Glass, Green Steps Glass, Amber Night 3D, Neo Blocks, Silver Edge, Ice Dial, Sand Ring, Mint Arc, Lavender Pill, Graphite Knob and Ice Squircle. Your current look stays the default.",
+        "Gauge for today's move on the Home card in Ice Dial, Sand Ring, Mint Arc, Lavender Pill and Graphite Knob (dial, ring, half arc, pill bar, knob). Middle is flat, the ends are about 3% up or down.",
+        "Green Steps Glass numbers the Home cards on a step rail. Silver Edge turns the side menu and the edge panel into a brushed silver strip. Glass themes drop the blur on low-end phones, data saver and reduced transparency, so they stay fast.",
+        "Dark themes keep gains green and losses red. Light themes keep text readable (contrast tested)."
+      ]
+    },
+    {
+      "version": "5.01",
+      "notes": [
+        "Who is buying and selling: promoters, FIIs and DIIs in your stocks, last quarter against the one before, with flags, a Home card and an optional phone alert. It works from quarterly filings, so it is never live. Pledge is not shown (no free source).",
+        "Fixed: the shareholding table could not be read from screener.in's current page, so the old per-stock card showed nothing. It reads again.",
+        "Goals, notes (why I hold, when to sell), results calendar, a short quick card on Home (Sensex, Nifty, today), and capital gains with an estimated tax by financial year.",
+        "Voice search in Search (Hindi or English, hold the mic to switch). Three dark BSE backgrounds in Settings > Look & feel > App background.",
+        "Three new metallic covers (chrome, rose-gold, bronze) replace gold covers 3 to 5, plus the original royal bull and bear."
+      ]
+    },
+    {
+      "version": "4.29",
+      "notes": [
+        "Lean is now safe: when a stock has no candle for the latest session, or no trend check, the Lean column says Watch (data old / no trend) with the last candle date, never Buy, Accumulate or Sell.",
+        "Dividend calendar: which of your stocks go ex-dividend in the next 90 days, with the amount you should get (Home card and Settings).",
+        "Portfolio health: warns when one stock is over 15% of everything you hold, one sector over 30% of your stocks, or one asset class over 70% (Home card and Settings).",
+        "Target and stop-loss alerts: each alert is now a Target, a Stop-loss or a plain price alert, with quick fill buttons (+10%, +20%, -5%, -10%) from today's price; the alert message says which one was hit.",
+        "Backup reminder: Home reminds you when no backup was saved for 30 days. Backup, restore, PIN and fingerprint lock are unchanged.",
+        "Monthly report PDF to share: Downloads > Reports > Monthly report (net worth, asset mix, biggest holdings, spread warnings, dividends coming, no IDs).",
+        "Opening cover picker (Settings > Look & feel): the original, five royal gold low-poly covers, or your own photo. Only the chosen cover is downloaded.",
+        "Speed: below-the-fold Home cards render on demand, the most used screens load quietly in the background after start-up, new features load only when opened."
+      ]
+    },
     {
       "version": "4.28",
       "notes": [

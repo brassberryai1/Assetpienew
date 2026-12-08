@@ -110,7 +110,7 @@ function sigRows(t, pick) {
     const e = (CACHE.sig || {})[y]; if (!e) return;
     const h = held[y];
     (pick(e) || []).forEach(hit => {
-      list.push({ ys: y, hit: hit, held: !!h, adv: e.a || null, session: sess, stale: !!(e.day && e.day < sess), cnd: e.real ? e.cnd : null, label: h ? C.stockLabel(h) : y.replace(/\.(NS|BO)$/, ''), price: e.c, chg: e.chg, at: e.at });
+      list.push({ ys: y, hit: hit, held: !!h, adv: e.a || null, session: sess, stale: !!(e.day && e.day < sess), day: e.day || '', cnd: e.real ? e.cnd : null, label: h ? C.stockLabel(h) : y.replace(/\.(NS|BO)$/, ''), price: e.c, chg: e.chg, at: e.at });
     });
   });
   return list;
@@ -136,8 +136,13 @@ var sigBias = 'bull', patOpen = {};
 // from the signal's bias, whether you hold the stock and the trend check (Signals.advice). A rule of thumb, not investment advice.
 var SIG_LEAN = { buy: ['Buy', 'pos'], add: ['Accumulate', 'pos'], hold: ['Hold', ''], reduce: ['Reduce', 'warn'], sell: ['Sell', 'neg'], avoid: ['Avoid', 'neg'], watch: ['Watch', 'warn'] };
 var SIG_LEAN_ORD = { buy: 0, add: 1, hold: 2, watch: 3, reduce: 4, avoid: 5, sell: 6 };
-function sigLean(hit, held, a) {
+var SIG_TREND_OK = { Hold: 1, Watch: 1, Review: 1 };
+// 4.29: a directional lean needs fresh data. No candle for the latest session, or no trend verdict, falls back to Watch.
+function sigLean(hit, held, a, stale, day) {
   const b = hit && hit.bias, v = a && a.v;
+  if ((b === 'bull' || b === 'bear') && (stale || !SIG_TREND_OK[v])) {
+    return { k: 'watch', why: stale ? ('data is old' + (day ? ' (last candle ' + day + ')' : '') + ': wait for a fresh candle before acting') : 'trend check unavailable: wait for it before acting', fallback: true };
+  }
   if (b === 'bull') {
     if (held) {
       if (v === 'Review') return { k: 'hold', why: 'bullish signal, but the trend is weak: adding now fights the trend' };
@@ -157,16 +162,16 @@ function sigLean(hit, held, a) {
   return { k: held ? 'hold' : 'watch', why: 'indecision: wait for the next candle for direction' };
 }
 function sigLeanCell(r) {
-  const l = sigLean(r.hit, r.held, r.adv);
+  const l = sigLean(r.hit, r.held, r.adv, r.stale, r.day && typeof shortDay === 'function' ? shortDay(r.day) : r.day);
   const m = SIG_LEAN[l.k] || SIG_LEAN.watch;
-  return `<td class="sig-lean"><span class="badge ${m[1]}">${m[0]}</span><small>${esc(l.why)}</small></td>`;
+  return `<td class="sig-lean"><span class="badge ${m[1]}">${l.fallback ? 'Watch · ' + (r.stale ? 'data old' : 'no trend') : m[0]}</span><small>${esc(l.why)}</small></td>`;
 }
 function sigTable(id, rows, extraCol) {
   const cols = [{ k: 's', label: 'Stock', v: r => { return r.label; }, td: r => { return `<td class="nm"><b>${esc(r.label)}</b>${(r.held ? ' <span class="badge">HELD</span>' : '')}${(r.stale ? ` <span class="badge neg" title="No candle for the latest session">no ${esc(shortDay(r.session))} candle</span>` : '')}<small>${esc(r.hit.why)}${(r.cnd ? ` · O ${C.fmtNum(r.cnd[0], 1)} H ${C.fmtNum(r.cnd[1], 1)} L ${C.fmtNum(r.cnd[2], 1)} C ${C.fmtNum(r.cnd[3], 1)}` : '')}</small></td>`; } },
     { k: 'p', label: 'Price', num: 1, v: r => { return r.price; }, td: r => { return `<td class="num">${(isFinite(r.price) ? C.fmtINR(r.price) : '—')}</td>`; } },
     { k: 'c', label: 'Day', num: 1, v: r => { return r.chg; }, td: r => { return fmtPctCell(r.chg, 6); } }];
   if (extraCol) cols.push(extraCol);
-  cols.push({ k: 'ln', label: 'Lean', v: r => { const o = SIG_LEAN_ORD[sigLean(r.hit, r.held, r.adv).k]; return o === undefined ? 9 : o; }, td: r => { return sigLeanCell(r); } });
+  cols.push({ k: 'ln', label: 'Lean', v: r => { const o = SIG_LEAN_ORD[sigLean(r.hit, r.held, r.adv, r.stale, r.day).k]; return o === undefined ? 9 : o; }, td: r => { return sigLeanCell(r); } });
   return tableHtml(id, cols, rows, { sort: 'c', rowAttr: r => { return ` data-sigsym="${esc(r.ys)}"`; }, empty: SIG.job ? 'Scanning…' : 'No stocks right now' });
 }
 function strategySection(t) {

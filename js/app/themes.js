@@ -22,7 +22,8 @@ var THEME_KITS = [['auto', 'Default', 'Classic look, light or dark with your pho
   ['softglass', 'Soft Glass Frost (light)', 'Frosted glass cards, blue-grey and teal, soft 3D tiles'], ['softglassnight', 'Soft Glass Frost (dark)', 'Dark navy glass, teal and lavender tiles'],
   ['softglassrose', 'Soft Glass Rose (light)', 'Frosted glass cards, rose and peach, soft 3D tiles'], ['softglassrosenight', 'Soft Glass Rose (dark)', 'Dark plum glass, rose and peach tiles'],
   ['softglassjade', 'Soft Glass Jade (light)', 'Frosted glass cards, emerald and sage, soft 3D tiles'], ['softglassjadenight', 'Soft Glass Jade (dark)', 'Dark green glass, emerald and lime tiles'],
-  ['editorial', 'Editorial Ivory (light)', 'Ivory paper, serif display type, crimson and brass: a premium editorial look'], ['editorialnight', 'Editorial Ink (dark)', 'Dark ink paper, gold serif, calm editorial night reading']];
+  ['editorial', 'Editorial Ivory (light)', 'Ivory paper, serif display type, crimson and brass: a premium editorial look'], ['editorialnight', 'Editorial Ink (dark)', 'Dark ink paper, gold serif, calm editorial night reading'],
+  ['railday', 'Rail Day (dark rail, light cards)', 'Light page, white soft-square cards, dark rail menu and hero, amber accents'], ['emberglass', 'Ember Glass (dark)', 'Frosted glass cards over a dark fire glow, glass side menu, amber accents'], ['greenglass', 'Green Steps Glass (dark)', 'Dark green glass cards on a numbered step rail, glowing green edges'], ['amber3d', 'Amber Night 3D (dark)', 'Black page, big amber soft-3D hero, dark raised cards, amber pill buttons'], ['neoblocks', 'Neo Blocks (dark)', 'Dark navy neumorphic tiles in orange, teal, purple and pink blocks'], ['silveredge', 'Silver Edge (dark)', 'Brushed silver side menu and edge panel strip on a dark metal page'], ['icedial', 'Ice Dial (light blue)', 'Light blue neumorphic, round P&L dial with a dark face, round buttons'], ['sandring', 'Sand Ring (warm)', 'Warm sand neumorphic, ring gauge for todays move, round buttons'], ['mintarc', 'Mint Arc (green)', 'Mint neumorphic, half-circle arc gauge, round-square buttons'], ['lavpill', 'Lavender Pill (soft)', 'Lavender neumorphic, pill-shaped cards and tabs, pill progress bar for todays move'], ['graphiteknob', 'Graphite Knob (light grey)', 'Light graphite neumorphic, brushed-metal knob gauge, red dot accent'], ['icesquircle', 'Ice Squircle (blue + orange)', 'Ice blue neumorphic, big squircle cards with pressed wells, orange action buttons']];
 function themesPickerHtml() {
   const cur = S.settings.theme || 'auto';
   const grid = list => {
@@ -32,13 +33,13 @@ function themesPickerHtml() {
   };
   const nw = THEME_KITS.filter(k => { return NEW_THEMES.indexOf(k[0]) >= 0; });
   const old = THEME_KITS.filter(k => { return NEW_THEMES.indexOf(k[0]) < 0; });
-  return blockHtml('newthemes', '✨ New themes', grid(nw), nw.length + ' themes from 4.17, 4.02 and 3.16') + blockHtml('oldthemes', 'Older themes', grid(old), old.length + ' themes, Default first');
+  return blockHtml('newthemes', '✨ New themes', grid(nw), nw.length + ' themes from 6.01, 4.21, 4.17, 4.02 and 3.16') + blockHtml('oldthemes', 'Older themes', grid(old), old.length + ' themes, Default first');
 }
 function themeSummary() {
   const T = window.ThemeOpts;
   const st = S.settings;
   const f = T ? T.find(T.FONTS, st.font || '')[1] : '';
-  return themeInfo(st.theme)[1] + ' · ' + layoutInfo(st.layout)[1] + ' layout · ' + menuLayoutInfo(menuLayout())[1] + (f && st.font ? ` · ${f}` : '');
+  return themeInfo(st.theme)[1] + ' · ' + layoutInfo(layoutName())[1] + ' layout · ' + menuLayoutInfo(menuLayout())[1] + (f && st.font ? ` · ${f}` : '');
 }
 // ================= 2.13.0: Settings > Theme: every appearance option on one page =================
 // Sections: colour theme kits + all colour themes, grid / layout, navigation (phone + laptop sidebar), font,

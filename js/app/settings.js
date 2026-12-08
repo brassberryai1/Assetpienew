@@ -24,14 +24,23 @@ function renderSettings(el) {
     ['appearance', '⚙️', 'Behaviour', `Back button, side panel${(S.settings.autoRefresh ? ' · auto-refresh on' : ' · auto-refresh off')}`],
     ['reminders', '⏰', 'FD maturity reminders', remCfg().on ? remCfg().days.map(d => { return d ? d + ' d' : 'same day'; }).join(', ') + ' before' + (remCfg().notify ? ' · notifications on' : '') : 'Off'],
     ['alerts', '🔔', 'Price alerts', (alerts().length ? alerts().length + ' set' + (alertCfg().notify ? ' · notifications on' : '') : 'None yet') + ' · above / below a target on your stocks'],
+    ['health', '🩺', 'Portfolio health', 'Warns when too much money sits in one stock, sector or asset class'],
+    ['divcal', '💰', 'Dividend calendar', 'Which share pays a dividend, and when'],
+    ['shwatch', '🏦', 'Who is buying and selling', 'Promoters, FIIs and DIIs in your stocks, quarter on quarter, with alerts'],
+    ['goals', '🎯', 'Goals', 'A target amount and date, with a progress bar'],
+    ['wlnotes', '📝', 'Notes: why I hold, when to sell', 'One line per stock, held or on your watchlist'],
+    ['earnings', '📊', 'Results calendar', 'When your companies announce quarterly results'],
+    ['tax', '🧾', 'Capital gains (tax estimate)', 'Short and long term gains on stocks you sold, by financial year'],
+    ['bg', '🌃', 'App background', 'BSE at night, with a bull and a bear'],
+    ['cover', '🖼️', 'Opening cover', 'Pick the picture shown when the app opens, or use your own photo'],
     ['update', '🔄', 'Check for updates', updateInfo ? `Version ${updateInfo.version} available · tap to update` : `Installed ${APP_VERSION}`],
     ['backup', '💾', 'Privacy, backup & restore', `Encrypted backup file · Dropbox (your own app folder)${(dbxConnected() ? ' · connected' : '')}`],
     ['install', '⬇', 'Install app', isStandalone() ? 'Installed' : 'Phone home screen or PC app'],
     ['about', 'ℹ️', 'About', APP_NAME + ' ' + APP_VERSION]
   ];
   // 4.01: the long Settings list is split into closed blocks (CLAUDE.md › UI rules)
-  const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'family', 'manage', 'check', 'brokers']],
-    ['tools', '🧰 Holdings tools', ['downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
+  const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'cover', 'bg', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'family', 'manage', 'check', 'brokers']],
+    ['tools', '🧰 Holdings tools', ['shwatch', 'health', 'divcal', 'earnings', 'goals', 'wlnotes', 'tax', 'downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
     ['safe', '🔒 Security & backup', ['security', 'backup']], ['app', 'ℹ️ App', ['update', 'install', 'about']]];
   const rowHtml1 = r => {
     const pd = SET_DEST[r[0]];
@@ -67,6 +76,15 @@ function renderSettings(el) {
       else if (k === 'appearance') openAppearance();
       else if (k === 'appname') openAppNameSettings();
       else if (k === 'backup') openBackup();
+      else if (k === 'cover') openCoverPicker();
+      else if (k === 'shwatch') openShWatch();
+      else if (k === 'goals') openGoals();
+      else if (k === 'wlnotes') openWlNotes();
+      else if (k === 'earnings') openEarnings();
+      else if (k === 'tax') openTaxHelper();
+      else if (k === 'bg') openBgPicker();
+      else if (k === 'health') openHealth();
+      else if (k === 'divcal') openDivCal();
       else if (k === 'install') doInstall();
       else if (k === 'reminders') openReminderSettings();
       else if (k === 'alerts') openAlertSettings();
@@ -334,6 +352,7 @@ function wipeAllData() {
     });
   });
 }
+function markBackup() { try { localStorage.setItem('fp_last_backup', String(Date.now())); } catch (e) { } }
 function openBackup() {
   openSheet('Privacy, backup & restore', body => {
     const prefs = autoBackupPrefs();
@@ -373,10 +392,10 @@ function openBackup() {
       return buildBackupObj(withDocs, false, selection).then(obj => { return { name: name, text: JSON.stringify(obj, null, withDocs ? 0 : 2) }; });
     }
     $('#exportBtn', body).onclick = () => {
-      buildBackup().then(b => { saveFile(b.name, 'application/json', b.text); }).catch(e => { toast(`Backup failed: ${e.message}`); });
+      buildBackup().then(b => { saveFile(b.name, 'application/json', b.text); markBackup(); }).catch(e => { toast(`Backup failed: ${e.message}`); });
     };
     $('#shareBtn', body).onclick = () => {
-      buildBackup().then(b => {
+      buildBackup().then(b => { markBackup();
         let f = null;
         try { f = new File([b.text], b.name.replace(/\.json$/, '.txt'), { type: 'text/plain' }); } catch (e) { }
         if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: APP_NAME + ' backup' });
@@ -425,9 +444,9 @@ function openBackup() {
         buildBackupObj($('#bkDocs', body).checked, $('#bkKeys', body).checked, selection).then(obj => { return encryptBackup(obj, pass); }).then(env => { done(); cb(JSON.stringify(env), `dugar-portfolio-${C.isoDate(new Date())}.dpbk`); }, e => { done(e.message); });
       });
     };
-    $('#encExport', body).onclick = () => { encBuild((text, name) => { saveFile(name, 'application/octet-stream', text); toast('Encrypted backup saved'); }); };
+    $('#encExport', body).onclick = () => { encBuild((text, name) => { saveFile(name, 'application/octet-stream', text); markBackup(); toast('Encrypted backup saved'); }); };
     $('#encShare', body).onclick = () => {
-      encBuild((text, name) => {
+      encBuild((text, name) => { markBackup();
         let f = null; try { f = new File([text], name, { type: 'application/octet-stream' }); } catch (e) { }
         if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: APP_NAME + ' encrypted backup' }).catch(() => { });
         saveFile(name, 'application/octet-stream', text);

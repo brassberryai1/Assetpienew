@@ -276,3 +276,36 @@ html body .side-panel .sp-tab { width: 6px; height: 64px; border-radius: 6px 0 0
 body.sp-open .side-panel .sp-tab { width: 4px; opacity: .3; }
 @media (max-height: 640px) { html body .side-panel .sp-slot .sp-ic, html body .side-panel .sp-search .sp-ic { width: 30px; height: 30px; font-size: 14px; } html body .side-panel .sp-rail { gap: 4px; } }
 @media (min-width: 1000px) { body.has-sidepanel .main { padding-right: calc(64px + env(safe-area-inset-right, 0px)); } body.has-sidepanel .fab { right: calc(64px + env(safe-area-inset-right, 0px)); } }
+
+/* 4.29: opening-cover picker */
+.cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 8px; }
+.cover-opt { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 6px; border: 1.5px solid var(--line, rgba(128,128,128,.3)); border-radius: 12px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.cover-opt img, .cover-opt .cover-add { width: 100%; aspect-ratio: 144 / 258; object-fit: cover; border-radius: 8px; background: #111; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #c9a84c; }
+.cover-opt b { font-size: 12.5px; line-height: 1.2; }
+.cover-opt small { font-size: 10.5px; opacity: .7; line-height: 1.2; }
+.cover-opt.on { border-color: #c9a84c; box-shadow: 0 0 0 2px rgba(201,168,76,.35); }
+
+/* 4.29: speed. Cards far below the first screen are not laid out or painted until they scroll near. */
+.dgrid > .card:nth-child(n+8) { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.plus-slot { display: grid; gap: 16px; }
+.plus-slot[hidden] { display: none; }
+.plus-high { border-left-color: #d64545 !important; }
+.plus-bar { margin: 8px 0; }
+.plus-bar .prog { height: 6px; border-radius: 4px; overflow: hidden; background: rgba(128,128,128,.2); }
+.plus-bar .prog i { display: block; height: 100%; background: #2e9d5b; }
+.plus-bar .prog i.warn { background: #e0912b; }
+.plus-bar .prog i.neg { background: #d64545; }
+#af_op { flex-wrap: wrap; }
+
+/* 5.01: app background (dark picture + dark layer), quick card */
+html.bgimg body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgba(4, 7, 14, .32), rgba(4, 7, 14, .62)), var(--bgimg) center / cover no-repeat; pointer-events: none; }
+.v5-q { display: flex; justify-content: space-between; gap: 10px; text-align: center; }
+.v5-q > div { display: flex; flex-direction: column; flex: 1; }
+.v5-q small { opacity: .7; font-size: 11px; }
+.v5-q b { font-size: 15px; }
+.gs-mic { border: 0; background: transparent; font-size: 20px; cursor: pointer; padding: 0 6px; color: inherit; }
+.gs-mic.on { animation: gsmic 1s infinite; }
+@keyframes gsmic { 50% { opacity: .35; } }
+html.bgimg { background: #070b14; }
+html.bgimg body, html.bgimg #app, html.bgimg main { background-color: transparent !important; background-image: none !important; }
+html.bgimg .card:not(.hero), html.bgimg .list-item { background-color: rgba(12, 16, 26, .6) !important; }

@@ -53,6 +53,10 @@
  * 3.15: css/kits-3-15.css (five new theme kits) + bundled Rajdhani and Jost fonts (no Google Fonts requests).
  * 4.02 (hellorajiv1008.github.io): css/kits-4-02.css (seven theme kits); also clears this site's old 2.9.0 cache fp-web-v2.9.0.
  * Bump VERSION whenever any shell file changes so clients pick up the new build.
+ * 6.02: layouts Dial, P&L card and Silver strip (css/layout-dial.css, dialHeroHtml in js/app/home.js); each new theme picks its layout (THEME_LAYOUT in shell.js); light-theme banner title fix
+ * 6.01: twelve new themes from the reference screens (css/kits-6-01.css), hero gauge (js/app/home.js), no-blur fallback (js/app/shell.js)
+ * 5.01: who is buying / selling (promoters, FIIs, DIIs), goals, notes, results calendar, tax estimate, backgrounds, voice search, quick card, 3 metallic covers (js/v5.js, js/app/v5.js)
+ * 4.29: Lean stale fallback, dividend calendar, portfolio health, target / stop-loss alerts, monthly PDF, opening cover picker (js/health.js, js/app/plus.js, js/app/cover.js, img/cover-*).
  * 4.28: sleeker edge panel (slimmer strip, smaller icons, finer glass; css/kits-4-21.css only); no new files.
  * 4.27: Buy/Sell leans on signal tables + swipeable edge-panel pages (js/app/signals.js, js/app/nav.js, css/kits-4-21.css); no new files.
  * 4.26: Samsung Edge style side panel (styles appended to css/kits-4-21.css, js/app/nav.js); no new files.
@@ -71,10 +75,10 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v4.28';
+var VERSION = 'b2-web-v6.02';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'js/app/alerts.js', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js',
+  'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/layout-dial.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js',
   'js/config.js', 'js/holidays.js', 'js/mfcodes.js', 'js/isinmap.js', 'js/recordcheck.js', 'js/bsemap.js', 'js/core.js', 'js/vault.js', 'js/secure.js', 'js/account.js', 'js/gdrive.js', 'js/sectors.js', 'js/analytics.js', 'js/pdfdocs.js', 'js/net.js', 'js/livedata.js', 'js/charts.js', 'js/fdparse.js', 'js/fdocr.js', 'js/fdgroup.js', 'js/gsearch.js', 'js/stockanalysis.js', 'js/signals.js', 'js/themeopts.js', 'js/herochart.js', 'js/datacheck.js', 'js/foldtree.js', 'js/appname.js', 'js/app.js',
   // 3.13: start-up part of the app (index.html), then the parts js/app/lazy.js loads on first use
   'js/app/lazy.js', 'js/app/prices.js', 'js/app/shell.js', 'js/app/common.js', 'js/app/sheets.js', 'js/app/holdings.js', 'js/app/home.js', 'js/app/folders.js', 'js/app/recordfix.js', 'js/app/lock.js', 'js/app/reminders.js', 'js/app/nav.js', 'js/app/account.js', 'js/app/mfcodes.js', 'js/app/boot.js',

@@ -49,3 +49,21 @@
 - **Mobile first.** Phones and tablets: top bar + chosen menu style (side drawer, grid, tab bar, FAB, bottom sheet, three dots, rail, rudder). A wide window always shows the sidebar.
 - Layouts (`S.settings.layout`): Classic, Compact, Cards / grid.
 - Long lists live in compact scroll boxes (`cboxHtml`) with a full-list arrow; settings are grouped in closed blocks (`blockHtml`).
+
+## 6.01 themes (`css/kits-6-01.css`, generated from the twelve reference screens; all in New themes with a "new" dot)
+| Theme | id | Base | Look |
+|---|---|---|---|
+| Rail Day | `railday` | light | light page, white soft-square cards, dark rail menu + hero, amber |
+| Ember Glass | `emberglass` | dark | frosted glass cards over a fire glow, glass menu |
+| Green Steps Glass | `greenglass` | dark | dark green glass, numbered step rail on Home (CSS counters, phones only) |
+| Amber Night 3D | `amber3d` | dark | black page, amber soft-3D hero, pill buttons |
+| Neo Blocks | `neoblocks` | dark | navy neumorphic, KPI tiles orange / teal / purple / pink |
+| Silver Edge | `silveredge` | dark | brushed silver menu, bottom bar and edge panel strip |
+| Ice Dial / Sand Ring / Mint Arc / Lavender Pill / Graphite Knob | `icedial` `sandring` `mintarc` `lavpill` `graphiteknob` | light | neumorphic, each with a `.hero-gauge` (dial, ring, half arc, pill bar, knob) |
+| Ice Squircle | `icesquircle` | light | big squircle cards, pressed wells, orange buttons |
+- `.hero-gauge` is rendered by js/app/home.js for every theme (`--g` 0..100 from the day change, 50 = flat, +-3% = the ends) and hidden (`display: none`) except in the five gauge themes.
+- Glass themes (`emberglass`, `greenglass`) use `backdrop-filter` only under `html:not(.no-blur)`; `js/app/shell.js` sets `html.no-blur` on data saver, device memory <= 3 GB, <= 4 cores or reduced transparency, which leaves solid cards.
+- Menu style, grid layout and the edge panel stay separate options (Settings > Theme); a theme only skins them.
+
+## 6.02 layouts per theme
+Layouts Dial, P&L card and Silver strip (css/layout-dial.css). `dialHeroHtml()` in js/app/home.js renders one hidden hero block; each layout shows and shapes it. `THEME_LAYOUT` and `THEME_MENU` in js/app/shell.js give a theme its default layout and menu style; settings.layout set by hand wins. Gain green, loss red (on orange cards the sign and dark green / dark red carry it).

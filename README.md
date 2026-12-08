@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v4.28
+# Dugar MarketView (web app) v6.02
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,17 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 4.29
+- Lean is now safe: when a stock has no candle for the latest session, or no trend check, the Lean column says Watch (data old / no trend) with the last candle date, never Buy, Accumulate or Sell.
+- Dividend calendar: which of your stocks go ex-dividend in the next 90 days, with the amount you should get (Home card and Settings).
+- Portfolio health: warns when one stock is over 15% of everything you hold, one sector over 30% of your stocks, or one asset class over 70% (Home card and Settings).
+- Target and stop-loss alerts: each alert is now a Target, a Stop-loss or a plain price alert, with quick fill buttons (+10%, +20%, -5%, -10%) from today's price; the alert message says which one was hit.
+- Backup reminder: Home reminds you when no backup was saved for 30 days. Backup, restore, PIN and fingerprint lock are unchanged.
+- Monthly report PDF to share: Downloads > Reports > Monthly report (net worth, asset mix, biggest holdings, spread warnings, dividends coming, no IDs).
+- Opening cover picker (Settings > Look & feel): the original, five royal gold low-poly covers, or your own photo. Only the chosen cover is downloaded.
+- Speed: below-the-fold Home cards render on demand, the most used screens load quietly in the background after start-up, new features load only when opened.
+- Files: `js/health.js` (pure, tested), `js/app/plus.js`, `js/app/cover.js` (lazy groups `plus`, `cover` in js/app/lazy.js); `img/cover-royal-v1..v5(-wide).jpg/.webp` and `img/cover-thumb-*.webp`. Cover choice is stored on the device (`fp_cover`, `fp_cover_p`, `fp_cover_w`).
 
 ## New in 4.28
 - **Sleeker edge panel** (styles appended to css/kits-4-21.css): the 4.27 panel slimmed down - 34px icons in a narrower glass strip (46px slots, tighter gaps and padding), smaller page cards, sparklines and dots, a thinner and quieter edge handle, and a more translucent, finer-blurred glass finish. Pages, swipe gestures, edit mode and settings are unchanged.

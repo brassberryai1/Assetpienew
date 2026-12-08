@@ -8,6 +8,7 @@
   'use strict';
   const C = root.Core || (typeof require === 'function' ? require('./core.js') : null);
   const A = root.Analytics || (typeof require === 'function' ? require('./analytics.js') : null);
+  const H = root.Health || (typeof require === 'function' ? require('./health.js') : null);
   const DAY = 86400000;
 
   // ---------------- formatting ----------------
@@ -385,6 +386,29 @@
     d.blocks.push(h('Other assets'));d.blocks.push(otherTable(env, byType(t, 'other'), true));
     return d;
   }
+  // 4.29: one monthly report to share: net worth, mix, biggest holdings with their weight, spread warnings and dividends coming
+  function monthlyDoc(env, scope) {
+    const mon = new Date((env.now || Date.now()) + 5.5 * 3600000).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const d = base(env, scope, 'Monthly report · ' + mon, 'monthly-report', 'Portfolio summary for sharing. No account numbers or IDs.');
+    const t = summ(env, scope);
+    d.blocks.push(headKpis(t));
+    d.blocks.push(chart('Portfolio value by asset class', classKeys(t).map(k => {
+      const v = byType(t, k).reduce((s, r) => { return s + r.value; }, 0);
+      return { label: C.CLASS_LABEL[k] || k, value: v, display: lakh(v) };
+    })));
+    const hl = H.concentration(t.rows, { sectorOf: r => { if (!env.sectorOf || r.h.type !== 'stock') return ''; const s = env.sectorOf(C.yahooSymbol(r.h.symbol, r.h.exchange), r.h.symbol); return s && s.sector ? s.sector : ''; }, label: r => { return r.h.type === 'stock' ? C.stockLabel(r.h) : (r.h.name || 'Fund'); } });
+    d.blocks.push(h('Biggest holdings'));
+    d.blocks.push(table(['Holding', 'Value', 'Share of portfolio'], hl.names.slice(0, 10).map(n => { return [n.label, inr(n.value), num(n.pct, 1) + '%']; }), { num: [1, 2], empty: 'No holdings' }));
+    d.blocks.push(h('Spread check'));
+    d.blocks.push(hl.warnings.length ? table(['Warning', 'Level'], hl.warnings.map(w => { return [w.text, w.level === 'high' ? 'High' : 'Watch']; }), {}) : note('No single stock, sector or asset class is unusually large.'));
+    if (env.events) {
+      const dv = H.upcomingDividends(t.rows.map(r => { return r.h; }), env.events, env.now, 60);
+      d.blocks.push(h('Dividends coming · next 60 days'));
+      d.blocks.push(table(['Stock', 'Ex-date', 'Per share', 'Shares', 'Expected'], dv.items.map(i => { return [i.sym, C.fmtDate(new Date(i.date)), fin(i.perShare) ? inr(i.perShare, 2) : '—', num(i.qty, 0), fin(i.amount) ? inr(i.amount) : '—']; }), { num: [2, 3, 4], empty: 'No dividend ex-dates in the next 60 days' }));
+    }
+    d.blocks.push(note('Values use the last prices the app loaded. Rule-based summary, not investment advice.'));
+    return d;
+  }
   function docsIndex(env, scope) {
     const d = base(env, scope, 'Documents index', 'documents', 'Files kept in the app\'s Documents (stored only on the device)');
     const ids = scope && scope.type !== 'family' ? persons(env, scope).map(p => { return p.id; }) : null;
@@ -603,6 +627,7 @@
     if ((env.S.holdings || []).some(C.isBond)) add('bond', 'Statements', 'Bonds', 'Bonds, NCDs, G-secs, T-bills: coupon, accrued interest, maturity', () => { return bondDoc(env, scope); });
     add('other', 'Statements', 'Other assets', 'PPF, EPF, NPS, gold, property, crypto', () => { return otherDoc(env, scope); });
     add('all', 'Statements', 'All holdings', 'Every stock, fund, FD and other asset in one statement', () => { return allHoldingsDoc(env, scope); });
+    add('monthly', 'Reports', 'Monthly report (to share)', 'Net worth, asset mix, biggest holdings, spread warnings and dividends coming. No IDs.', () => { return monthlyDoc(env, scope); });
     REPORTS.forEach(r => { add(`report:${r[0]}`, 'Reports', r[1], r[2], () => { return reportDoc(env, scope, r[0]); }); });
     add('docs', 'Documents', 'Documents index', 'List of FD receipts, ID proofs and other files in the app', () => { return docsIndex(env, scope); }, true);
     return out;

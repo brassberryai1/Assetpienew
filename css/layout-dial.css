@@ -1,0 +1,143 @@
+/* MarketView 6.02 · Layout "Dial": big round day P&L centrepiece (js/app/home.js dialHeroHtml), round rail and round bottom buttons.
+ * The centrepiece takes the shape of the theme: Ice Dial = dark disc, Sand Ring = ring, Mint Arc = half arc, Lavender Pill = clock + wide pill,
+ * Graphite Knob = silver knob. Any other theme gets the disc. Gain = green, loss = red. Not shown in other layouts. */
+.dial-hero { display: none; }
+body.layout-dial .dial-hero { display: grid; place-items: center; padding: 6px 0 4px; --dc: var(--gain); }
+body.layout-dial .dial-hero.down { --dc: var(--loss); }
+body.layout-dial .mkt-hero { display: none; }
+body.layout-dial .hero .hero-gauge { display: none !important; }
+body.layout-dial .dial-disc { position: relative; width: min(270px, 100%); aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; gap: 2px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--text) 78%, #223) 0%, color-mix(in srgb, var(--text) 96%, #000) 100%); color: #fff;
+  box-shadow: 0 0 0 10px var(--card), 0 0 0 11px var(--line), var(--shadow); }
+body.layout-dial .dd-clock { display: none; }
+body.layout-dial .dd-txt { display: grid; gap: 2px; }
+body.layout-dial .dd-lbl, body.layout-dial .dd-nw { opacity: .8; font-size: 13px; }
+body.layout-dial .dd-big { font-size: clamp(30px, 10vw, 44px); font-weight: 800; color: var(--dc); line-height: 1.1; }
+body.layout-dial .dial-hero.up .dd-big { color: color-mix(in srgb, var(--gain) 70%, #fff); }
+body.layout-dial .dial-hero.down .dd-big { color: color-mix(in srgb, var(--loss) 70%, #fff); }
+body.layout-dial .dd-pct { font-weight: 700; opacity: .9; }
+/* ring / knob: progress ring around a light face */
+html[data-theme="sandring"] body.layout-dial .dial-disc, html[data-theme="graphiteknob"] body.layout-dial .dial-disc { color: var(--text);
+  background: radial-gradient(circle, var(--card) 0 58%, transparent 59%), conic-gradient(from 0deg, var(--dc) calc(var(--g) * 1%), color-mix(in srgb, var(--text) 14%, var(--card)) 0);
+  box-shadow: var(--shadow); }
+html[data-theme="sandring"] body.layout-dial .dd-big, html[data-theme="graphiteknob"] body.layout-dial .dd-big,
+html[data-theme="sandring"] body.layout-dial .dial-hero .dd-big, html[data-theme="graphiteknob"] body.layout-dial .dial-hero .dd-big { color: var(--dc); font-size: clamp(26px, 8.5vw, 36px); }
+html[data-theme="graphiteknob"] body.layout-dial .dial-disc { background: radial-gradient(circle, var(--card) 0 58%, transparent 59%), conic-gradient(from 0deg, #8d939c calc(var(--g) * 1%), #c9ccd2 0); border: 10px solid #e4e6ea; box-shadow: var(--shadow), inset 0 0 0 2px #fff; }
+/* mint arc: half circle */
+html[data-theme="mintarc"] body.layout-dial .dial-disc { width: min(300px, 100%); aspect-ratio: 2 / 1.05; border-radius: 0; background: none; box-shadow: none; color: var(--text); align-content: end; padding-bottom: 6px; }
+html[data-theme="mintarc"] body.layout-dial .dial-disc:before { content: ''; position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 2 / 1; border-radius: 999px 999px 0 0;
+  background: conic-gradient(from 270deg at 50% 100%, var(--dc) calc(var(--g) * .5%), color-mix(in srgb, var(--text) 12%, var(--card)) 0 50%, transparent 0);
+  -webkit-mask: radial-gradient(circle at 50% 100%, transparent 0 62%, #000 63%); mask: radial-gradient(circle at 50% 100%, transparent 0 62%, #000 63%); }
+html[data-theme="mintarc"] body.layout-dial .dd-txt { position: relative; }
+html[data-theme="mintarc"] body.layout-dial .dial-hero .dd-big { color: var(--dc); }
+/* lavender pill: wide pill with clock disc */
+html[data-theme="lavpill"] body.layout-dial .dial-disc { width: 100%; aspect-ratio: auto; border-radius: 999px; grid-auto-flow: column; justify-content: start; align-items: center; gap: 18px; padding: 16px 22px; text-align: left; color: var(--text);
+  background: var(--card); box-shadow: var(--shadow); }
+html[data-theme="lavpill"] body.layout-dial .dd-clock { display: grid; place-content: center; width: 92px; height: 92px; border-radius: 50%; text-align: center; background: var(--card2); box-shadow: inset 4px 4px 10px rgba(80,60,140,.18), inset -4px -4px 10px rgba(255,255,255,.7); }
+html[data-theme="lavpill"] body.layout-dial .dd-clock b { font-size: 20px; }
+html[data-theme="lavpill"] body.layout-dial .dd-clock small { opacity: .7; }
+html[data-theme="lavpill"] body.layout-dial .dial-hero .dd-big { color: var(--dc); font-size: clamp(26px, 8vw, 34px); }
+html[data-theme="lavpill"] body.layout-dial .dd-nw { display: none; }
+/* round left rail */
+body.layout-dial .nav-rail { background: transparent; border-right: 0; align-items: center; gap: 12px; padding-top: 14px; width: 68px; }
+body.layout-dial .nav-rail button { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; justify-content: center; background: var(--card); box-shadow: var(--shadow); color: var(--muted); }
+body.layout-dial .nav-rail button span { display: none; }
+body.layout-dial .nav-rail button.on { color: var(--accent); box-shadow: var(--nf-in, inset 2px 2px 6px rgba(0,0,0,.2)); background: var(--card2, var(--card)); }
+body.layout-dial.nav-style-rail .main { margin-left: 68px; }
+/* round bottom buttons (rail themes) / pill tabs (Lavender Pill uses the bottom tab bar) */
+body.layout-dial .bottom-nav { background: transparent; border: 0; box-shadow: none; gap: 10px; justify-content: center; }
+body.layout-dial .bottom-nav button { border-radius: 999px; background: var(--card); box-shadow: var(--shadow); max-width: 96px; padding: 10px 6px; }
+body.layout-dial .bottom-nav button.on { background: var(--card2, var(--card)); box-shadow: var(--nf-in, inset 2px 2px 6px rgba(0,0,0,.2)); color: var(--accent); }
+body.layout-dial .nav-fab, body.layout-dial .hamburger { border-radius: 50%; }
+body.layout-dial.nav-style-tabs .main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---- Layout "P&L card" (6.02): big Today P&L card on top; used by Rail Day, Ember Glass, Green Steps, Amber 3D, Neo Blocks, Ice Squircle ---- */
+body.layout-hero .dial-hero { display: block; padding: 4px 0 2px; --dc: var(--gain); }
+body.layout-hero .dial-hero.down { --dc: var(--loss); }
+body.layout-hero .mkt-hero { display: none; }
+body.layout-hero .hero .hero-gauge { display: none !important; }
+body.layout-hero .dial-disc { display: grid; gap: 4px; padding: 20px 20px 18px; border-radius: var(--radius, 22px); background: var(--card); color: var(--text); box-shadow: var(--shadow); text-align: left; }
+body.layout-hero .dd-clock { display: none; }
+body.layout-hero .dd-txt { display: grid; gap: 4px; }
+body.layout-hero .dd-lbl { font-size: 14px; opacity: .8; }
+body.layout-hero .dd-big { font-size: clamp(34px, 11vw, 48px); font-weight: 800; line-height: 1.05; color: var(--dc); }
+body.layout-hero .dd-pct { font-weight: 700; color: var(--dc); }
+body.layout-hero .dd-nw { opacity: .75; font-size: 13px; }
+/* rail (Rail Day): dark column of rounded squares, amber active */
+html[data-theme="railday"] body.layout-hero .nav-rail { background: linear-gradient(180deg, #151b2c, #0a0e19); border-right: 0; width: 76px; align-items: center; gap: 14px; padding-top: 16px; }
+html[data-theme="railday"] body.layout-hero .nav-rail button { width: 52px; height: 52px; min-height: 52px; padding: 0; border-radius: 16px; background: #222a40; color: #9aa6c4; justify-content: center; box-shadow: none; }
+html[data-theme="railday"] body.layout-hero .nav-rail button span { display: none; }
+html[data-theme="railday"] body.layout-hero .nav-rail button.on { background: #fbbf24; color: #1a1405; box-shadow: none; }
+body.layout-hero.nav-style-rail .main { margin-left: 76px; }
+html[data-theme="railday"] body.layout-hero .dial-disc { background: linear-gradient(160deg, #111729, #090c16); color: #e8ecf8; border-radius: 26px; min-height: 150px; }
+html[data-theme="railday"] body.layout-hero .dd-big { color: #4ade80; }
+html[data-theme="railday"] body.layout-hero .dial-hero.down .dd-big, html[data-theme="railday"] body.layout-hero .dial-hero.down .dd-pct { color: #f87171; }
+html[data-theme="railday"] body.layout-hero .dial-hero.up .dd-pct { color: #4ade80; }
+/* Ember Glass: frosted panel over the fire */
+html[data-theme="emberglass"] body.layout-hero .dial-disc { background: linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.08)); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 28px; }
+html.no-blur[data-theme="emberglass"] body.layout-hero .dial-disc { background: rgba(60,22,14,.82); }
+html:not(.no-blur)[data-theme="emberglass"] body.layout-hero .dial-disc { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-theme="emberglass"] body.layout-hero .dd-big { color: #b6f5cc; }
+html[data-theme="emberglass"] body.layout-hero .dial-hero.down .dd-big, html[data-theme="emberglass"] body.layout-hero .dial-hero.down .dd-pct { color: #ffb3b3; }
+html[data-theme="emberglass"] body.layout-hero .dial-hero.up .dd-pct { color: #b6f5cc; }
+/* Green Steps: numbered glow card */
+html[data-theme="greenglass"] body.layout-hero .dial-disc { background: linear-gradient(160deg, rgba(20,60,40,.7), rgba(5,20,12,.85)); border: 1px solid #1f8f55; box-shadow: 0 0 22px rgba(34,197,94,.22); color: #eafff2; border-radius: 22px; }
+html[data-theme="greenglass"] body.layout-hero .dd-big { color: #4ade80; }
+html[data-theme="greenglass"] body.layout-hero .dial-hero.down .dd-big, html[data-theme="greenglass"] body.layout-hero .dial-hero.down .dd-pct { color: #fb7185; }
+html[data-theme="greenglass"] body.layout-hero .dial-hero.up .dd-pct { color: #4ade80; }
+/* Amber 3D and Neo Blocks: solid colour hero card, dark text; the sign carries gain / loss */
+html[data-theme="amber3d"] body.layout-hero .dial-disc { background: linear-gradient(160deg, #fcd34d, #f59e0b 60%, #d97706); color: #1f1400; border-radius: 30px; box-shadow: 0 14px 30px rgba(245,158,11,.35), inset 0 2px 0 rgba(255,255,255,.55); }
+html[data-theme="neoblocks"] body.layout-hero .dial-disc { background: linear-gradient(160deg, #ffb347, #ff7a18); color: #1d0e00; border-radius: 22px; box-shadow: 0 14px 28px rgba(255,122,24,.3); }
+html[data-theme="amber3d"] body.layout-hero .dd-big, html[data-theme="neoblocks"] body.layout-hero .dd-big { color: #14090a; }
+html[data-theme="amber3d"] body.layout-hero .dial-hero.up .dd-pct, html[data-theme="neoblocks"] body.layout-hero .dial-hero.up .dd-pct { color: #064e2b; }
+html[data-theme="amber3d"] body.layout-hero .dial-hero.down .dd-pct, html[data-theme="neoblocks"] body.layout-hero .dial-hero.down .dd-pct { color: #7f1010; }
+/* Ice Squircle: soft light squircle card */
+html[data-theme="icesquircle"] body.layout-hero .dial-disc { border-radius: 36px; background: var(--card); box-shadow: var(--shadow); }
+/* bottom bar for the hero themes: pill (Amber 3D, Neo Blocks), rounded pills (Ice Squircle) */
+body.layout-hero.nav-style-tabs .bottom-nav { background: transparent; border: 0; box-shadow: none; gap: 8px; justify-content: center; }
+body.layout-hero.nav-style-tabs .bottom-nav button { border-radius: 999px; background: var(--card); box-shadow: var(--shadow); max-width: 96px; padding: 10px 6px; }
+body.layout-hero.nav-style-tabs .bottom-nav button.on { background: var(--accent); color: #fff; }
+html[data-theme="amber3d"] body.layout-hero.nav-style-tabs .bottom-nav button.on { color: #1f1400; }
+body.layout-hero.nav-style-tabs .main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+/* index tiles (Sensex / Nifty) next to the P&L card: Amber 3D chips, Neo Blocks colour tiles, Ice Squircle arches */
+.dial-idx { display: none; }
+.dd-date { display: none; }
+html[data-theme="amber3d"] body.layout-hero .dial-idx, html[data-theme="neoblocks"] body.layout-hero .dial-idx, html[data-theme="icesquircle"] body.layout-hero .dial-idx { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.di-tile { display: grid; gap: 2px; padding: 14px 14px 12px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); color: var(--text); }
+.di-tile small { font-weight: 700; opacity: .75; font-size: 11px; letter-spacing: .5px; }
+.di-tile b { font-size: 24px; font-weight: 800; }
+.di-tile em { font-style: normal; font-weight: 700; font-size: 12px; color: var(--gain); }
+.di-tile.dn em { color: var(--loss); }
+html[data-theme="neoblocks"] .di-tile:nth-child(1) { background: linear-gradient(150deg, #2dd4bf, #0d9488); color: #02201d; }
+html[data-theme="neoblocks"] .di-tile:nth-child(2) { background: linear-gradient(150deg, #a855f7, #6d28d9); color: #fff; }
+html[data-theme="neoblocks"] .di-tile em { color: inherit; }
+html[data-theme="amber3d"] .di-tile { background: #1b1b1f; color: #f4f4f5; border-radius: 999px; padding: 10px 16px; grid-auto-flow: column; justify-content: space-between; align-items: center; box-shadow: none; }
+html[data-theme="amber3d"] .di-tile em { display: none; }
+html[data-theme="amber3d"] .di-tile b { font-size: 14px; }
+html[data-theme="icesquircle"] .di-tile { border-radius: 34px; text-align: center; padding: 18px 10px; }
+html[data-theme="icesquircle"] body.layout-hero .dial-idx .di-tile:first-child, html[data-theme="icesquircle"] .di-tile:first-child { border-radius: 60px 60px 28px 28px; }
+html[data-theme="icesquircle"] .di-tile:last-child { border-radius: 60px 60px 28px 28px; }
+
+/* ---- Layout "Silver strip" (6.02): Silver Edge. Brushed silver card with ruled rows: date, time, P&L, indices ---- */
+body.layout-strip .dial-hero { display: block; padding: 4px 0 8px; --dc: #0f7a3a; }
+body.layout-strip .dial-hero.down { --dc: #b3261e; }
+body.layout-strip .mkt-hero { display: none; }
+body.layout-strip .hero .hero-gauge { display: none !important; }
+body.layout-strip .dial-disc { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 0; background: repeating-linear-gradient(90deg, #d7d9dc 0 3px, #cfd1d5 3px 6px); color: #20242a; border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.5); overflow: hidden; text-align: left; }
+body.layout-strip .dd-clock { display: grid; padding: 12px 16px; border-bottom: 1px solid rgba(0,0,0,.25); }
+body.layout-strip .dd-clock b { font-size: 30px; font-weight: 300; letter-spacing: 1px; }
+body.layout-strip .dd-clock small { opacity: .7; }
+body.layout-strip .dd-date { display: grid; padding: 12px 16px; border-bottom: 1px solid rgba(0,0,0,.25); border-left: 1px solid rgba(0,0,0,.25); order: 2; }
+body.layout-strip .dd-date b { font-size: 30px; font-weight: 300; }
+body.layout-strip .dd-date small { opacity: .75; }
+body.layout-strip .dd-txt { grid-column: 1 / -1; order: 3; display: grid; padding: 10px 16px; gap: 2px; border-bottom: 1px solid rgba(0,0,0,.25); }
+body.layout-strip .dd-lbl { font-size: 12px; opacity: .75; }
+body.layout-strip .dd-big { font-size: 28px; font-weight: 700; color: var(--dc); }
+body.layout-strip .dd-pct { color: var(--dc); font-weight: 700; }
+body.layout-strip .dd-nw { opacity: .7; font-size: 12px; }
+body.layout-strip .dial-idx { display: grid; grid-template-columns: 1fr 1fr; margin-top: 0; background: repeating-linear-gradient(90deg, #d7d9dc 0 3px, #cfd1d5 3px 6px); border-radius: 0 0 4px 4px; }
+body.layout-strip .di-tile { border-radius: 0; background: transparent; box-shadow: none; color: #20242a; padding: 10px 16px; }
+body.layout-strip .di-tile:first-child { border-right: 1px solid rgba(0,0,0,.25); }
+body.layout-strip .di-tile em { color: #0f7a3a; }
+body.layout-strip .di-tile.dn em { color: #b3261e; }

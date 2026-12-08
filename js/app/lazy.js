@@ -31,7 +31,10 @@ var LAZY = {
   analysis: { files: ["js/app/analysis.js"] },
   fundamentals: { files: ["js/barstore.js", "js/signals.js", "js/stockanalysis.js", "js/app/fundamentals.js"] },
   acctui: { files: ["js/app/acctui.js"] },
-  downloads: { files: ["js/pdfdocs.js", "js/app/downloads.js"] }
+  downloads: { files: ["js/health.js", "js/pdfdocs.js", "js/app/downloads.js"] },
+  cover: { files: ["js/app/cover.js"] },
+  plus: { files: ["js/health.js", "js/app/plus.js"] },
+  v5: { deps: ["plus"], files: ["js/v5.js", "js/app/v5.js"] }
 };
 var lazyP = {};
 // load a group (and its deps) once; resolves when every file has run
@@ -79,6 +82,20 @@ function openAccount() { return lazyCall('acctui', 'openAccount', this, argument
 function renderAnalysis() { return lazyCall('analysis', 'renderAnalysis', this, arguments); }
 function setSectorFlow() { return lazyCall('analysis', 'setSectorFlow', this, arguments); }
 function setSectorFor() { return lazyCall('analysis', 'setSectorFor', this, arguments); }
+// plus
+function homePlus() { return lazyCall('plus', 'homePlus', this, arguments); }
+function openHealth() { return lazyCall('plus', 'openHealth', this, arguments); }
+function openDivCal() { return lazyCall('plus', 'openDivCal', this, arguments); }
+// 5.01
+function homeV5() { return lazyCall('v5', 'homeV5', this, arguments); }
+function openShWatch() { return lazyCall('v5', 'openShWatch', this, arguments); }
+function openGoals() { return lazyCall('v5', 'openGoals', this, arguments); }
+function openWlNotes() { return lazyCall('v5', 'openWlNotes', this, arguments); }
+function openEarnings() { return lazyCall('v5', 'openEarnings', this, arguments); }
+function openTaxHelper() { return lazyCall('v5', 'openTaxHelper', this, arguments); }
+function openBgPicker() { return lazyCall('v5', 'openBgPicker', this, arguments); }
+// cover
+function openCoverPicker() { return lazyCall('cover', 'openCoverPicker', this, arguments); }
 // debt
 function openDebtForm() { return lazyCall('debt', 'openDebtForm', this, arguments); }
 function renderDebt() { return lazyCall('debt', 'renderDebt', this, arguments); }
@@ -270,6 +287,17 @@ markStubs([
   finishDropboxAuth,
   openAppearance,
   openBackup,
+  openCoverPicker,
+  homePlus,
+  homeV5,
+  openShWatch,
+  openGoals,
+  openWlNotes,
+  openEarnings,
+  openTaxHelper,
+  openBgPicker,
+  openHealth,
+  openDivCal,
   renderApiKeys,
   renderSettings,
   ensureSignals,
@@ -281,3 +309,14 @@ markStubs([
   themeSummary,
   tpMark
 ]);
+
+// 4.29: once the app is idle and the connection is not a metered / slow one, fetch the screens people open most.
+// They are cached by sw.js, so the next tap opens them without a network wait.
+((() => {
+  const conn = navigator.connection || {};
+  if (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')) return;
+  const idle = window.requestIdleCallback || (f => { return setTimeout(f, 3000); });
+  window.addEventListener('load', () => {
+    setTimeout(() => { idle(() => { ['settings', 'reports', 'detail'].reduce((p, g) => { return p.then(() => { return need(g).catch(() => { }); }); }, Promise.resolve()); }); }, 4000);
+  });
+}))();

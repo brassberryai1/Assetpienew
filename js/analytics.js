@@ -265,6 +265,42 @@
         return { quarters: qs, promoters: fix(rows.promoters), fiis: fix(rows.fiis), diis: fix(rows.diis), government: fix(rows.government), public: fix(rows.public) };
       }
     }
+    return parseShTable(text);
+  }
+  // 5.01: screener.in now gives the shareholding rows with no names in the first column (markdown) or as an HTML table.
+  // Rows come in a fixed order: Promoters, FIIs, DIIs, Government, Public, Others. Names are used when they are there.
+  function parseShTable(text) {
+    let t = String(text || '');
+    if (/<table/i.test(t)) t = t.replace(/<\/t[dh]>/gi, ' | ').replace(/<\/tr>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+    const lines = t.split(/\r?\n/);
+    const hdrRe = /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}/g;
+    const ORDER = ['promoters', 'fiis', 'diis', 'government', 'public', 'others'];
+    for (let i = 0; i < lines.length; i++) {
+      const L = lines[i];
+      if (L.indexOf('|') < 0) continue;
+      const qs = L.match(hdrRe);
+      if (!qs || qs.length < 4 || L.replace(hdrRe, '').replace(/[|\s-]/g, '').length > 0) continue;
+      const rows = []; let k = i + 1;
+      if (/^\s*\|?\s*(?:-+\s*\|\s*)+/.test(lines[k] || '')) k++;
+      for (; k < lines.length && rows.length < 8; k++) {
+        const cells = lines[k].split('|').map(c => { return c.trim(); }); if (cells[0] === '') cells.shift(); if (cells.length && cells[cells.length - 1] === '') cells.pop();
+        const nums = cells.filter(c => { return /^-?[\d.]+%$/.test(c); });
+        if (nums.length < qs.length - 1) break;
+        const lab = (cells[0] || '').replace(/[+\s]+$/, '').toLowerCase();
+        rows.push({ lab: /%$/.test(cells[0] || '') ? '' : lab, v: nums.map(c => { return parseFloat(c); }) });
+      }
+      if (rows.length < 3) continue;
+      const out = {}; const n = qs.length;
+      rows.forEach((r, j) => {
+        let key = ORDER.filter(o => { return r.lab.indexOf(o.slice(0, 3)) === 0 || (o === 'public' && /public/.test(r.lab)); })[0];
+        if (!key) key = ORDER[j];
+        const a = r.v.length === n ? r.v : (r.v.length > n ? r.v.slice(r.v.length - n) : Array(n - r.v.length).fill(NaN).concat(r.v));
+        if (!out[key]) out[key] = a;
+      });
+      if (!out.promoters || !out.fiis) continue;
+      const nan = Array(n).fill(NaN);
+      return { quarters: qs, promoters: out.promoters, fiis: out.fiis, diis: out.diis || nan, government: out.government || nan, public: out.public || nan };
+    }
     return null;
   }
   // Latest quarter vs the one before, with flags.
@@ -527,7 +563,7 @@
     parseSparkStats: parseSparkStats, aggregateStocks: aggregateStocks, buildReports: buildReports, portfolioTable: portfolioTable,
     parseNseDate: parseNseDate, nseDateParam: nseDateParam, dividendAmount: dividendAmount, actionType: actionType,
     parseNseActions: parseNseActions, parseNseEvents: parseNseEvents, dedupeEvents: dedupeEvents, dividendIncome: dividendIncome,
-    parseScreenerShareholding: parseScreenerShareholding, shareholdingChange: shareholdingChange,
+    parseScreenerShareholding: parseScreenerShareholding, parseShTable: parseShTable, shareholdingChange: shareholdingChange,
     xirr: xirr, portfolioXirr: portfolioXirr, periodRefs: periodRefs, monthKeyIST: monthKeyIST, insights: insights, squarify: squarify, heatColor: heatColor, NEAR: NEAR
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = A;
