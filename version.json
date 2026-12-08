@@ -1,12 +1,19 @@
 {
-  "version": "6.02",
+  "version": "6.03",
   "notes": [
-    "Each of the new themes now brings its own layout when you pick it (a layout you chose by hand in Settings still wins). Settings > Theme > Layout has three new options: Dial, P&L card and Silver strip.",
-    "Dial layout (Ice Dial, Sand Ring, Mint Arc, Lavender Pill, Graphite Knob): big round Today's P&L centrepiece (dial, ring, half arc, silver knob, or a wide pill with a clock), round side rail or pill tabs.",
-    "P&L card layout (Rail Day, Ember Glass, Green Steps, Amber 3D, Neo Blocks, Ice Squircle): big Today P&L card on top, Sensex and Nifty tiles on Amber 3D, Neo Blocks and Ice Squircle, dark rail on Rail Day, pill bottom bar.",
-    "Silver strip layout (Silver Edge): brushed silver strip with time, date, P&L and indices. The faint MarketView title on light themes is readable. Your default look is unchanged."
+    "The Dial layout now shows NIFTY 50: price and change, with the last session's trend chart behind it, green when the market is up and red when down. Your own day P&L is a small line under it (and still in the card below).",
+    "Smaller dial, so the cards below show on the first screen.",
+    "The outer ring is animated: a slow light sweep, green when up, red when down. It stops for reduced motion and on low-end phones."
   ],
   "history": [
+    {
+      "version": "6.03",
+      "notes": [
+        "The Dial layout now shows NIFTY 50: price and change, with the last session's trend chart behind it, green when the market is up and red when down. Your own day P&L is a small line under it (and still in the card below).",
+        "Smaller dial, so the cards below show on the first screen.",
+        "The outer ring is animated: a slow light sweep, green when up, red when down. It stops for reduced motion and on low-end phones."
+      ]
+    },
     {
       "version": "6.02",
       "notes": [

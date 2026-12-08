@@ -9,10 +9,34 @@ function dialIdxHtml() {
     return [1, 0].map(i => { const f = heroFaceInner(HERO_TICK[i]); return `<span class="di-tile ${f.cls}"><small>${esc(HERO_TICK[i][1])}</small><b>${esc(f.price || '-')}</b><em>${esc(f.short || '')}</em></span>`; }).join('');
   } catch (e) { return ''; }
 }
+// 6.03: the Dial layout shows NIFTY 50 (price, change, last-session trend chart behind, green up / red down). The P&L spans stay for the other layouts.
+function dialNifty() {
+  let f = null; try { f = heroFaceInner(HERO_TICK[0]); } catch (e) { }
+  const has = !!(f && f.price);
+  const dir = has ? (f.cls === 'up' ? 'up' : f.cls === 'dn' ? 'dn' : '') : '';
+  const q = (typeof heroTickQuote === 'function') ? heroTickQuote('^NSEI') : null;
+  const pct = q && isFinite(q.pct) ? q.pct : NaN;
+  let chart = ''; try { chart = heroChartSvg().replace(/mhFill/g, 'ddFill'); } catch (e) { }
+  return { has, dir, f, pct, chart };
+}
 function dialHeroHtml(t) {
   const up = (t.dayChange || 0) >= 0;
-  const g = Math.max(4, Math.min(100, Math.round(50 + (t.dayChangePct || 0) * 50 / 3)));
-  return `<div class="dial-hero span2 ${up ? 'up' : 'down'}" style="--g:${g}" aria-label="Today's profit and loss"><div class="dial-disc"><span class="dd-clock"><b>${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}</b><small>${C.isMarketOpen() ? 'open' : 'closed'}</small></span><span class="dd-txt"><small class="dd-lbl">${esc(dayWord())}</small><b class="dd-big">${sgn(t.dayChange, C.fmtShort)}</b><span class="dd-pct">${up ? '▲' : '▼'} ${C.fmtPct(t.dayChangePct)}</span><small class="dd-nw">Net worth ${C.fmtShort(t.value)}</small></span><span class="dd-date"><b>${new Date().getDate()}</b><small>${new Date().toLocaleDateString('en-IN', { month: 'long' })}</small></span></div><div class="dial-idx">${dialIdxHtml()}</div></div>`;
+  const n = dialNifty();
+  const mk = n.dir || (up ? 'up' : 'dn');
+  const pctv = isFinite(n.pct) ? n.pct : (t.dayChangePct || 0);
+  const g = Math.max(4, Math.min(100, Math.round(50 + pctv * 50 / 3)));
+  const pl = `Your ${esc(dayWord(true))}: ${sgn(t.dayChange, C.fmtShort)} (${C.fmtPct(t.dayChangePct)})`;
+  return `<div class="dial-hero span2 ${up ? 'up' : 'down'} mk-${mk}" style="--g:${g}" aria-label="Today's profit and loss"><div class="dial-disc"><span class="dd-chart" aria-hidden="true">${n.chart}</span><span class="dd-clock"><b>${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}</b><small>${C.isMarketOpen() ? 'open' : 'closed'}</small></span><span class="dd-nifty"><small class="dn-lbl">NIFTY 50</small><b class="dn-price">${n.has ? esc(n.f.price) : '--'}</b><span class="dn-chg">${n.has ? esc(n.f.chg || n.f.short || '') : 'Waiting for index data'}</span><small class="dn-pl">${pl}</small></span><span class="dd-txt"><small class="dd-lbl">${esc(dayWord())}</small><b class="dd-big">${sgn(t.dayChange, C.fmtShort)}</b><span class="dd-pct">${up ? '\u25B2' : '\u25BC'} ${C.fmtPct(t.dayChangePct)}</span><small class="dd-nw">Net worth ${C.fmtShort(t.value)}</small></span><span class="dd-date"><b>${new Date().getDate()}</b><small>${new Date().toLocaleDateString('en-IN', { month: 'long' })}</small></span></div><div class="dial-idx">${dialIdxHtml()}</div></div>`;
+}
+// keep the dial's Nifty and chart fresh when hero data arrives (called from heroPaint)
+function dialPaint() {
+  const d = document.querySelector('.dial-hero'); if (!d) return;
+  const n = dialNifty();
+  const c = d.querySelector('.dd-chart'); if (c && n.chart && c.innerHTML !== n.chart) c.innerHTML = n.chart;
+  const nf = d.querySelector('.dd-nifty');
+  if (nf && n.has) { const p = nf.querySelector('.dn-price'), g = nf.querySelector('.dn-chg'); if (p) p.textContent = n.f.price; if (g) g.textContent = n.f.chg || n.f.short || ''; }
+  if (n.dir) { d.classList.toggle('mk-up', n.dir === 'up'); d.classList.toggle('mk-dn', n.dir === 'dn'); }
+  if (isFinite(n.pct)) d.style.setProperty('--g', String(Math.max(4, Math.min(100, Math.round(50 + n.pct * 50 / 3)))));
 }
 function renderDashboard(el) {
   const t = summarizeForRender(scopeOpts());
@@ -783,6 +807,7 @@ function heroPaint() {
   if (box && chart && box.innerHTML !== chart) box.innerHTML = chart;
   el.classList.toggle('has-chart', !!chart);
   const m = $('.mh-meta', el);if (m) m.innerHTML = heroStatusHtml();
+  try { dialPaint(); } catch (e) { }
   // update each cube face in place (text only, no re-render, rotation keeps running)
   HERO_TICK.forEach(t => {
     const f = heroFaceInner(t);

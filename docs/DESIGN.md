@@ -67,3 +67,6 @@
 
 ## 6.02 layouts per theme
 Layouts Dial, P&L card and Silver strip (css/layout-dial.css). `dialHeroHtml()` in js/app/home.js renders one hidden hero block; each layout shows and shapes it. `THEME_LAYOUT` and `THEME_MENU` in js/app/shell.js give a theme its default layout and menu style; settings.layout set by hand wins. Gain green, loss red (on orange cards the sign and dark green / dark red carry it).
+
+## 6.03 Nifty dial
+The Dial layout shows NIFTY 50 (price, change, last-session 5-minute chart from CACHE.hero['^NSEI'], same data as the banner). Direction decides green or red. `dialPaint()` refreshes it from `heroPaint()`. The ring sweep is CSS only; off for reduced motion and html.no-blur.

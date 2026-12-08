@@ -3,7 +3,7 @@
  * Graphite Knob = silver knob. Any other theme gets the disc. Gain = green, loss = red. Not shown in other layouts. */
 .dial-hero { display: none; }
 body.layout-dial .dial-hero { display: grid; place-items: center; padding: 6px 0 4px; --dc: var(--gain); }
-body.layout-dial .dial-hero.down { --dc: var(--loss); }
+body.layout-dial .dial-hero.mk-dn { --dc: var(--loss); }
 body.layout-dial .mkt-hero { display: none; }
 body.layout-dial .hero .hero-gauge { display: none !important; }
 body.layout-dial .dial-disc { position: relative; width: min(270px, 100%); aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; gap: 2px;
@@ -141,3 +141,86 @@ body.layout-strip .di-tile { border-radius: 0; background: transparent; box-shad
 body.layout-strip .di-tile:first-child { border-right: 1px solid rgba(0,0,0,.25); }
 body.layout-strip .di-tile em { color: #0f7a3a; }
 body.layout-strip .di-tile.dn em { color: #b3261e; }
+
+/* ---- 6.03: Dial layout shows NIFTY 50 with the last-session trend chart behind it; green up, red down ---- */
+.dd-nifty, .dd-chart { display: none; }
+body.layout-dial .dd-txt { display: none; }
+body.layout-dial .dd-nifty { display: grid; gap: 2px; position: relative; z-index: 1; justify-items: center; }
+body.layout-dial .dd-chart { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; clip-path: circle(50%); color: var(--dc); opacity: .9; }
+body.layout-dial .dd-chart .mh-chart { position: absolute; inset: 0; width: 100%; height: 100%; animation: none; color: var(--dc); }
+body.layout-dial .dd-chart .mh-line { stroke: var(--dc); stroke-width: 5; fill: none; vector-effect: non-scaling-stroke; stroke-width: 2.5px; }
+body.layout-dial .dd-chart .mh-prev { stroke: currentColor; stroke-opacity: .35; stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
+body.layout-dial .dn-lbl { font-size: 13px; letter-spacing: 1.5px; font-weight: 700; opacity: .85; }
+body.layout-dial .dn-price { font-size: clamp(30px, 10vw, 42px); font-weight: 800; line-height: 1.1; color: color-mix(in srgb, var(--dc) 72%, #fff); }
+body.layout-dial .dn-chg { font-weight: 700; color: color-mix(in srgb, var(--dc) 72%, #fff); }
+body.layout-dial .dn-pl { opacity: .8; font-size: 12px; margin-top: 4px; }
+/* dark disc (Ice Dial): chart in the lower half of the disc, tinted by the market direction */
+html:not([data-theme]) body.layout-dial .dial-hero.mk-up .dial-disc, html[data-theme="icedial"] body.layout-dial .dial-hero.mk-up .dial-disc { box-shadow: 0 0 0 10px var(--card), 0 0 0 11px color-mix(in srgb, var(--gain) 45%, var(--line)), var(--shadow); }
+html:not([data-theme]) body.layout-dial .dial-hero.mk-dn .dial-disc, html[data-theme="icedial"] body.layout-dial .dial-hero.mk-dn .dial-disc { box-shadow: 0 0 0 10px var(--card), 0 0 0 11px color-mix(in srgb, var(--loss) 45%, var(--line)), var(--shadow); }
+/* ring / knob: light face, chart inside the face */
+html[data-theme="sandring"] body.layout-dial .dd-chart, html[data-theme="graphiteknob"] body.layout-dial .dd-chart { inset: 21%; }
+html[data-theme="sandring"] body.layout-dial .dn-price, html[data-theme="graphiteknob"] body.layout-dial .dn-price,
+html[data-theme="sandring"] body.layout-dial .dn-chg, html[data-theme="graphiteknob"] body.layout-dial .dn-chg,
+html[data-theme="mintarc"] body.layout-dial .dn-price, html[data-theme="mintarc"] body.layout-dial .dn-chg,
+html[data-theme="lavpill"] body.layout-dial .dn-price, html[data-theme="lavpill"] body.layout-dial .dn-chg { color: var(--dc); }
+html[data-theme="sandring"] body.layout-dial .dn-price, html[data-theme="graphiteknob"] body.layout-dial .dn-price { font-size: clamp(24px, 8vw, 32px); }
+html[data-theme="sandring"] body.layout-dial .dd-chart .mh-area, html[data-theme="graphiteknob"] body.layout-dial .dd-chart .mh-area { opacity: .55; }
+/* mint arc: chart sits under the figures, inside the arc */
+html[data-theme="mintarc"] body.layout-dial .dd-chart { clip-path: none; inset: auto 14% 0 14%; height: 58%; opacity: .55; }
+html[data-theme="mintarc"] body.layout-dial .dd-nifty { position: relative; }
+/* lavender pill: chart behind the whole pill, faint */
+html[data-theme="lavpill"] body.layout-dial .dd-chart { clip-path: none; border-radius: 999px; overflow: hidden; opacity: .4; }
+html[data-theme="lavpill"] body.layout-dial .dd-nifty { justify-items: start; text-align: left; position: relative; z-index: 1; }
+html[data-theme="lavpill"] body.layout-dial .dd-clock { position: relative; z-index: 1; }
+
+/* readability: fainter chart on light faces, no P&L line inside the small ring / knob faces (the P&L card below carries it) */
+html[data-theme="sandring"] body.layout-dial .dd-chart, html[data-theme="graphiteknob"] body.layout-dial .dd-chart { opacity: .4; }
+html[data-theme="sandring"] body.layout-dial .dn-pl, html[data-theme="graphiteknob"] body.layout-dial .dn-pl { display: none; }
+html[data-theme="mintarc"] body.layout-dial .dd-chart { opacity: .4; }
+html[data-theme="mintarc"] body.layout-dial .dn-price { font-size: clamp(26px, 8.5vw, 34px); }
+html[data-theme="lavpill"] body.layout-dial .dial-disc { overflow: hidden; }
+html[data-theme="lavpill"] body.layout-dial .dn-price { font-size: clamp(22px, 7vw, 30px); }
+html[data-theme="lavpill"] body.layout-dial .dd-chart { opacity: .3; }
+html[data-theme="lavpill"] body.layout-dial .dn-pl { font-size: 11px; }
+
+/* 6.03 compact: the Nifty dial is smaller so the cards below show on the first screen */
+body.layout-dial .dial-hero { padding: 2px 0; }
+body.layout-dial .dial-disc { width: min(200px, 62vw); gap: 0; }
+body.layout-dial .dn-lbl { font-size: 11px; }
+body.layout-dial .dn-price { font-size: clamp(21px, 6.4vw, 26px); }
+body.layout-dial .dn-chg { font-size: 12px; }
+body.layout-dial .dn-pl { font-size: 10px; margin-top: 2px; max-width: 80%; text-align: center; }
+html[data-theme="sandring"] body.layout-dial .dn-price, html[data-theme="graphiteknob"] body.layout-dial .dn-price { font-size: clamp(19px, 5.8vw, 23px); }
+html[data-theme="sandring"] body.layout-dial .dial-disc, html[data-theme="graphiteknob"] body.layout-dial .dial-disc { width: min(190px, 60vw); }
+html[data-theme="mintarc"] body.layout-dial .dial-disc { width: min(240px, 100%); }
+html[data-theme="mintarc"] body.layout-dial .dn-price { font-size: clamp(22px, 6.8vw, 28px); }
+html[data-theme="lavpill"] body.layout-dial .dial-disc { width: 100%; padding: 10px 16px; gap: 12px; }
+html[data-theme="lavpill"] body.layout-dial .dd-clock { width: 66px; height: 66px; }
+html[data-theme="lavpill"] body.layout-dial .dd-clock b { font-size: 15px; }
+html[data-theme="lavpill"] body.layout-dial .dn-price { font-size: clamp(20px, 6vw, 25px); }
+html[data-theme="lavpill"] body.layout-dial .dn-pl { text-align: left; max-width: none; font-size: 10px; }
+
+/* 6.03 animated ring: a slow light sweep runs around the outer ring, green when the market is up, red when down. Only transform / one small repaint,
+ * paused by the browser when the page is hidden, and switched off for reduced motion and low-end phones (html.no-blur). The inner fill is unchanged. */
+@property --sw { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes ddSpin { to { transform: rotate(360deg); } }
+@keyframes ddSweep { to { --sw: 360deg; } }
+body.layout-dial .dial-disc::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; z-index: 2; animation: ddSpin 6s linear infinite; will-change: transform;
+  background: conic-gradient(from 0deg, var(--dc) 0deg, color-mix(in srgb, var(--dc) 35%, #fff) 70deg, var(--dc) 140deg, var(--dc) 360deg); }
+/* Ice Dial: ring just outside the dark disc */
+html[data-theme="icedial"] body.layout-dial .dial-disc::after { inset: -12px; -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+/* Sand Ring / Graphite Knob: the ring band itself (outer 42% of the radius) */
+html[data-theme="sandring"] body.layout-dial .dial-disc::after, html[data-theme="graphiteknob"] body.layout-dial .dial-disc::after { inset: 0; opacity: .5; mix-blend-mode: soft-light; -webkit-mask: radial-gradient(farthest-side, transparent 58%, #000 59%); mask: radial-gradient(farthest-side, transparent 58%, #000 59%); }
+html[data-theme="graphiteknob"] body.layout-dial .dial-disc { background: radial-gradient(circle, var(--card) 0 58%, transparent 59%), conic-gradient(from 0deg, var(--dc) calc(var(--g) * 1%), #c9ccd2 0); }
+/* Mint Arc: highlight sweeps along the arc */
+html[data-theme="mintarc"] body.layout-dial .dial-disc::after { inset: 0 0 auto 0; aspect-ratio: 2 / 1; border-radius: 999px 999px 0 0; animation: ddSweep 5s linear infinite; will-change: auto;
+  background: conic-gradient(from 270deg at 50% 100%, transparent calc(var(--sw) * .5 - 14deg), color-mix(in srgb, var(--dc) 30%, #fff) calc(var(--sw) * .5), transparent calc(var(--sw) * .5 + 6deg), transparent 180deg, transparent 360deg);
+  -webkit-mask: radial-gradient(circle at 50% 100%, transparent 0 62%, #000 63%); mask: radial-gradient(circle at 50% 100%, transparent 0 62%, #000 63%); opacity: .8; }
+/* Lavender Pill: ring around the clock circle */
+html[data-theme="lavpill"] body.layout-dial .dd-clock { position: relative; }
+html[data-theme="lavpill"] body.layout-dial .dial-disc::after { display: none; }
+html[data-theme="lavpill"] body.layout-dial .dd-clock::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; z-index: 2; pointer-events: none; animation: ddSpin 6s linear infinite; will-change: transform;
+  background: conic-gradient(from 0deg, var(--dc) 0deg, color-mix(in srgb, var(--dc) 35%, #fff) 70deg, var(--dc) 140deg, var(--dc) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
+@media (prefers-reduced-motion: reduce) { body.layout-dial .dial-disc::after, body.layout-dial .dd-clock::after { animation: none !important; } }
+html.no-blur body.layout-dial .dial-disc::after, html.no-blur body.layout-dial .dd-clock::after { animation: none !important; }
