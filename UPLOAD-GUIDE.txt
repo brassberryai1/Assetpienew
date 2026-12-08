@@ -1,13 +1,13 @@
-MarketView 4.20 - how to put it on your GitHub repo
+MarketView 4.21 - how to put it on your GitHub repo
 =====================================================
 
-1. Unzip this file on your computer. You get a folder: market-view-4.20.
+1. Unzip this file on your computer. You get a folder: market-view-4.21.
 
 2. On github.com, sign in as brassberryai1 and open the assetspie-plus repo.
 
 3. Click "Add file" (near the top right) and choose "Upload files".
 
-4. Open the unzipped market-view-4.20 folder on your computer, select
+4. Open the unzipped market-view-4.21 folder on your computer, select
    everything inside it, and drag it all into the GitHub page.
    Wait until every file finishes uploading.
 
@@ -16,7 +16,8 @@ MarketView 4.20 - how to put it on your GitHub repo
 
 6. Wait a minute, then open https://brassberryai1.github.io/assetspie-plus/
    and hard-refresh (Ctrl+Shift+R). The version at the bottom of Menu > About
-   should say 4.20.
+   should say 4.21.
 
-Nothing here changes your saved data, sign-in, or sync. Version 4.20 adds a Refresh speed setting
-(Menu > Settings > Behaviour). For live prices also set up your relay: see RELAY-SETUP.txt.
+Nothing here changes your saved data, sign-in, or sync. Version 4.21 adds a
+simple menu, price alerts, an evening summary with WhatsApp share, key-event
+news flags, a per-person capital gains table and two Editorial themes.

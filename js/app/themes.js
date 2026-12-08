@@ -21,7 +21,8 @@ var THEME_KITS = [['auto', 'Default', 'Classic look, light or dark with your pho
   ['chgold', 'Charcoal Gold', 'Charcoal glass, navy buttons with blue glow, gold outlines'],
   ['softglass', 'Soft Glass Frost (light)', 'Frosted glass cards, blue-grey and teal, soft 3D tiles'], ['softglassnight', 'Soft Glass Frost (dark)', 'Dark navy glass, teal and lavender tiles'],
   ['softglassrose', 'Soft Glass Rose (light)', 'Frosted glass cards, rose and peach, soft 3D tiles'], ['softglassrosenight', 'Soft Glass Rose (dark)', 'Dark plum glass, rose and peach tiles'],
-  ['softglassjade', 'Soft Glass Jade (light)', 'Frosted glass cards, emerald and sage, soft 3D tiles'], ['softglassjadenight', 'Soft Glass Jade (dark)', 'Dark green glass, emerald and lime tiles']];
+  ['softglassjade', 'Soft Glass Jade (light)', 'Frosted glass cards, emerald and sage, soft 3D tiles'], ['softglassjadenight', 'Soft Glass Jade (dark)', 'Dark green glass, emerald and lime tiles'],
+  ['editorial', 'Editorial Ivory (light)', 'Ivory paper, serif display type, crimson and brass: a premium editorial look'], ['editorialnight', 'Editorial Ink (dark)', 'Dark ink paper, gold serif, calm editorial night reading']];
 function themesPickerHtml() {
   const cur = S.settings.theme || 'auto';
   const grid = list => {

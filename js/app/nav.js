@@ -60,9 +60,17 @@ function renderSideUser() {
   box.onclick = e => { const b = e.target.closest('[data-su]'); if (!b) return; if (b.getAttribute('data-su') === 'account') openAccount(); else setTab('settings'); };
   const sn = $('#sideScopeName');if (sn) sn.textContent = scopeName();
 }
+// 4.21: simple menu - a short, plain-word menu (default); Settings > Behaviour brings the full menu back
+var MENU_SIMPLE = [['dashboard', 'Home'], ['holdings', 'My money'], ['stocks', 'Shares'], ['mfs', 'Mutual funds'], ['fds', 'FD'], ['reports', 'Reports'], ['news', 'News'], ['reminders', 'Alerts'], ['import', 'Add data'], ['settings', 'Settings']];
+function menuMode() { return S.settings.menuMode === 'full' ? 'full' : 'simple'; }
 function navigationRoutes() {
   syncDebtNav();
-  return $$('#tabbar [data-tab]').filter(b => { return !b.hidden; }).map(b => {
+  const btns = $$('#tabbar [data-tab]').filter(b => { return !b.hidden; });
+  if (menuMode() === 'simple') {
+    const byTab = {}; btns.forEach(b => { byTab[b.getAttribute('data-tab')] = b; });
+    return MENU_SIMPLE.filter(r => { return byTab[r[0]]; }).map(r => { const b = byTab[r[0]]; return { tab: r[0], label: r[1], icon: $('svg', b) ? $('svg', b).outerHTML : '' }; });
+  }
+  return btns.map(b => {
     return { tab: b.getAttribute('data-tab'), label: ($('span', b) || {}).textContent || b.getAttribute('data-tab'), icon: $('svg', b) ? $('svg', b).outerHTML : '' };
   });
 }

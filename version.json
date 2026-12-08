@@ -1,9 +1,25 @@
 {
-  "version": "4.20",
+  "version": "4.21",
   "notes": [
-    "New: Settings > Behaviour > Refresh speed (Normal every 5 min, Fast every 1 min, Fastest every 30 s) for share prices in market hours. Works best with your own relay. Relay now allows https://brassberryai1.github.io by default; see RELAY-SETUP.txt."
+    "Simple menu: a short, plain-word menu (Home, My money, Shares, Mutual funds, FD, Reports, News, Alerts, Add data, Settings). It is the new default; Settings > Behaviour > Simple menu brings the full menu back.",
+    "Price alerts: set above / below targets on your stocks (Alerts screen or Dashboard). Checked on every price refresh, with optional phone notifications.",
+    "Evening summary on the Dashboard: net worth, today's move and top gainer / loser, with Copy and Send on WhatsApp buttons.",
+    "News on your holdings now flags results, dividends and other key events, with a one-tap Results & dividends filter.",
+    "Tax view adds a per family member capital gains table (long / short-term split and an estimated tax if sold today).",
+    "New Editorial themes: Editorial Ivory (light) and Editorial Ink (dark), with serif display type, under Settings > Theme > New themes."
   ],
   "history": [
+    {
+      "version": "4.21",
+      "notes": [
+        "Simple menu: a short, plain-word menu (Home, My money, Shares, Mutual funds, FD, Reports, News, Alerts, Add data, Settings). It is the new default; Settings > Behaviour > Simple menu brings the full menu back.",
+        "Price alerts: set above / below targets on your stocks (Alerts screen or Dashboard). Checked on every price refresh, with optional phone notifications.",
+        "Evening summary on the Dashboard: net worth, today's move and top gainer / loser, with Copy and Send on WhatsApp buttons.",
+        "News on your holdings now flags results, dividends and other key events, with a one-tap Results & dividends filter.",
+        "Tax view adds a per family member capital gains table (long / short-term split and an estimated tax if sold today).",
+        "New Editorial themes: Editorial Ivory (light) and Editorial Ink (dark), with serif display type, under Settings > Theme > New themes."
+      ]
+    },
     {
       "version": "4.20",
       "notes": [

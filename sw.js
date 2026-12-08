@@ -53,6 +53,7 @@
  * 3.15: css/kits-3-15.css (five new theme kits) + bundled Rajdhani and Jost fonts (no Google Fonts requests).
  * 4.02 (hellorajiv1008.github.io): css/kits-4-02.css (seven theme kits); also clears this site's old 2.9.0 cache fp-web-v2.9.0.
  * Bump VERSION whenever any shell file changes so clients pick up the new build.
+ * 4.21: simple menu mode, price alerts, evening summary, Editorial themes, per-person tax table (css/kits-4-21.css, js/app/alerts.js).
  * 4.20: Settings > Behaviour > Refresh speed (Normal 5 min / Fast 1 min / Fastest 30 s); relay setup guide; no new files.
  * 4.19: shorter start screen (about 3 s), "Old" label on commodity prices that failed to refresh, easier live ticker on phones; no new files.
  * 4.18: Soft Glass themes in the New themes picker (previews added to css/softglass.css), contrast fixes; no new files.
@@ -63,10 +64,10 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v4.20';
+var VERSION = 'b2-web-v4.21';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js',
+  'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'js/app/alerts.js', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js',
   'js/config.js', 'js/holidays.js', 'js/mfcodes.js', 'js/isinmap.js', 'js/recordcheck.js', 'js/bsemap.js', 'js/core.js', 'js/vault.js', 'js/secure.js', 'js/account.js', 'js/gdrive.js', 'js/sectors.js', 'js/analytics.js', 'js/pdfdocs.js', 'js/net.js', 'js/livedata.js', 'js/charts.js', 'js/fdparse.js', 'js/fdocr.js', 'js/fdgroup.js', 'js/gsearch.js', 'js/stockanalysis.js', 'js/signals.js', 'js/themeopts.js', 'js/herochart.js', 'js/datacheck.js', 'js/foldtree.js', 'js/appname.js', 'js/app.js',
   // 3.13: start-up part of the app (index.html), then the parts js/app/lazy.js loads on first use
   'js/app/lazy.js', 'js/app/prices.js', 'js/app/shell.js', 'js/app/common.js', 'js/app/sheets.js', 'js/app/holdings.js', 'js/app/home.js', 'js/app/folders.js', 'js/app/recordfix.js', 'js/app/lock.js', 'js/app/reminders.js', 'js/app/nav.js', 'js/app/account.js', 'js/app/mfcodes.js', 'js/app/boot.js',

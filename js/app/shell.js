@@ -63,6 +63,8 @@ var THEMES = [
   ['softglassrosenight', 'Soft Glass Rose (dark)', true, '#2a1a26', ['#2a1a26', '#e0657f', '#f7a982']],
   ['softglassjade', 'Soft Glass Jade (light)', false, '#d9e5dc', ['#d9e5dc', '#17855f', '#6aa879']],
   ['softglassjadenight', 'Soft Glass Jade (dark)', true, '#14251d', ['#14251d', '#31ad82', '#9bd073']],
+  ['editorial', 'Editorial Ivory (light)', false, '#f7f2e7', ['#f7f2e7', '#9d2235', '#b98a2f']],
+  ['editorialnight', 'Editorial Ink (dark)', true, '#12100e', ['#12100e', '#e0a458', '#c96f4a']],
   ['dark', 'Dark', true, '#0d1017', ['#0d1017', '#6b8cff', '#a685ff']],
   ['ocean', 'Ocean', false, '#eef7fb', ['#eef7fb', '#0077b6', '#00b4d8']],
   ['forest', 'Forest', false, '#f1f7f2', ['#f1f7f2', '#2d6a4f', '#52b788']],

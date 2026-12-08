@@ -23,6 +23,7 @@ function renderSettings(el) {
     ['apikeys', '🔑', 'API keys & live data', apiKeysSummary()],
     ['appearance', '⚙️', 'Behaviour', `Back button, side panel${(S.settings.autoRefresh ? ' · auto-refresh on' : ' · auto-refresh off')}`],
     ['reminders', '⏰', 'FD maturity reminders', remCfg().on ? remCfg().days.map(d => { return d ? d + ' d' : 'same day'; }).join(', ') + ' before' + (remCfg().notify ? ' · notifications on' : '') : 'Off'],
+    ['alerts', '🔔', 'Price alerts', (alerts().length ? alerts().length + ' set' + (alertCfg().notify ? ' · notifications on' : '') : 'None yet') + ' · above / below a target on your stocks'],
     ['update', '🔄', 'Check for updates', updateInfo ? `Version ${updateInfo.version} available · tap to update` : `Installed ${APP_VERSION}`],
     ['backup', '💾', 'Privacy, backup & restore', `Encrypted backup file · Dropbox (your own app folder)${(dbxConnected() ? ' · connected' : '')}`],
     ['install', '⬇', 'Install app', isStandalone() ? 'Installed' : 'Phone home screen or PC app'],
@@ -30,7 +31,7 @@ function renderSettings(el) {
   ];
   // 4.01: the long Settings list is split into closed blocks (CLAUDE.md › UI rules)
   const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'family', 'manage', 'check', 'brokers']],
-    ['tools', '🧰 Holdings tools', ['downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['prices', 'ticker', 'apikeys', 'reminders']],
+    ['tools', '🧰 Holdings tools', ['downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
     ['safe', '🔒 Security & backup', ['security', 'backup']], ['app', 'ℹ️ App', ['update', 'install', 'about']]];
   const rowHtml1 = r => {
     const pd = SET_DEST[r[0]];
@@ -68,6 +69,7 @@ function renderSettings(el) {
       else if (k === 'backup') openBackup();
       else if (k === 'install') doInstall();
       else if (k === 'reminders') openReminderSettings();
+      else if (k === 'alerts') openAlertSettings();
       else if (k === 'update') { if (updateInfo) openUpdateSheet(); else checkForUpdate(true); }
       else openAbout();
     };
@@ -83,6 +85,7 @@ function openAppearance() {
     x += `<div class="row between toggle-row"><div><b>Auto-refresh prices</b><div class="hint">${(WEB ? (({ fast: 'Every 1 min', fastest: 'Every 30 s' })[S.settings.refreshSpeed] || 'Every 5 min') : 'Every 60 s')} during NSE hours (9:15–15:30 IST, Mon–Fri, not on exchange holidays)</div></div><label class="switch"><input type="checkbox" id="autoRf"${(S.settings.autoRefresh ? ' checked' : '')}><span></span></label></div>`;
     if (WEB) x += `<div class="field"><label for="rfSpeed">Refresh speed (market hours)</label><select id="rfSpeed"><option value="normal"${((S.settings.refreshSpeed || 'normal') === 'normal' ? ' selected' : '')}>Normal · every 5 min</option><option value="fast"${(S.settings.refreshSpeed === 'fast' ? ' selected' : '')}>Fast · every 1 min</option><option value="fastest"${(S.settings.refreshSpeed === 'fastest' ? ' selected' : '')}>Fastest · every 30 s</option></select><div class="hint">Faster works best with your own relay (Menu › API keys &amp; live data). On free public relays it can hit rate limits and show Old prices.</div></div>`;
     x += `<div class="row between toggle-row"><div><b>Show selected portfolio in market cube</b><div class="hint">When a person is selected, combines all their accounts; a selected folder shows that account. Hidden for Whole family. Respects Hide amounts.</div></div><label class="switch"><input type="checkbox" id="heroPortfolioOn"${(S.settings.heroPortfolio ? ' checked' : '')}><span></span></label></div>`;
+    x += `<div class="row between toggle-row"><div><b>Simple menu</b><div class="hint">Short menu with plain words: Home, My money, Shares, Mutual funds, FD, Reports, News, Alerts, Add data, Settings. Off = the full menu with every screen.</div></div><label class="switch"><input type="checkbox" id="menuSimple"${(menuMode() === 'simple' ? ' checked' : '')}><span></span></label></div>`;
     x += `<div class="row between toggle-row"><div><b>Hide amounts (privacy)</b><div class="hint">Blurs every ₹ amount; the 👁 button in the top bar does the same. Press and hold an amount to peek.</div></div><label class="switch"><input type="checkbox" id="hideAmt"${(S.settings.hideAmt ? ' checked' : '')}><span></span></label></div>`;
     x += `<div class="row between toggle-row"><div><b>Start with amounts hidden</b><div class="hint">Every time the app opens (good when others can see your screen)</div></div><label class="switch"><input type="checkbox" id="hideAmtOpen"${(S.settings.hideAmtOpen ? ' checked' : '')}><span></span></label></div>`;
     const todayKey = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
@@ -103,6 +106,7 @@ function openAppearance() {
     $('#autoRf', body).onchange = function () { S.settings.autoRefresh = this.checked; save(); };
     if ($('#rfSpeed', body)) $('#rfSpeed', body).onchange = function () { S.settings.refreshSpeed = this.value; save(); toast('Refresh speed saved'); };
     $('#spOn2', body).onchange = function () { S.settings.sidePanel = this.checked; save(); renderSidePanel(); };
+    $('#menuSimple', body).onchange = function () { S.settings.menuMode = this.checked ? 'simple' : 'full'; saveUi(); render(true); toast(this.checked ? 'Simple menu' : 'Full menu'); };
   }, '', { size: 'form' });
 }
 // 3.11: Settings › App name: the title (Home banner, top bar, menu, start screen, PDFs) and the line under it

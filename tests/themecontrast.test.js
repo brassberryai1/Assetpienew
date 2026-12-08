@@ -4,7 +4,7 @@
 'use strict';
 var assert = require('assert'), fs = require('fs'), path = require('path');
 var root = path.join(__dirname, '..');
-var css = ['css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css'].map(function (f) { return fs.readFileSync(path.join(root, f), 'utf8'); }).join('\n');
+var css = ['css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/kits-4-21.css'].map(function (f) { return fs.readFileSync(path.join(root, f), 'utf8'); }).join('\n');
 var app = require('./appsrc')(root); // 3.13: js/app.js + js/app/*.js
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }

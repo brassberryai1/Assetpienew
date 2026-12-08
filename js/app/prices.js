@@ -420,7 +420,7 @@ function refreshAll(opts) {
   const navCodes = codes.filter(c => { const n = CACHE.navs[c]; return opts.force || !n || Date.now() - n.ts > 3 * 3600000; });
   if (!syms.length && !navCodes.length) {
     if (opts.force && !exchangeDue(true).length && !liveDue(true).length) toast('Nothing to refresh');
-    else if ((exchangeDue(opts.force).length || liveDue(opts.force).length) && !refreshing) { refreshing = true; $('#btnRefresh').classList.add('spin'); return refreshLive(opts.force).catch(() => { }).then(() => { return refreshExchange(opts.force); }).catch(() => { }).then(() => { refreshing = false; $('#btnRefresh').classList.remove('spin'); saveCache(); render(true); if (opts.force) toast('Live prices updated'); }); }
+    else if ((exchangeDue(opts.force).length || liveDue(opts.force).length) && !refreshing) { refreshing = true; $('#btnRefresh').classList.add('spin'); return refreshLive(opts.force).catch(() => { }).then(() => { return refreshExchange(opts.force); }).catch(() => { }).then(() => { refreshing = false; $('#btnRefresh').classList.remove('spin'); saveCache(); render(true); if (window.checkPriceAlerts) checkPriceAlerts(); if (opts.force) toast('Live prices updated'); }); }
     return Promise.resolve();
   }
   refreshing = true; $('#btnRefresh').classList.add('spin');
@@ -445,6 +445,7 @@ function refreshAll(opts) {
   }).then(exchangeUpdated => {
     CACHE.lastRefresh = Date.now(); saveCache();
     if (exchangeUpdated) render(true);
+    if (window.checkPriceAlerts) checkPriceAlerts();
     // 2.15.0: quietly fill missing ISIN / BSE codes (at most every 6 h; new imports get theirs on the next refresh)
     if (Date.now() - CODEFILL.lastAuto > 6 * 3600000 && S.holdings.some(C.needsCodes)) { CODEFILL.lastAuto = Date.now(); fillCodes().catch(() => { }); }
     else refreshDashboardPriceStatus();

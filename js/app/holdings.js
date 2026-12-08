@@ -103,6 +103,8 @@ function bindCommon(el) {
   bindFdActs(el);
   $$('[data-act="remset"]', el).forEach(n => { n.onclick = openReminderSettings; });
   $$('[data-act="openreminders"]', el).forEach(n => { n.onclick = () => { setTab('reminders'); }; });
+  if (window.bindAlertRows) bindAlertRows(el);
+  if (window.bindSummaryActs) bindSummaryActs(el);
   bindDpReminderActions(el);
   $$('[data-act="goimport"]', el).forEach(n => { n.onclick = () => { setTab('import'); }; });
   $$('[data-empty-journey]', el).forEach(n => { n.onclick = () => { startEmptyJourney(n.getAttribute('data-empty-journey')); }; });
@@ -555,6 +557,24 @@ function debtTabShown(t) { return t === 'sgbs' ? debtShown('sgb') : (t === 'bond
 function syncDebtNav() {
   let ch = false;
   $$('#tabbar [data-tab="sgbs"], #tabbar [data-tab="bonds"]').forEach(b => { const hid = !debtTabShown(b.getAttribute('data-tab')); if (b.hidden !== hid) { b.hidden = hid; ch = true; } });
+  // 4.21: simple menu - tabs outside the short list are hidden from the drawer / sidebar too,
+  // and the ones that stay get short, plain-word labels (originals restored on the full menu)
+  const simple = window.menuMode && menuMode() === 'simple';
+  const keep = {}; const lbl = {};
+  if (window.MENU_SIMPLE) MENU_SIMPLE.forEach(r => { keep[r[0]] = 1; lbl[r[0]] = r[1]; });
+  $$('#tabbar [data-tab]').forEach(b => {
+    const t = b.getAttribute('data-tab');
+    if (t !== 'sgbs' && t !== 'bonds') { // debt rule above wins
+      const hid = simple && !keep[t];
+      if (b.hidden !== hid) { b.hidden = hid; ch = true; }
+    }
+    const sp = $('span', b);
+    if (sp) {
+      if (!b.getAttribute('data-orig-label')) b.setAttribute('data-orig-label', sp.textContent);
+      const want = simple && lbl[t] ? lbl[t] : b.getAttribute('data-orig-label');
+      if (sp.textContent !== want) sp.textContent = want;
+    }
+  });
   if (ch) { const rail = $('#navRail'); if (rail) { rail.innerHTML = ''; if (!rail.hidden) applyMenuLayout(); } }
 }
 function debtSymbols() {

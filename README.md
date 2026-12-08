@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v4.20
+# Dugar MarketView (web app) v4.21
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,14 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 4.21
+- **Simple menu** (`S.settings.menuMode`, `MENU_SIMPLE` in `js/app/nav.js`): the drawer, navigate sheet and FAB menu show 10 plain-word destinations by default; "Simple menu" off in Settings > Behaviour restores the full menu.
+- **Price alerts** (`js/app/alerts.js`, data in `S.alerts`): above / below targets per stock, checked in `checkPriceAlerts()` after every price refresh (`js/app/prices.js`) and when the app returns to the foreground; optional notifications like the FD reminders. Dashboard card (`priceAlertsCardHtml`) plus a full section on the Reminders / Alerts screen.
+- **Evening summary** (`eveningSummaryCardHtml`): net worth, day move, top gainer / loser with Copy / WhatsApp share; `portfolioSnapshotText()` sends a compact holdings list to Instinct on WhatsApp so it can watch prices and news for the family.
+- **News**: key-event flag (`NEWS_KEY`) and a "Results & dividends" filter chip on holdings news.
+- **Tax view**: per family member capital-gains table (LT / ST unrealised split + estimated tax) in `js/app/analysis.js`.
+- **Editorial themes** (`css/kits-4-21.css`): Editorial Ivory (light) and Editorial Ink (dark), serif display type; registered in THEMES / THEME_KITS / NEW_THEMES.
 
 ## New in 4.20
 - Settings › Behaviour › **Refresh speed** (web): Normal 5 min, Fast 1 min, Fastest 30 s during market hours (`S.settings.refreshSpeed`, read by `quoteTtl` in `js/app.js`; the auto-refresh tick in `js/app/boot.js` is now 30 s). Relay default `ALLOWED_ORIGINS` now includes `https://brassberryai1.github.io`.

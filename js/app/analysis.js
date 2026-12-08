@@ -116,6 +116,23 @@ function renderAnalysis(el) {
       rowsT.push({ r: r, days: days, lt: isLt });
     });
     x += `<div class="kpis"><div class="kpi k2"><small>Long-term (&gt; 1 yr)</small><b>${moneyS(lt.g + lt.l)}</b><span>${lt.n} holdings · tax 12.5% above ₹1.25 L</span></div><div class="kpi k3"><small>Short-term (≤ 1 yr)</small><b>${moneyS(st.g + st.l)}</b><span>${st.n} holdings · tax 20%</span></div></div>`;
+    // 4.21: per family member - unrealised gains split long / short with an estimated tax if sold today
+    const perP = {};
+    rowsT.forEach(o => {
+      const m0 = member(o.r.memberId);
+      const pid = (m0 && m0.personId) || '_';
+      let e = perP[pid]; if (!e) { const p0 = person(pid); e = perP[pid] = { name: p0 ? p0.name : 'Unassigned', ltg: 0, ltl: 0, stg: 0, stl: 0, ltn: 0, stn: 0 }; }
+      if (o.lt) { e.ltn++; if (o.r.pnl >= 0) e.ltg += o.r.pnl; else e.ltl += o.r.pnl; }
+      else { e.stn++; if (o.r.pnl >= 0) e.stg += o.r.pnl; else e.stl += o.r.pnl; }
+    });
+    const perL = Object.keys(perP).map(k => { return perP[k]; }).sort((a, b) => { return (b.ltg + b.ltl + b.stg + b.stl) - (a.ltg + a.ltl + a.stg + a.stl); });
+    if (perL.length) {
+      x += `<div class="card span2"><h3>Capital gains by family member <span class="muted small">unrealised, if sold today</span></h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Person</th><th class="num">Long-term P&amp;L</th><th class="num">Short-term P&amp;L</th><th class="num">Est. tax if sold</th></tr></thead><tbody>${perL.map(e => {
+        const ltNet = e.ltg + e.ltl, stNet = e.stg + e.stl;
+        const tax = Math.max(0, ltNet - 125000) * 0.125 + Math.max(0, stNet) * 0.20;
+        return `<tr><td><b>${esc(e.name)}</b> <small class="muted">${e.ltn + e.stn} holdings</small></td><td class="num ${cls(ltNet)}">${moneyS(ltNet)}<small>${e.ltn} LT</small></td><td class="num ${cls(stNet)}">${moneyS(stNet)}<small>${e.stn} ST</small></td><td class="num">${(tax > 0 ? '≈ ' + C.fmtINR(tax, 0) : '—')}</td></tr>`;
+      }).join('')}</tbody></table></div><p class="hint">Est. tax = 12.5% of long-term gains above ₹1.25 L + 20% of short-term gains, per person. Losses are netted within their own kind only; actual set-off rules differ. Not tax advice.</p></div>`;
+    }
     const soon = rowsT.filter(x2 => { return !x2.lt && x2.r.pnl > 0 && x2.days > 300; }).sort((a, b) => { return b.days - a.days; });
     x += `<div class="card"><h3>Turning long-term soon <span class="muted small">in profit, within 65 days</span></h3>${(soon.length ? soon.map(o => { return `<div class="list-item" data-id="${esc(o.r.id)}"><div class="grow"><div class="li-title">${esc(o.r.name)}</div><div class="li-sub">${esc(o.r.member)} · long-term in ${Math.ceil(366 - o.days)} days</div></div><div class="li-right"><b class="gain">${moneyS(o.r.pnl)}</b></div></div>`; }).join('') : '<div class="muted small">None.</div>')}</div>`;
     const lossH = rowsT.filter(o => { return o.r.pnl < 0; }).sort((a, b) => { return a.r.pnl - b.r.pnl; }).slice(0, 10);

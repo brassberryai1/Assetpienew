@@ -57,7 +57,9 @@ function renderReminders(el) {
   return `<div class="list-item" data-id="${esc(r.id)}"><div class="grow"><div class="li-title">${esc(r.name)}</div><div class="li-sub">${esc(r.member)} · ${C.fmtDate(r.m.fd.maturityDate)}</div></div><div class="li-right"><b>${r.m.fd.daysLeft} days</b></div></div>`;
 }).join('') : '<div class="muted small">No upcoming FD maturities with reminders enabled.</div>')}</details>`;
   x += `<details class="card rem-group reminder-glass" open><summary><span>DP ID pending</span><b>${pending.length}</b></summary>${(pending.length ? dpReminderRowsHtml(pending) : '<p class="muted small">No demat accounts are missing a DP ID.</p>')}</details>`;
+  x = `<div class="card alert-card reminder-glass"><div class="row between"><div><h2 style="margin:0">🔔 Price alerts</h2><div class="hint">Above / below a target on your stocks; checked on every price refresh.</div></div><button type="button" class="btn sm ghost" data-act="alertset">Alert settings</button></div>${alertsListHtml()}<button type="button" class="btn block sm mt" data-act="alertadd">+ New price alert</button></div>` + snapshotCardHtml() + x;
   el.innerHTML = x;
+  bindAlertRows(el); bindSummaryActs(el);
   $$('[data-rem-settings]', el).forEach(b => { b.onclick = openReminderSettings; });
   $$('[data-id]', el).forEach(b => { b.onclick = () => { openHolding(b.getAttribute('data-id')); }; });
   bindDpReminderActions(el);

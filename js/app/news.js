@@ -47,18 +47,24 @@ function loadNewsInto(el, h, max) {
   }).catch(e => { el.textContent = `News unavailable: ${e.message}`; });
 }
 var newsFilter = 'all';
+var newsKeyOnly = false;
+var NEWS_KEY = /result|profit|loss|dividend|bonus|split|buyback|buy back|board meet|order|bag|win|wins|downgrade|upgrade|pledge|acqui|merger|takeover|q1|q2|q3|q4|quarter/i;
+function isKeyNews(n) { return NEWS_KEY.test(n.title || ''); }
 function renderNews(el) {
   const stocks = {};
   const list = [];
   S.holdings.forEach(h => { if (h.type === 'stock' && h.symbol && inScope(h.memberId) && !stocks[h.symbol]) { stocks[h.symbol] = { h: h, v: 0 }; list.push(h); } if (stocks[h.symbol]) { const qq = CACHE.quotes[C.yahooSymbol(h.symbol, h.exchange)]; stocks[h.symbol].v += (+h.qty || 0) * (qq && qq.price ? qq.price : (+h.avgPrice || 0)); } });
   list.sort((a, b) => { return stocks[b.symbol].v - stocks[a.symbol].v; });
   const chipList = list.slice(0, 20);if (newsFilter !== 'all' && newsFilter !== 'market' && chipList.every(h => { return h.symbol !== newsFilter; })) { const cur = list.filter(h => { return h.symbol === newsFilter; })[0]; if (cur) chipList.push(cur); }
+  const keyChip = (newsFilter === 'market' ? '' : `<button class="chip${(newsKeyOnly ? ' on' : '')}" data-nk="1">⚡ Results &amp; dividends</button>`);
   let x = `<div class="chips"><button class="chip${(newsFilter === 'all' ? ' on' : '')}" data-nf="all">My top holdings</button><button class="chip${(newsFilter === 'market' ? ' on' : '')}" data-nf="market">Market</button>`;
   chipList.forEach(h => { x += `<button class="chip${(newsFilter === h.symbol ? ' on' : '')}" data-nf="${esc(h.symbol)}">${esc(C.stockLabel(h))}</button>`; });
+  x += keyChip;
   const twoCol = isWide() && newsFilter === 'all';
   x += `</div>${(twoCol ? '<div class="rp-2"><div class="card"><h3>📰 News on your top 20 holdings (by value)</h3><div id="newsBox"><div class="muted small">Loading news…</div></div></div><div class="card"><h3>🌐 Market news</h3><div id="mktBox"><div class="muted small">Loading…</div></div></div></div>' : '<div class="card" id="newsBox"><div class="muted small">Loading news…</div></div>')}<p class="hint">Headlines from Google News${(WEB ? ' (Yahoo Finance when unavailable)' : '')}. Tap to open${(WEB ? ' in a new tab' : ' in your browser')}.</p>`;
   el.innerHTML = x;
   $$('[data-nf]', el).forEach(b => { b.onclick = () => { newsFilter = b.getAttribute('data-nf'); renderNews(el); }; });
+  $$('[data-nk]', el).forEach(b => { b.onclick = () => { newsKeyOnly = !newsKeyOnly; renderNews(el); }; });
   const box = $('#newsBox', el);
   const mktUrl = `https://news.google.com/rss/search?q=${encodeURIComponent('Sensex Nifty stock market').replace(/%20/g, '+')}&hl=en-IN&gl=IN&ceid=IN:en`;
   const mb = $('#mktBox', el);
@@ -89,8 +95,9 @@ function renderNews(el) {
     const seen = {};
     res.forEach(r => { if (Array.isArray(r)) r.forEach(n => { if (!seen[n.title]) { seen[n.title] = 1; all.push(n); } }); });
     all.sort((a, b) => { return b.ts - a.ts; });
+    if (newsKeyOnly) all = all.filter(isKeyNews);
     if (newsFilter === 'all') all = all.slice(0, 80);
-    box.innerHTML = all.length ? newsHtml(all, n => { return n.sym; }) : `<div class="muted">${(res.some(r => { return r instanceof Error; }) ? 'News is unavailable right now (news relay busy). Try again in a few minutes.' : 'No news found.')}</div>`;
+    box.innerHTML = all.length ? newsHtml(all, n => { return (isKeyNews(n) ? '⚡ ' : '') + (n.sym || ''); }) : `<div class="muted">${(res.some(r => { return r instanceof Error; }) ? 'News is unavailable right now (news relay busy). Try again in a few minutes.' : 'No news found.')}</div>`;
     bindLinks(box);
   });
 }

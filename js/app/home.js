@@ -23,6 +23,8 @@ function renderDashboard(el) {
   if (S.holdings.length) h += `<div class="ret-lbl">Returns · ${esc(isScoped() ? scopeName() : 'whole family')}</div>${heroReturnsHtml(t.rows)}`;
   h += `<div class="hero-status">${priceStatusHtml(t)}</div></div>`;
   h += reminderCardHtml();
+  h += priceAlertsCardHtml();
+  h += eveningSummaryCardHtml();
   h += mfPickHtml();
 
   if (!S.holdings.length) {

@@ -1,0 +1,86 @@
+/* Dugar MarketView 4.21 - Editorial theme pair (ivory paper + dark ink), price-alert and evening-summary cards.
+ * Loaded after softglass.css. Bundled "DP ..." fonts and system stacks only: no external requests (works offline).
+ * Serif display type, hairline rules and small-caps labels give the premium editorial look. */
+
+/* ================= 1a. EDITORIAL IVORY (light): warm paper, ink text, crimson + brass ================= */
+html[data-theme="editorial"] { --bg: #f7f2e7; --card: #fffdf6; --card2: #f4ecda; --text: #1a1611; --muted: #6d6353; --line: #e3d7bf; --accent: #9d2235; --accent2: #b98a2f; --gain: #0f7a3d; --loss: #b3261e; --warn: #9a6200; --radius: 10px; --shadow: 0 4px 14px rgba(90, 70, 40, .10);
+  --font: "DP Inter", "Inter", system-ui, sans-serif; }
+html[data-theme="editorial"] body { background: var(--bg); }
+html[data-theme="editorial"] h1, html[data-theme="editorial"] h2, html[data-theme="editorial"] h3,
+html[data-theme="editorial"] .tb-title, html[data-theme="editorial"] .hero .big, html[data-theme="editorial"] .kpi b,
+html[data-theme="editorial"] .section-title { font-family: "DP Lora", "Lora", Georgia, "Times New Roman", serif; letter-spacing: .1px; }
+html[data-theme="editorial"] .lbl, html[data-theme="editorial"] .eyebrow, html[data-theme="editorial"] .ret-lbl { text-transform: uppercase; letter-spacing: 1.4px; font-size: 11px; }
+html[data-theme="editorial"] .topbar { background: var(--card); color: var(--text); border-bottom: 2px solid var(--text); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="editorial"] .topbar .tb-title { color: var(--text); font-weight: 700; }
+html[data-theme="editorial"] .topbar .tb-sub, html[data-theme="editorial"] .topbar .member-chip { color: var(--muted); }
+html[data-theme="editorial"] .topbar .icon-btn { background: transparent; color: var(--text); box-shadow: none; border: 1px solid var(--line); }
+html[data-theme="editorial"] .topbar .hamburger span { background: var(--text); }
+html[data-theme="editorial"] .card, html[data-theme="editorial"] .kpi, html[data-theme="editorial"] .list-item { border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+html[data-theme="editorial"] .card h3 { border-bottom: 1px solid var(--line); padding-bottom: 6px; color: var(--text); }
+html[data-theme="editorial"] .hero { background: linear-gradient(135deg, #7a1a29, #9d2235 55%, #b98a2f 130%); color: #fdf6e8; border-radius: 14px; box-shadow: 0 12px 28px rgba(122, 26, 41, .28); }
+html[data-theme="editorial"] .hero .big { color: #fffdf6; } html[data-theme="editorial"] .hero .lbl, html[data-theme="editorial"] .hero small { color: #f3ddba; }
+html[data-theme="editorial"] .hero .grid3 div { background: rgba(255, 253, 246, .14); border-radius: 10px; }
+html[data-theme="editorial"] .hero .gain { color: #c9f2d8; } html[data-theme="editorial"] .hero .loss { color: #ffd2cc; }
+html[data-theme="editorial"] .btn:not(.ghost):not(.danger) { background: var(--accent); color: #fffdf6; border: 0; border-radius: 8px; box-shadow: none; }
+html[data-theme="editorial"] .btn:not(.ghost):not(.danger):active { transform: translateY(1px); }
+html[data-theme="editorial"] .chip.on, html[data-theme="editorial"] .seg button.on { background: var(--text); color: var(--card); }
+html[data-theme="editorial"] .field input, html[data-theme="editorial"] .field select, html[data-theme="editorial"] .search { background: #fffef9; border: 1px solid var(--line); border-radius: 8px; }
+html[data-theme="editorial"] .field input:focus, html[data-theme="editorial"] .field select:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(157, 34, 53, .18); }
+html[data-theme="editorial"] .drawer { background: var(--card); border-right: 1px solid var(--line); }
+html[data-theme="editorial"] .drawer-nav button.active { background: var(--accent); color: #fffdf6; } html[data-theme="editorial"] .drawer-nav button.active svg { fill: #fffdf6; }
+html[data-theme="editorial"] .bottom-nav { background: var(--card); border-top: 1px solid var(--line); } html[data-theme="editorial"] .bottom-nav button.on { color: var(--accent); background: rgba(157, 34, 53, .1); }
+html[data-theme="editorial"] .fab { background: var(--accent); color: #fffdf6; }
+html[data-theme="editorial"] .bar-fill, html[data-theme="editorial"] .fd-prog i { background: linear-gradient(90deg, #7a1a29, #b98a2f); }
+html[data-theme="editorial"] .kpi small { text-transform: uppercase; letter-spacing: 1px; font-size: 10.5px; }
+
+/* ================= 1b. EDITORIAL INK (dark): dark ink paper, gold serif ================= */
+html[data-theme="editorialnight"] { --bg: #12100e; --card: #1c1915; --card2: #25211b; --text: #f2ead9; --muted: #a89a83; --line: #353026; --accent: #e0a458; --accent2: #c96f4a; --gain: #4cc38a; --loss: #f2705f; --warn: #e5b567; --radius: 10px; --shadow: none;
+  --font: "DP Inter", "Inter", system-ui, sans-serif; }
+html[data-theme="editorialnight"] h1, html[data-theme="editorialnight"] h2, html[data-theme="editorialnight"] h3,
+html[data-theme="editorialnight"] .tb-title, html[data-theme="editorialnight"] .hero .big, html[data-theme="editorialnight"] .kpi b,
+html[data-theme="editorialnight"] .section-title { font-family: "DP Lora", "Lora", Georgia, "Times New Roman", serif; letter-spacing: .1px; }
+html[data-theme="editorialnight"] .lbl, html[data-theme="editorialnight"] .eyebrow, html[data-theme="editorialnight"] .ret-lbl { text-transform: uppercase; letter-spacing: 1.4px; font-size: 11px; }
+html[data-theme="editorialnight"] .topbar { background: var(--bg); color: var(--text); border-bottom: 1px solid var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="editorialnight"] .topbar .tb-title { color: var(--text); font-weight: 700; }
+html[data-theme="editorialnight"] .topbar .icon-btn { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+html[data-theme="editorialnight"] .topbar .hamburger span { background: var(--text); }
+html[data-theme="editorialnight"] .card, html[data-theme="editorialnight"] .kpi, html[data-theme="editorialnight"] .list-item { border: 1px solid var(--line); border-radius: 10px; box-shadow: none; }
+html[data-theme="editorialnight"] .card h3 { border-bottom: 1px solid var(--line); padding-bottom: 6px; color: var(--text); }
+html[data-theme="editorialnight"] .hero { background: linear-gradient(135deg, #241d12, #4a3413 70%, #6b4a17 130%); color: #f6ead2; border: 1px solid #4a3c22; border-radius: 14px; }
+html[data-theme="editorialnight"] .hero .big { color: #f8efe0; } html[data-theme="editorialnight"] .hero .lbl, html[data-theme="editorialnight"] .hero small { color: #d9c193; }
+html[data-theme="editorialnight"] .hero .grid3 div { background: rgba(248, 239, 224, .08); border-radius: 10px; }
+html[data-theme="editorialnight"] .hero .gain { color: #9fe7c4; } html[data-theme="editorialnight"] .hero .loss { color: #ffb3a7; }
+html[data-theme="editorialnight"] .btn:not(.ghost):not(.danger) { background: var(--accent); color: #241a08; border: 0; border-radius: 8px; box-shadow: none; }
+html[data-theme="editorialnight"] .chip.on, html[data-theme="editorialnight"] .seg button.on { background: var(--accent); color: #241a08; }
+html[data-theme="editorialnight"] .field input, html[data-theme="editorialnight"] .field select, html[data-theme="editorialnight"] .search { background: #17140f; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+html[data-theme="editorialnight"] .field input:focus, html[data-theme="editorialnight"] .field select:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(224, 164, 88, .2); }
+html[data-theme="editorialnight"] .drawer { background: var(--bg); border-right: 1px solid var(--line); }
+html[data-theme="editorialnight"] .drawer-nav button.active { background: var(--accent); color: #241a08; } html[data-theme="editorialnight"] .drawer-nav button.active svg { fill: #241a08; }
+html[data-theme="editorialnight"] .bottom-nav { background: var(--bg); border-top: 1px solid var(--line); } html[data-theme="editorialnight"] .bottom-nav button.on { color: var(--accent); background: rgba(224, 164, 88, .12); }
+html[data-theme="editorialnight"] .fab { background: var(--accent); color: #241a08; }
+html[data-theme="editorialnight"] .bar-fill, html[data-theme="editorialnight"] .fd-prog i { background: linear-gradient(90deg, #8a5a1d, #e0a458); }
+html[data-theme="editorialnight"] .kpi small { text-transform: uppercase; letter-spacing: 1px; font-size: 10.5px; }
+
+/* ================= 1c. picker previews (Settings > Theme) ================= */
+.thp-editorial .thp-m { background: #f7f2e7; } .thp-editorial .h { background: #fffdf6; border-bottom: 2px solid #1a1611; height: 22px; }
+.thp-editorial .c { background: linear-gradient(135deg, #7a1a29, #9d2235 55%, #b98a2f 130%); border-radius: 8px; top: 30px; height: 38px; }
+.thp-editorial .l1, .thp-editorial .l2 { background: #e3d7bf; } .thp-editorial .s { background: #9d2235; border-radius: 4px; }
+.thp-editorialnight .thp-m { background: #12100e; } .thp-editorialnight .h { background: #12100e; border-bottom: 1px solid #353026; height: 22px; }
+.thp-editorialnight .c { background: linear-gradient(135deg, #241d12, #4a3413 70%, #6b4a17 130%); border: 1px solid #4a3c22; border-radius: 8px; top: 30px; height: 38px; }
+.thp-editorialnight .l1, .thp-editorialnight .l2 { background: #e0a458; opacity: .55; border-radius: 3px; } .thp-editorialnight .s { background: #c96f4a; border-radius: 4px; }
+
+/* ================= 2. price alerts + evening summary (all themes) ================= */
+.alert-card .al-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.alert-card .al-row:last-of-type { border-bottom: 0; }
+.alert-card .al-sym { font-weight: 700; }
+.alert-card .al-tgt { flex: 1; min-width: 0; }
+.alert-card .al-tgt small { display: block; color: var(--muted); }
+.alert-card .al-now { text-align: right; }
+.alert-card .al-now small { display: block; color: var(--muted); }
+.alert-card .al-fired { color: var(--warn, #9a6200); font-weight: 700; }
+.alert-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gain); margin-right: 6px; }
+.alert-dot.fired { background: var(--warn, #9a6200); }
+.sum-card .sum-line { font-size: 14.5px; line-height: 1.55; }
+.sum-card .sum-line b { font-weight: 800; }
+.sum-card .row.mt { margin-top: 10px; }
+.news-key { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 4px; margin-right: 5px; vertical-align: 1px; }

@@ -122,7 +122,7 @@ function boot() {
   if (/[?&]code=/.test(location.search)) setTimeout(finishDropboxAuth, appLocked ? 0 : 300);
   setupBack();
   setTimeout(notifyDueFds, 2500);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) notifyDueFds(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { notifyDueFds(); if (window.checkPriceAlerts) checkPriceAlerts(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) processMfSips(false); });
   setTimeout(() => { processMfSips(false); }, 3500);
   const du = $('#drawerUpdate');if (du) du.onclick = () => { if (drawerIsOverlay()) closeDrawer(); if (updateInfo) openUpdateSheet(); else checkForUpdate(true); };
