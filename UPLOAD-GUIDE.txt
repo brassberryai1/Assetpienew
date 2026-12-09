@@ -1,7 +1,7 @@
-MarketView 6.06 - how to put it on your GitHub repo
+MarketView 6.11 - how to put it on your GitHub repo
 =====================================================
 
-This zip is the whole app. You can go straight from any older version (for example the live 4.18) to 6.06 in one
+This zip is the whole app. You can go straight from any older version (for example the live 4.18) to 6.11 in one
 upload. You do not need to install 4.19 ... 5.01 first: every file in this zip replaces the old one.
 
 BEFORE YOU START (2 minutes, protects your data)
@@ -9,13 +9,13 @@ BEFORE YOU START (2 minutes, protects your data)
      (Drive or WhatsApp to yourself). Your data stays on the phone either way; this is only a safety copy.
 
 UPLOAD
- 1. Unzip this file on your computer. You get a folder: market-view-6.06.
+ 1. Unzip this file on your computer. You get a folder: market-view-6.11.
 
  2. On github.com, sign in as brassberryai1 and open the assetspie-plus repo.
 
  3. Click "Add file" (near the top right) and choose "Upload files".
 
- 4. Open the unzipped market-view-6.06 folder on your computer, select
+ 4. Open the unzipped market-view-6.11 folder on your computer, select
     everything inside it, and drag it all into the GitHub page.
     Wait until every file finishes uploading.
     If GitHub stops at about 100 files, upload in rounds: first the folders js and css, then img, lib, data,
@@ -28,11 +28,11 @@ UPLOAD
 
 AFTER UPLOAD
  6. Wait a minute, then open https://brassberryai1.github.io/assetspie-plus/version.json
-    It must show "version": "6.06". If it still shows the old number, wait two more minutes and refresh.
+    It must show "version": "6.11". If it still shows the old number, wait two more minutes and refresh.
 
  7. Open https://brassberryai1.github.io/assetspie-plus/ and hard-refresh (Ctrl+Shift+R).
     On the phone: open the app, go to Settings > Check for updates and tap Update now, then close and reopen.
-    Menu > About should say 6.06.
+    Menu > About should say 6.11.
 
  8. Quick check (1 minute): the opening picture shows, Home loads, Settings > Opening cover opens, a stock detail
     opens, Signals shows the Lean column. If anything looks wrong, tell me what you see; your data is not touched.
@@ -46,4 +46,4 @@ opening cover picker (royal and metallic covers or your own photo) and some spee
 this same zip: Buy / Sell leans, the sleek Samsung-style edge panel, simple menu with sub menus, Compact / Detail
 view, 12 more candle patterns, weekly candles, trend and volume signals, pattern alerts, candle charts with
 track record, CSV / Excel export, price alerts, the evening summary with WhatsApp share, key-event news flags,
-a per-person capital gains table and two Editorial themes. 6.01 adds twelve new themes (glass, soft 3D, neumorphic, brushed silver, rail menu) with a gauge for today's move; nothing else changes. 6.02 adds an optional Dial layout (big round day P&L dial, round rail and buttons).
+a per-person capital gains table and two Editorial themes. 6.01 adds twelve new themes (glass, soft 3D, neumorphic, brushed silver, rail menu) with a gauge for today's move; nothing else changes. 6.02 adds an optional Dial layout (big round day P&L dial, round rail and buttons). 6.10 adds six new looks (Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism, Meadow Coral), a simple three-group menu, a Scans screen (43 price, technical and volume scans with counts and CSV export), a Market Breadth screen, and a Nifty gauge plus goal ring on Home for the new looks. 6.11 groups the Navigate sheet (red centre button) the same way as the menu.

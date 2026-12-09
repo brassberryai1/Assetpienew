@@ -2289,6 +2289,19 @@ html body .side-panel .sp-tab:active { transform: scale(.94); }
 .nav-theme-control:hover, .nav-theme-control:focus-visible { outline: none; filter: brightness(1.08); }
 .nav-theme-control span:first-child { width: 24px; flex: 0 0 24px; text-align: center; }
 .nav-route-sheet + .nav-theme-control { grid-column: 1 / -1; }
+/* 6.11: grouped Navigate sheet (simple menu mode). Top-level rows are full width;
+a group's sub screens open in place as a 2-column tile grid. */
+.nav-route-grouped { grid-template-columns: 1fr; }
+.nav-route-grouped > .nav-route { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 52px; padding: 10px 14px; text-align: left; font-size: 14px; }
+.nav-route-grouped > .nav-route svg { width: 21px; height: 21px; flex-basis: 21px; }
+.nav-route-grouped > .nav-route span { flex: 1; }
+.nav-route-group .nrg-cnt { flex: 0 0 auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent); font-size: 11px; font-weight: 750; text-align: center; }
+.nav-route-group .cz-chev { flex: 0 0 auto; margin-left: 2px; }
+.nav-route-group.open { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.nrg-subs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 2px 0 4px; }
+.nrg-subs[hidden] { display: none; }
+.nrg-subs .nav-route { flex-direction: column; justify-content: center; gap: 7px; min-height: 68px; padding: 8px 6px; border: 1px solid var(--line); background: var(--card2); text-align: center; font-size: 12px; line-height: 1.25; }
+.nrg-subs .nav-route svg { width: 22px; height: 22px; flex-basis: 22px; }
 .overflow-divider { border-top: 1px solid var(--line); margin: 6px 4px; }
 .nav-fab[hidden], .nav-fab-menu[hidden] { display: none !important; }
 .nav-fab { position: fixed; left: 18px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: grid; place-items: center; width: 54px; height: 54px; border: 0; border-radius: 18px; background: var(--card); color: var(--accent); box-shadow: 0 8px 26px rgba(8, 12, 24, .2); cursor: pointer; }

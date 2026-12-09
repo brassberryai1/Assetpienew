@@ -185,11 +185,32 @@ function navRouteHtml(route, style) {
   const role = style === 'sheet' ? '' : ' role="menuitem"';
   return `<button type="button"${role} class="nav-route nav-route-${esc(style)}${(route.sub ? ' nav-route-subitem' : '')}" data-navroute="${esc(route.tab)}">${route.icon}<span>${esc(route.label)}</span></button>`;
 }
+// 6.11: the Navigate sheet follows the simple menu's groups. Top-level entries are full-width rows;
+// a group with screens under it opens its sub tiles in place (same open/close state as the drawer menu).
+// Full menu mode keeps the flat 2-column grid.
+function navSheetHtml() {
+  const routes = navigationRoutes();
+  if (menuMode() !== 'simple') return `<nav aria-label="Main navigation" class="nav-route-list nav-route-sheet">${routes.map(r => { return navRouteHtml(r, 'sheet'); }).join('')}</nav>`;
+  const byTab = {}; routes.forEach(r => { byTab[r.tab] = r; });
+  let h = '<nav aria-label="Main navigation" class="nav-route-list nav-route-sheet nav-route-grouped">';
+  MENU_SIMPLE.forEach(mr => {
+    const r = byTab[mr[0]]; if (!r) return;
+    const kids = (MENU_SUBS[mr[0]] || []).filter(c => { return byTab[c[0]]; });
+    if (!kids.length) { h += navRouteHtml(r, 'sheet'); return; }
+    const open = !!menuOpenSubs[mr[0]] || menuSubParent(tab) === mr[0];
+    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group${(open ? ' open' : '')}" data-navgrp="${esc(mr[0])}" aria-expanded="${open}">${r.icon}<span>${esc(r.label)}</span><small class="nrg-cnt">${kids.length}</small><i class="cz-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true"></i></button>`;
+    h += `<div class="nrg-subs"${(open ? '' : ' hidden')}>${kids.map(c => { return navRouteHtml(byTab[c[0]], 'sheet'); }).join('')}</div>`;
+  });
+  return h + '</nav>';
+}
 function openNavSheet() {
   closeDrawer(); closeOverflowMenu(false); closeNavFabMenu();
   openSheet('Navigate', body => {
-    body.innerHTML = `<nav aria-label="Main navigation" class="nav-route-list nav-route-sheet">${navigationRoutes().map(r => { return navRouteHtml(r, 'sheet'); }).join('')}</nav>${navThemeControlHtml()}`;
+    const paint = () => { body.innerHTML = navSheetHtml() + navThemeControlHtml(); };
+    paint();
     body.onclick = e => {
+      const g = e.target.closest('[data-navgrp]');
+      if (g) { menuToggleSub(g.getAttribute('data-navgrp')); paint(); return; }
       const b = e.target.closest('[data-navroute]'); if (!b) return;
       const destination = b.getAttribute('data-navroute');
       closeTop(); setTab(destination);

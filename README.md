@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.10
+# Dugar MarketView (web app) v6.11
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,9 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.11
+- **Grouped Navigate sheet** (`navSheetHtml` in js/app/nav.js): the sheet from the red centre button now follows the simple menu groups. Home, My Portfolio, Market, Analytics, Alerts, Add data and Settings show as full-width rows; a group's screens (Stocks, Funds, Scans, ...) open in place as a 2-column tile grid, sharing the open/close state with the drawer menu. Full menu mode keeps the flat grid. Styles in css/app.css (`.nav-route-grouped`, `.nrg-subs`).
 
 ## New in 6.10
 - **Six new looks** from Rajiv's reference screens (`css/kits-6-10.css`, registered in `THEMES` / `THEME_KITS` / `NEW_THEMES`): Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism and Meadow Coral. They replace Mocha, Gadget, Dracula, Sand, Violet night and Sunset (`THEME_REPLACED`): anyone on an old look gets its replacement automatically. Bottom pill navigation, KPI gradient cards with progress bars, no number wrapping in the stat rail. Gain green / loss red and the no-blur fallback are kept.
