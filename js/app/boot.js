@@ -45,7 +45,7 @@ function exposeBridge() {
 }
 
 function boot() {
-  load();maybeAutoBackup();applyTheme();applyLayout();bindFab();bindOverflowMenu();
+  load();menuModeMigrate612();maybeAutoBackup();applyTheme();applyLayout();bindFab();bindOverflowMenu();
   window.addEventListener('pagehide', flushUi);document.addEventListener('visibilitychange', () => { if (document.hidden) flushUi(); });setTimeout(purgeTrash, 5000);setTimeout(() => { ensureMfCodes(); }, 2500);
   document.addEventListener('click', e => {
     const tile = e.target && e.target.closest && e.target.closest('.qtile, [data-tab], [data-navroute], .nav-route, .drawer-nav button, .fund-sections button, .candle-types button, .menu-row, .bottom-nav button, .nav-rail button, .nav-rudder button');

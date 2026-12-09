@@ -119,6 +119,8 @@ function atHomeScreen() {
 }
 // there is always something for back to do inside the app: at worst, show the exit question
 function canGoBack() { return true; }
+// 6.13: on Home the first back press only warns; the second within ~2.6 s asks. One back never leaves the app.
+var homeExitArmUntil = 0;
 window.__onBack = () => {
   if (appLocked) return true; // the lock screen cannot be dismissed with back
   if ($('#overflowMenu') && !$('#overflowMenu').hidden) { closeOverflowMenu(true); return true; }
@@ -126,12 +128,16 @@ window.__onBack = () => {
   if (sheetStack.length) { closeTop(); return true; }
   if (document.body.classList.contains('drawer-open')) { closeDrawer(); return true; }
   if (isScoped() && (tab === 'dashboard' || tab === 'holdings' || tab === 'stocks' || tab === 'mfs' || tab === 'fds' || tab === 'reports' || tab === 'analysis')) { setScope('', ''); return true; }
+  // 6.13: in-screen views step back inside their own screen first (scan result > scan list, breadth list > breadth)
+  if (tab === 'scans' && window.SCN && SCN.sel) { SCN.sel = ''; render(true); return true; }
+  if (tab === 'breadth' && window.SCN && SCN.brSel) { SCN.brSel = ''; render(true); return true; }
   if (tab !== 'dashboard') {
     let prev = tabHist.pop(); while (prev && prev === tab) prev = tabHist.pop();
     setTab(prev || 'dashboard', true); return true;
   }
   if (NATIVE_BACK && Date.now() < nativeExitUntil) return false;
-  askExit(); return true;
+  if (Date.now() < homeExitArmUntil) { homeExitArmUntil = 0; askExit(); return true; }
+  homeExitArmUntil = Date.now() + 2600; toast('Press back again to exit'); return true;
 };
 // Web / installed PWA: the phone's back button walks browser history. Keep exactly one "guard" entry
 // while there is somewhere to go back to inside the app, so back never leaves the app by accident;
@@ -158,8 +164,7 @@ function setupBack() {
     guardDepth = Math.max(0, guardDepth - 1); backGuard = guardDepth > 0; if (!backGuard) guardActivated = false;
     if (Date.now() < exitArmedUntil) return; // leaving after confirmed exit
     if (appLocked) { setTimeout(syncBackGuard, 80); return; }
-    if (atHomeScreen()) { askExit(); setTimeout(syncBackGuard, 80); return; }
-    window.__onBack(); syncBackGuard();
+    window.__onBack(); syncBackGuard(); // 6.13: __onBack handles Home too (first press warns, second asks)
   });
   // popups, drawer and dialogs open / close through many paths: watch the DOM instead of patching each one
   if (window.MutationObserver) {

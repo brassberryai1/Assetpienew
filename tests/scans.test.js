@@ -96,5 +96,27 @@ check('one pass over 500 stocks and every scan is fast', function () {
   console.log('     500 stocks x ' + Sc.SCANS.length + ' scans: ' + ms + ' ms');
   assert.ok(ms < 1500, 'too slow: ' + ms);
 });
+check('6.13: a trailing placeholder bar (null close) is dropped, not NaN', function () {
+  var up = []; for (var i = 0; i < 60; i++) up.push(100 + i);
+  var b = mk(up); b.t.push(b.t[b.t.length - 1] + 864e5); b.o.push(null); b.h.push(null); b.l.push(null); b.v.push(null); b.c.push(null); // one trailing placeholder bar
+  var f = Sc.features(b);
+  assert.ok(f && isFinite(f.c) && isFinite(f.chg), 'features must end on the last real candle');
+  assert.strictEqual(Math.round(f.c), Math.round(up[up.length - 1]));
+});
+check('6.13: every scan has a plain Hinglish hint', function () {
+  Sc.SCANS.forEach(function (s) { var h = Sc.HINTS[s[0]]; assert.ok(typeof h === 'string' && h.length > 20 && h.length < 140, 'hint for ' + s[0]); });
+});
+check('6.13: breadthRows matches the breadth counts', function () {
+  var list = [], seed = 7; function r() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (var s = 0; s < 300; s++) { var c = [], p = 100; for (var i = 0; i < 250; i++) { p *= 1 + (r() - 0.5) * 0.04; c.push(p); } list.push(L('S' + s, mk(c, { vol: function () { return 1000 + r() * 500; } }))); }
+  var b = Sc.breadth(list);
+  assert.strictEqual(Sc.breadthRows(list, 'adv').length, b.adv, 'adv');
+  assert.strictEqual(Sc.breadthRows(list, 'dec').length, b.dec, 'dec');
+  assert.strictEqual(Sc.breadthRows(list, 'hi').length, b.hi, 'hi');
+  assert.strictEqual(Sc.breadthRows(list, 'lo').length, b.lo, 'lo');
+  assert.strictEqual(Sc.breadthRows(list, 'a20').length, b.a20, 'a20');
+  assert.strictEqual(Sc.breadthRows(list, 'a50').length, b.a50, 'a50');
+  assert.strictEqual(Sc.breadthRows(list, 'a200').length, b.a200, 'a200');
+});
 if (fails) { console.log(fails + ' failed'); process.exit(1); }
 console.log('all checks passed');

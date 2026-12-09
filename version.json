@@ -1,9 +1,35 @@
 {
- "version": "6.11",
+ "version": "6.14",
  "notes": [
-  "The Navigate sheet (red centre button) now follows the simple menu groups: Home, My Portfolio, Market, Analytics, Alerts, Add data and Settings as full-width rows, with each group's screens opening in place as tiles. Full menu mode keeps the flat grid."
+  "Menu fix: in the Navigate sheet (red centre button), tapping My Portfolio, Market or Analytics now opens that screen itself; the little arrow beside it opens the screens under it. Reports (with 52-week, movers, volume and more) is reachable again from the simple menu.",
+  "Market Breadth numbers now show a clear › tap sign, so it is obvious they open their stock lists.",
+  "The top bar now says Market breadth or Scans on those screens instead of the app name."
  ],
  "history": [
+  {
+   "version": "6.14",
+   "notes": [
+    "Menu fix: in the Navigate sheet (red centre button), tapping My Portfolio, Market or Analytics now opens that screen itself; the little arrow beside it opens the screens under it. Reports (with 52-week, movers, volume and more) is reachable again from the simple menu.",
+    "Market Breadth numbers now show a clear › tap sign, so it is obvious they open their stock lists.",
+    "The top bar now says Market breadth or Scans on those screens instead of the app name."
+   ]
+  },
+  {
+   "version": "6.13",
+   "notes": [
+    "Every scan now shows one plain Hinglish line under its title saying what it means.",
+    "Scan and breadth stock rows tint softly green or red by the size of the day's move.",
+    "Market Breadth numbers are tappable: Advances, Declines, 52-week highs/lows and the above-average bars open the list of those stocks, with CSV export.",
+    "Phone back button fixed: it closes the sheet or menu first, then steps back inside the screen, then to Home; on Home the first press warns, the second asks before exit.",
+    "Suggestions explains when a fresh one-day signal appears inside a longer downtrend."
+   ]
+  },
+  {
+   "version": "6.12",
+   "notes": [
+    "The Navigate sheet and the menu are now grouped for everyone: older installs whose saved settings still had the full flat menu move to the simple grouped menu automatically (Settings > Behaviour can still switch back)."
+   ]
+  },
   {
    "version": "6.11",
    "notes": [

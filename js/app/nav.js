@@ -143,6 +143,16 @@ function applyViewMode(main) {
   main.insertBefore(bar, main.firstChild);
 }
 function menuMode() { return S.settings.menuMode === 'full' ? 'full' : 'simple'; }
+// 6.12: the grouped simple menu is the default for everyone, including older installs whose saved
+// settings still say full. One-time migration, called from boot() after load() has restored S;
+// the Settings > Behaviour switch still works after it.
+function menuModeMigrate612() {
+  try {
+    if (localStorage.getItem('mv_menu_mig612') === '1') return;
+    if (S && S.settings && S.settings.menuMode === 'full') { S.settings.menuMode = 'simple'; saveUi(); }
+    localStorage.setItem('mv_menu_mig612', '1');
+  } catch (e) { }
+}
 function navigationRoutes() {
   syncDebtNav();
   const btns = $$('#tabbar [data-tab]').filter(b => { return !b.hidden; });
@@ -198,7 +208,9 @@ function navSheetHtml() {
     const kids = (MENU_SUBS[mr[0]] || []).filter(c => { return byTab[c[0]]; });
     if (!kids.length) { h += navRouteHtml(r, 'sheet'); return; }
     const open = !!menuOpenSubs[mr[0]] || menuSubParent(tab) === mr[0];
-    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group${(open ? ' open' : '')}" data-navgrp="${esc(mr[0])}" aria-expanded="${open}">${r.icon}<span>${esc(r.label)}</span><small class="nrg-cnt">${kids.length}</small><i class="cz-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true"></i></button>`;
+    // 6.14: the group row itself opens its own screen (it used to only expand, orphaning Holdings / Market / Reports in the sheet);
+    // the chevron alone opens / closes the sub tiles, same split as the drawer menu
+    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group${(open ? ' open' : '')}" data-navroute="${esc(mr[0])}">${r.icon}<span>${esc(r.label)}</span><small class="nrg-cnt">${kids.length}</small><i class="cz-chev nav-grp-chev" data-navgrp="${esc(mr[0])}" data-open="${(open ? 1 : 0)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${(open ? 'Hide' : 'Show')} ${kids.length} screens under ${esc(r.label)}"></i></button>`;
     h += `<div class="nrg-subs"${(open ? '' : ' hidden')}>${kids.map(c => { return navRouteHtml(byTab[c[0]], 'sheet'); }).join('')}</div>`;
   });
   return h + '</nav>';
@@ -210,10 +222,15 @@ function openNavSheet() {
     paint();
     body.onclick = e => {
       const g = e.target.closest('[data-navgrp]');
-      if (g) { menuToggleSub(g.getAttribute('data-navgrp')); paint(); return; }
+      if (g) { e.stopPropagation(); e.preventDefault(); menuToggleSub(g.getAttribute('data-navgrp')); paint(); return; }
       const b = e.target.closest('[data-navroute]'); if (!b) return;
       const destination = b.getAttribute('data-navroute');
       closeTop(); setTab(destination);
+    };
+    body.onkeydown = e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const g = e.target.closest('[data-navgrp]'); if (!g) return;
+      e.stopPropagation(); e.preventDefault(); menuToggleSub(g.getAttribute('data-navgrp')); paint();
     };
   }, '', { size: 'form' });
 }

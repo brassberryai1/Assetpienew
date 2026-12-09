@@ -20,8 +20,12 @@
   function minOf(a, from, to) { let m = Infinity; for (let i = Math.max(0, from); i <= to; i++) if (fin(a[i]) && a[i] < m) m = a[i]; return m; }
   function istDay(ms) { return new Date(ms + 19800000).toISOString().slice(0, 10); }
   function features(b) {
-    if (!b || !b.c || b.c.length < 30) return null;
-    const c = b.c, h = b.h || c, l = b.l || c, o = b.o || c, v = b.v || [];
+    if (!b || !b.c) return null;
+    let n = b.c.length;
+    while (n > 0 && !fin(b.c[n - 1])) n--; // 6.13: the feed can end with a placeholder bar whose close is still null; drop it instead of NaN results
+    if (n < 30) return null;
+    const c = b.c.slice(0, n), h = (b.h || b.c).slice(0, n), l = (b.l || b.c).slice(0, n), o = (b.o || b.c).slice(0, n), v = (b.v || []).slice(0, n);
+    b = { t: b.t ? b.t.slice(0, n) : b.t, o: o, h: h, l: l, c: c, v: v };
     const i = c.length - 1, p = i - 1;
     const f = { n: c.length, c: c[i], pc: c[p], o: o[i], h: h[i], l: l[i], day: b.t && b.t[i] ? istDay(b.t[i]) : '' };
     f.chg = (c[i] / c[p] - 1) * 100;
@@ -135,6 +139,67 @@
     const q = v => { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     return ['Symbol,Name,Price,Day change %,Detail'].concat(rows.map(r => { return [r.sym, r.name, r.price.toFixed(2), r.chg.toFixed(2), r.val].map(q).join(','); })).join('\n');
   }
-  const api = { features: features, run: run, breadth: breadth, adLine: adLine, csv: csv, SCANS: SCANS, GROUPS: GROUPS, smaAt: smaAt, rsi14: rsi14, median: median };
+  // 6.13: stocks behind one breadth number, for the tap-to-open lists. Same rules as breadth(), one source.
+  function breadthRows(list, sel) {
+    const rows = [];
+    list.forEach(e => {
+      const f = e.f; let val = null;
+      if (sel === 'adv' && f.chg > 0.005) val = `closed ${pct(f.chg)}`;
+      else if (sel === 'dec' && f.chg < -0.005) val = `closed ${pct(f.chg)}`;
+      else if (sel === 'hi' && f.n >= 120 && f.c >= f.hi52 * 0.98) val = `${pct((f.c / f.hi52 - 1) * 100)} vs high`; // 6.14: short detail text so the column never overflows the phone screen
+      else if (sel === 'lo' && f.n >= 120 && f.c <= f.lo52 * 1.02) val = `${pct((f.c / f.lo52 - 1) * 100)} vs low`;
+      else if (/^a(20|50|200)$/.test(sel)) { const n = +sel.slice(1), s = f['s' + n]; if (fin(s) && f.c > s) val = pct((f.c / s - 1) * 100); } // 6.14: percent only, the list title already says above which average
+      if (val) rows.push({ y: e.y, sym: e.sym, name: e.name || '', price: f.c, chg: f.chg, val: val, key: (sel === 'dec' || sel === 'lo') ? f.chg : -f.chg });
+    });
+    rows.sort((a, b) => { return a.key - b.key || (a.sym < b.sym ? -1 : 1); });
+    return rows;
+  }
+  // 6.13: one plain Hinglish line under each scan title saying what it means
+  const HINTS = {
+    pdb: 'Kal ka close pichle din ke high ke upar band hua, yani kharidari ka dabaav.',
+    pdd: 'Kal ka close pichle din ke low ke neeche band hua, yani bechne ka dabaav.',
+    b20: 'Close pichle 20 din ke high ke upar, yani naya short-term breakout.',
+    d20: 'Close pichle 20 din ke low ke neeche, yani short-term breakdown.',
+    h52: 'Close pichle 52 hafton ke high ke upar, yani saal ka naya record.',
+    n52: 'Close 52-week high ke 3% ke andar, record ke kareeb.',
+    l52: 'Close pichle 52 hafton ke low ke neeche, yani saal ka naya low.',
+    m52: 'Close 52-week low ke 3% ke andar, low ke kareeb.',
+    top: 'Close apne 52-week range ke sabse upar 10% hisse me hai.',
+    bot: 'Close apne 52-week range ke sabse neeche 10% hisse me hai.',
+    up3: 'Lagatar 3 din upar band, yani lagataar kharidari.',
+    dn3: 'Lagatar 3 din neeche band, yani lagataar bechawali.',
+    gup: 'Stock pichle close se 1% ya zyada upar khula (gap up).',
+    gdn: 'Stock pichle close se 1% ya zyada neeche khula (gap down).',
+    g21: 'Pichle 21 sessions (lagbhag 1 mahina) me 10% ya zyada upar.',
+    l21: 'Pichle 21 sessions (lagbhag 1 mahina) me 10% ya zyada neeche.',
+    g55: 'Pichle 55 sessions (lagbhag 3 mahine) me 20% ya zyada upar.',
+    l55: 'Pichle 55 sessions (lagbhag 3 mahine) me 20% ya zyada neeche.',
+    rs21: 'Is list ke median se 5 points zyada return, 21 sessions me, yani group se majboot.',
+    rw21: 'Is list ke median se 5 points kam return, 21 sessions me, yani group se kamzor.',
+    rs55: 'Is list ke median se 8 points zyada return, 55 sessions me, yani group se majboot.',
+    rw55: 'Is list ke median se 8 points kam return, 55 sessions me, yani group se kamzor.',
+    nr20: 'Close apne 20-din average ke 1% ke andar, yani average ke bilkul paas.',
+    nr50: 'Close apne 50-din average ke 1% ke andar, yani average ke bilkul paas.',
+    nr100: 'Close apne 100-din average ke 1% ke andar, yani average ke bilkul paas.',
+    nr200: 'Close apne 200-din average ke 1% ke andar, yani average ke bilkul paas.',
+    cu20: 'Close 20-din average ko neeche se upar cross kar raha hai, yani rukh badal sakta hai.',
+    cd20: 'Close 20-din average ko upar se neeche cross kar raha hai, yani dabav badh sakta hai.',
+    cu50: 'Close 50-din average ko neeche se upar cross kar raha hai, yani rukh badal sakta hai.',
+    cd50: 'Close 50-din average ko upar se neeche cross kar raha hai, yani dabav badh sakta hai.',
+    cu100: 'Close 100-din average ko neeche se upar cross kar raha hai, yani rukh badal sakta hai.',
+    cd100: 'Close 100-din average ko upar se neeche cross kar raha hai, yani dabav badh sakta hai.',
+    cu200: 'Close 200-din average ko neeche se upar cross kar raha hai, yani bada rukh badal sakta hai.',
+    cd200: 'Close 200-din average ko upar se neeche cross kar raha hai, yani bada dabav aa sakta hai.',
+    gold: '50-din average 200-din average ke upar cross kiya (golden cross), lambi tezi ka classic ishara.',
+    dead: '50-din average 200-din average ke neeche cross kiya (death cross), lambi mandi ka ishara.',
+    abv: 'Close 20, 50 aur 200-din teeno averages ke upar, yani poora uptrend.',
+    blw: 'Close 20, 50 aur 200-din teeno averages ke neeche, yani poora downtrend.',
+    ob: 'RSI 70 ya zyada, yani stock bahut jaldi kharida gaya (overbought), sambhal ke.',
+    os: 'RSI 30 ya kam, yani stock bahut jaldi becha gaya (oversold), nazar rakhna.',
+    vs: 'Volume 20-din average ka 2 guna ya zyada, yani unusual interest.',
+    vsu: 'Heavy volume ke saath bhav upar, yani majboot kharidari.',
+    vsd: 'Heavy volume ke saath bhav neeche, yani majboot bechawali.'
+  };
+  const api = { features: features, run: run, breadth: breadth, breadthRows: breadthRows, adLine: adLine, csv: csv, SCANS: SCANS, GROUPS: GROUPS, HINTS: HINTS, smaAt: smaAt, rsi14: rsi14, median: median };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Scans = api;
 })(typeof window !== 'undefined' ? window : globalThis));

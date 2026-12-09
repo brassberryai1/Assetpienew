@@ -2958,3 +2958,18 @@ html.dark .mf-stars .st.h { background: linear-gradient(90deg, #f2a900 50%, rgba
 .scn-gauge,.scn-ad{display:block;margin:0 auto}
 .scn-res{padding-top:12px}
 .card.mvn{display:none}
+/* 6.13: tappable breadth cards and bars, Hinglish scan hint */
+button.scn-tap{border:0;font:inherit;text-align:left;cursor:pointer;width:100%}
+.kpi.scn-tap{color:#fff}
+.scn-bar.scn-tap{display:block;padding:6px 8px;border-radius:10px;background:transparent;color:inherit}
+.scn-bar.scn-tap:hover,.kpi.scn-tap:hover{filter:brightness(1.04)}
+.scn-bar.scn-tap:focus-visible,.kpi.scn-tap:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.scn-hint{font-style:italic}
+
+/* 6.14: visible tap cue on tappable breadth cards / bars; sheet group chevron toggles while the row opens its screen */
+.scn-tap{position:relative}
+.scn-bar.scn-tap{padding-right:34px}
+.kpi.scn-tap{padding-right:30px}
+.scn-go{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:22px;line-height:1;opacity:.7;pointer-events:none}
+.kpi .scn-go{color:#fff;opacity:.85}
+.nav-route-group .nav-grp-chev{pointer-events:auto;cursor:pointer}

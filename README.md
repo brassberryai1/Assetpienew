@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.11
+# Dugar MarketView (web app) v6.14
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,24 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.14
+- **Simple menu fix** (`navSheetHtml` in js/app/nav.js): in the Navigate sheet, a group row (My Portfolio, Market, Analytics) now opens its own screen, and the small chevron beside it opens or closes the screens under it, same split as the drawer. Before, the row only expanded, so Holdings, Market and Reports (52-week, movers, volume, ...) had no route from the sheet in simple mode.
+- **Visible tap cue on breadth numbers** (`.scn-go` in css/app.css): Advances, Declines, 52-week highs / lows and the above-average bars show a › so it is clear they open their stock lists.
+- **Top bar titles** (js/app/shell.js): the Breadth and Scans screens show "Market breadth" / "Scans" instead of falling back to the app name.
+- Tests: new tests/navreach.test.js fails if any screen reachable in the full menu is unreachable in the simple menu (drawer, Navigate sheet) or loses its top bar title.
+
+## New in 6.13
+- **Hinglish meaning under every scan** (`Scans.HINTS`, shown on the scan result screen): one plain line saying what the scan tells you.
+- **Green / red row tint by day move** (`scnTint` in js/app/scans.js): scan result and breadth stock rows take a soft gain / loss background scaled by the day % change, capped at 18% so text stays readable in every theme.
+- **Tappable breadth numbers** (`Scans.breadthRows`, same rules as `breadth()`): Advances, Declines, 52-week highs / lows and the three above-average bars open their stock list with price, day %, tinted rows and CSV export, and back to breadth.
+- **Phone back button** (js/app/sheets.js): back closes the open sheet or menu first, then steps back inside the screen (scan result > scan list, breadth list > breadth), then to the previous screen, then Home. On Home the first press shows "Press back again to exit"; only the second press asks to exit. One press never leaves the app.
+- **Suggestions wording** (js/app/common.js): when a fresh bullish pattern shows inside a longer downtrend, a note explains the verdict looks at weeks to months while patterns look at days.
+- **Null-close hardening** (`Scans.features`): a trailing placeholder bar whose close is still null (feed has not finalised it) is dropped, not shown as NaN.
+- Tests: 4 new checks in tests/scans.test.js.
+
+## New in 6.12
+- **Grouped menu for older installs too** (one-time migration in js/app/nav.js): saved settings that still had the full flat menu move to the simple grouped menu, so the Navigate sheet and drawer show the 6.10 groups on every device. Settings > Behaviour > Simple menu can still switch back to the full menu afterwards.
 
 ## New in 6.11
 - **Grouped Navigate sheet** (`navSheetHtml` in js/app/nav.js): the sheet from the red centre button now follows the simple menu groups. Home, My Portfolio, Market, Analytics, Alerts, Add data and Settings show as full-width rows; a group's screens (Stocks, Funds, Scans, ...) open in place as a 2-column tile grid, sharing the open/close state with the drawer menu. Full menu mode keeps the flat grid. Styles in css/app.css (`.nav-route-grouped`, `.nrg-subs`).

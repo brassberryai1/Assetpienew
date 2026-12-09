@@ -22,7 +22,10 @@ function mfStarBadge(h) {
 var STSUG = {};
 function verdictBadge(v) { return `<span class="badge ${(v === 'Hold' ? 'pos' : v === 'Review' ? 'neg' : 'warn')}">${esc(v)}</span>`; }
 function adviceHtml(a) {
-  return `<div class="row gap wrap" style="align-items:center">${verdictBadge(a.verdict)}<b>${esc(a.why)}</b></div><ul class="sug-pts">${a.points.map(p => { return `<li>${esc(p)}</li>`; }).join('')}</ul>`;
+  let x = `<div class="row gap wrap" style="align-items:center">${verdictBadge(a.verdict)}<b>${esc(a.why)}</b></div><ul class="sug-pts">${a.points.map(p => { return `<li>${esc(p)}</li>`; }).join('')}</ul>`;
+  // 6.13: a one-day breakout inside a longer downtrend confused users ("Review" next to "Volume breakout")
+  if (a.bull > 0 && a.verdict !== 'Hold') x += '<p class="hint" style="margin:2px 0 0">Note: a fresh one-day signal (like a volume breakout) can appear inside a longer downtrend. The verdict looks at weeks to months (the averages); patterns look at the last few days.</p>';
+  return x;
 }
 function stockSugHtml(ys) {
   const st = STSUG[ys];

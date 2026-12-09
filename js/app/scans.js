@@ -27,6 +27,23 @@ function scnLoad() {
   });
 }
 function scnPrice(v) { return (+v).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+// 6.13: soft green / red row tint, stronger for a bigger day move, capped so text stays readable in every theme
+function scnTint(chg) {
+  const a = Math.abs(chg); if (a < 0.005) return '';
+  return `background:color-mix(in srgb, var(--${chg >= 0 ? 'gain' : 'loss'}) ${Math.min(18, Math.round(2 + a * 1.6))}%, transparent)`;
+}
+function scnRowHtml(r) {
+  return `<tr data-sigsym="${esc(r.y)}" style="${scnTint(r.chg)}"><td><b>${esc(r.sym)}</b>${r.name ? `<br><small class="muted">${esc(r.name)}</small>` : ''}</td><td class="num">${scnPrice(r.price)}</td><td class="num ${r.chg >= 0 ? 'gain' : 'loss'}">${(r.chg >= 0 ? '+' : '') + r.chg.toFixed(2)}%</td><td><small>${esc(r.val)}</small></td></tr>`;
+}
+function scnListCard(backId, csvId, title, sub, rows) {
+  let x = `<div class="card scn-res"><div class="row between wrap gap"><button type="button" class="btn sm ghost" id="${backId}">‹ ${esc(backId === 'scnBack' ? 'All scans' : 'Breadth')}</button><button type="button" class="btn sm" id="${csvId}"${rows.length ? '' : ' disabled'}>Export CSV</button></div>`;
+  x += `<h3 style="margin:10px 0 2px">${esc(title)}</h3><p class="hint" style="margin:0 0 4px">${esc(sub)}</p>`;
+  const hint = Scans.HINTS[SCN.sel];
+  if (backId === 'scnBack' && hint) x += `<p class="hint scn-hint" style="margin:0 0 8px">${esc(hint)}</p>`;
+  if (!rows.length) x += '<p class="hint">No stock matches right now.</p>';
+  else x += `<div class="tblwrap"><table class="tbl"><thead><tr><th>Stock</th><th class="num">Price</th><th class="num">Day</th><th>Detail</th></tr></thead><tbody>${rows.map(scnRowHtml).join('')}</tbody></table></div>`;
+  return x + '</div>';
+}
 function scnNoData() {
   if (SCN.err) return `<div class="card"><p class="hint warn-t">${esc(SCN.err)}. Tap Rescan to load the charts again.</p></div>`;
   if (SIG.job || SCN.busy) return `<div class="card"><p class="hint">Loading daily charts… results appear as they arrive.</p></div>`;
@@ -38,11 +55,7 @@ function renderScans(el) {
   if (!R || !SCN.list.length) { x += scnNoData(); el.innerHTML = x; bindSignals(el); ensureSignals(); scnLoad(); return; }
   if (SCN.sel) {
     const sc = Scans.SCANS.filter(s => { return s[0] === SCN.sel; })[0], rows = R[SCN.sel] || [];
-    x += `<div class="card scn-res"><div class="row between wrap gap"><button type="button" class="btn sm ghost" id="scnBack">‹ All scans</button><button type="button" class="btn sm" id="scnCsv"${rows.length ? '' : ' disabled'}>Export CSV</button></div>`;
-    x += `<h3 style="margin:10px 0 2px">${esc(sc[3])}</h3><p class="hint" style="margin:0 0 8px">${rows.length} of ${SCN.list.length} stocks${SCN.list[0] ? ' · as of ' + esc(SCN.br.day) : ''}</p>`;
-    if (!rows.length) x += '<p class="hint">No stock matches this scan today.</p>';
-    else x += `<div class="tblwrap"><table class="tbl"><thead><tr><th>Stock</th><th class="num">Price</th><th class="num">Day</th><th>Detail</th></tr></thead><tbody>${rows.map(r => { return `<tr data-sigsym="${esc(r.y)}"><td><b>${esc(r.sym)}</b>${r.name ? `<br><small class="muted">${esc(r.name)}</small>` : ''}</td><td class="num">${scnPrice(r.price)}</td><td class="num ${r.chg >= 0 ? 'gain' : 'loss'}">${(r.chg >= 0 ? '+' : '') + r.chg.toFixed(2)}%</td><td><small>${esc(r.val)}</small></td></tr>`; }).join('')}</tbody></table></div>`;
-    x += '</div>';
+    x += scnListCard('scnBack', 'scnCsv', sc[3], `${rows.length} of ${SCN.list.length} stocks${SCN.list[0] ? ' · as of ' + SCN.br.day : ''}`, rows);
     el.innerHTML = x; bindSignals(el);
     const bk = $('#scnBack', el); if (bk) bk.onclick = () => { SCN.sel = ''; render(true); };
     const cv = $('#scnCsv', el); if (cv) cv.onclick = () => { saveFile(`marketview-scan-${SCN.sel}-${C.isoDate(new Date())}.csv`, 'text/csv;charset=utf-8', '\ufeff' + Scans.csv(rows)); toast('CSV saved'); };
@@ -88,17 +101,28 @@ function renderBreadth(el) {
   let x = sigHead('breadth');
   const B = SCN.br;
   if (!B || !SCN.list.length) { x += scnNoData(); el.innerHTML = x; bindSignals(el); ensureSignals(); scnLoad(); return; }
+  // 6.13: every breadth number opens its stock list (Rajiv: "advance ya declines par kare to open hona chahiye")
+  const BR_TITLES = { adv: 'Advances', dec: 'Declines', hi: 'Near 52-week highs', lo: 'Near 52-week lows', a20: 'Above the 20-day average', a50: 'Above the 50-day average', a200: 'Above the 200-day average' };
+  if (SCN.brSel) {
+    const rows = Scans.breadthRows(SCN.list, SCN.brSel);
+    x += scnListCard('brBack', 'brCsv', BR_TITLES[SCN.brSel] || 'Stocks', `${rows.length} of ${SCN.list.length} stocks${B.day ? ' · as of ' + B.day : ''}`, rows);
+    el.innerHTML = x; bindSignals(el);
+    const bk = $('#brBack', el); if (bk) bk.onclick = () => { SCN.brSel = ''; render(true); };
+    const cv = $('#brCsv', el); if (cv) cv.onclick = () => { saveFile(`marketview-breadth-${SCN.brSel}-${C.isoDate(new Date())}.csv`, 'text/csv;charset=utf-8', '\ufeff' + Scans.csv(rows)); toast('CSV saved'); };
+    ensureSignals(); return;
+  }
   const pc = (a, n) => { return n ? Math.round(a / n * 100) : 0; };
-  const bar = (lab, v, sub) => { return `<div class="scn-bar"><div class="row between"><span>${esc(lab)}</span><b>${v}%</b></div><div class="scn-track"><i style="width:${v}%"></i></div><small class="muted">${esc(sub)}</small></div>`; };
+  const bar = (sel, lab, v, sub) => { return `<button type="button" class="scn-bar scn-tap" data-brsel="${sel}"><div class="row between"><span>${esc(lab)}</span><b>${v}%</b></div><div class="scn-track"><i style="width:${v}%"></i></div><small class="muted">${esc(sub)}</small><i class="scn-go" aria-hidden="true">›</i></button>`; };
   const mood = B.mood >= 0.6 ? 'Mostly rising' : (B.mood <= 0.4 ? 'Mostly falling' : 'Mixed');
-  x += `<div class="kpis span2"><div class="kpi k1"><small>Advances</small><b>${B.adv}</b><span>${pc(B.adv, B.n)}% of ${B.n} stocks</span><i class="kbar"><u style="width:${pc(B.adv, B.n)}%"></u></i></div>`
-    + `<div class="kpi k2"><small>Declines</small><b>${B.dec}</b><span>${pc(B.dec, B.n)}% of ${B.n} stocks</span><i class="kbar"><u style="width:${pc(B.dec, B.n)}%"></u></i></div>`
-    + `<div class="kpi k3"><small>52-week highs</small><b>${B.hi}</b><span>within 2% of the high</span><i class="kbar"><u style="width:${pc(B.hi, B.n)}%"></u></i></div>`
-    + `<div class="kpi k4"><small>52-week lows</small><b>${B.lo}</b><span>within 2% of the low</span><i class="kbar"><u style="width:${pc(B.lo, B.n)}%"></u></i></div></div>`;
+  x += `<div class="kpis span2"><button type="button" class="kpi k1 scn-tap" data-brsel="adv"><small>Advances</small><b>${B.adv}</b><span>${pc(B.adv, B.n)}% of ${B.n} stocks</span><i class="kbar"><u style="width:${pc(B.adv, B.n)}%"></u></i><i class="scn-go" aria-hidden="true">›</i></button>`
+    + `<button type="button" class="kpi k2 scn-tap" data-brsel="dec"><small>Declines</small><b>${B.dec}</b><span>${pc(B.dec, B.n)}% of ${B.n} stocks</span><i class="kbar"><u style="width:${pc(B.dec, B.n)}%"></u></i><i class="scn-go" aria-hidden="true">›</i></button>`
+    + `<button type="button" class="kpi k3 scn-tap" data-brsel="hi"><small>52-week highs</small><b>${B.hi}</b><span>within 2% of the high</span><i class="kbar"><u style="width:${pc(B.hi, B.n)}%"></u></i><i class="scn-go" aria-hidden="true">›</i></button>`
+    + `<button type="button" class="kpi k4 scn-tap" data-brsel="lo"><small>52-week lows</small><b>${B.lo}</b><span>within 2% of the low</span><i class="kbar"><u style="width:${pc(B.lo, B.n)}%"></u></i><i class="scn-go" aria-hidden="true">›</i></button></div>`;
   x += `<div class="card scn-mood"><h3 style="margin:0 0 4px">Market mood</h3><div class="row gap" style="align-items:center;justify-content:space-around;flex-wrap:wrap">${scnGauge(B.mood)}<div><b style="font-size:20px">${mood}</b><p class="hint" style="margin:4px 0 0">${B.adv} up · ${B.dec} down${B.flat ? ` · ${B.flat} flat` : ''}<br>as of ${esc(B.day || '')}</p></div></div></div>`;
-  x += `<div class="card"><h3 style="margin:0 0 6px">Share of stocks above their average</h3>${bar('Above 20-day average', pc(B.a20, B.n20), `${B.a20} of ${B.n20} stocks`)}${bar('Above 50-day average', pc(B.a50, B.n50), `${B.a50} of ${B.n50} stocks`)}${bar('Above 200-day average', pc(B.a200, B.n200), `${B.a200} of ${B.n200} stocks`)}</div>`;
+  x += `<div class="card"><h3 style="margin:0 0 6px">Share of stocks above their average</h3>${bar('a20', 'Above 20-day average', pc(B.a20, B.n20), `${B.a20} of ${B.n20} stocks`)}${bar('a50', 'Above 50-day average', pc(B.a50, B.n50), `${B.a50} of ${B.n50} stocks`)}${bar('a200', 'Above 200-day average', pc(B.a200, B.n200), `${B.a200} of ${B.n200} stocks`)}</div>`;
   x += `<div class="card"><h3 style="margin:0 0 6px">Advance / decline line · last ${B.line.length} sessions</h3>${scnAdLine(B.line)}<p class="hint" style="margin:6px 0 0">Running total of stocks up minus stocks down. Tap a dot for that day.</p></div>`;
-  x += `<div class="card"><p class="hint" style="margin:0">Built from the daily charts of the ${B.n} stocks in the list chosen above (switch it at the top). It describes that list, not the whole market. Prices come from the free feed the app already uses and can be a day old.</p></div>`;
+  x += `<div class="card"><p class="hint" style="margin:0">Built from the daily charts of the ${B.n} stocks in the list chosen above (switch it at the top). It describes that list, not the whole market. Prices come from the free feed the app already uses and can be a day old. Tap any number above for its stocks.</p></div>`;
   el.innerHTML = x; bindSignals(el);
+  $$('[data-brsel]', el).forEach(b => { b.onclick = () => { SCN.brSel = b.getAttribute('data-brsel'); render(true); window.scrollTo(0, 0); }; });
   ensureSignals(); scnLoad();
 }
