@@ -116,6 +116,8 @@
   function yahooSymbol(symbol, exchange) {
     if (!symbol) return '';
     let s = String(symbol).trim().toUpperCase().replace(/\s+/g, '');
+    const al0 = aliasOf(s);                          // 6.21: old ticker or broker short name -> the live scrip
+    if (al0 && al0.y) return al0.y;
     if (ISIN_SYM[s] && /\.(NS|BO)$/.test(ISIN_SYM[s])) return ISIN_SYM[s];
     if (/^IN[A-Z0-9]{9}\d$/.test(s)) { // 2.19.10: built-in NSE list (js/isinmap.js)
       const G = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : {});
@@ -133,6 +135,16 @@
   // ---------- 2.19.12: built-in BSE list (js/bsemap.js) + NSE list (js/isinmap.js) ----------
   let BSE_IDX = null;
   function gl() { return typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : {}); }
+  // 6.21: identifiers the statement import still carries but today's lists no longer do (renamed tickers, broker short
+  // names, ETFs). js/app/symalias.js holds them with the evidence for each; by symbol or by ISIN.
+  function aliasOf(v) {
+    const T = gl().SYM_ALIAS || {};
+    const k = String(v || '').trim().toUpperCase();
+    if (!k) return null;
+    if (T[k]) return T[k];
+    const hit = Object.keys(T).filter(x => T[x] && T[x].isin === k)[0];
+    return hit ? T[hit] : null;
+  }
   function bseIdx() {
     if (BSE_IDX) return BSE_IDX;
     const G = gl();
@@ -158,6 +170,8 @@
     const I = bseIdx();
     const s = String(v || '').trim().toUpperCase().replace(/\.(NS|BO)$/, '').replace(/^(NSE|BSE):/, '').replace(/-EQ$|-BE$/, '');
     if (!s) return null;
+    const al = aliasOf(s);
+    if (al) return { isin: al.isin, nse: al.nse || '', bseCode: '', name: al.name || s, yahoo: al.y || '', bseTicker: '', alias: true };
     const isin = /^IN[A-Z0-9]{9}\d$/.test(s) ? s : (/^\d{6}$/.test(s) && I.byCode[s] ? I.byCode[s].isin : (I.nseSym[s] || (I.byTick[s] ? I.byTick[s].isin : '')));
     if (!isin) return null;
     const b = I.byIsin[isin] || null;

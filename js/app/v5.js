@@ -162,7 +162,7 @@ function openBgPicker() {
   openSheet('App background', body => {
     function draw() {
       const cur = bgChoice();
-      let x = '<p class="hint">A dark picture behind the screens, with a dark layer on top so text stays readable. Only the one you pick is downloaded. It looks best with a dark theme.</p><div class="cover-grid">';
+      let x = '<p class="hint">' + bi('A dark picture behind the screens, with a dark layer on top so text stays readable. Your choice is remembered on this phone. Nothing is saved to your gallery or your files. It looks best with a dark theme.', 'स्क्रीन के पीछे एक गहरी तस्वीर, ऊपर एक गहरी परत ताकि लिखा हुआ पढ़ा जा सके। आपकी पसंद इसी फ़ोन पर याद रहती है। कुछ भी गैलरी या फ़ाइलों में सहेजा नहीं जाता। यह गहरे थीम के साथ सबसे अच्छा दिखता है।') + '</p><div class="cover-grid">';
       x += BGS.map(b => { return `<button type="button" class="cover-opt${cur === b[0] ? ' on' : ''}" data-bg="${b[0]}" aria-pressed="${cur === b[0]}">${b[0] === 'none' ? '<span class="cover-add">∅</span>' : `<img src="img/bg-thumb-${b[0].slice(1)}.webp" alt="" loading="lazy" decoding="async" width="144" height="258">`}<b>${esc(b[1])}</b><small>${esc(b[2])}</small></button>`; }).join('') + '</div>';
       body.innerHTML = x;
       $$('[data-bg]', body).forEach(b => { b.onclick = () => { bgApply(b.getAttribute('data-bg')); draw(); toast('Background set'); }; });

@@ -26,7 +26,8 @@
 .lb-track.lb-mq.dragging .lb-chip { pointer-events: none; }
 .lq-when { display: block; font-size: 10.5px; }
 .lq-when:empty { display: none; }
-@media (prefers-reduced-motion: reduce) { .lb-track.lb-mq .lb-run { transform: none !important; } }
+/* 6.20: the phone's reduced-motion setting freezes the ticker unless he turns the override on (html.mq-force) */
+@media (prefers-reduced-motion: reduce) { html:not(.mq-force) .lb-track.lb-mq .lb-run { transform: none !important; } }
 .lq-up .lq-c, .lq-up .lq-a { color: var(--gain); }
 .lq-dn .lq-c, .lq-dn .lq-a { color: var(--loss); }
 .lq-up .lq-sp { color: var(--gain); } .lq-dn .lq-sp { color: var(--loss); }

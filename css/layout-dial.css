@@ -253,3 +253,9 @@ body:not(.on-home).nav-style-fab .tb-back, body:not(.on-home).nav-style-overflow
   body.sp-open .side-panel .sp-tab { width: 12px; opacity: .45; }
   html body .side-panel .sp-tab::after { left: -34px; } /* keep a 48 px touch target */
 }
+
+/* 6.21 fix: the app's own pictures could be saved to the phone's gallery by pressing and holding them, which is how
+   copies of the logo, the app icon and the opening cover ended up there. Every picture in the app is decoration, so
+   none of them takes a touch any more: the press goes to the page and no "Download image" menu appears. Anything the
+   app really saves goes through a labelled button (save / सहेजें), never through a press on a picture. */
+img { -webkit-touch-callout: none; -webkit-user-drag: none; -webkit-user-select: none; user-select: none; pointer-events: none; }

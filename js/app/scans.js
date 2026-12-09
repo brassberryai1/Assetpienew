@@ -36,7 +36,7 @@ function scnRowHtml(r) {
   return `<tr data-sigsym="${esc(r.y)}" style="${scnTint(r.chg)}"><td><b>${esc(r.sym)}</b>${r.name ? `<br><small class="muted">${esc(r.name)}</small>` : ''}</td><td class="num">${scnPrice(r.price)}</td><td class="num ${r.chg >= 0 ? 'gain' : 'loss'}">${(r.chg >= 0 ? '+' : '') + r.chg.toFixed(2)}%</td><td><small>${esc(r.val)}</small></td></tr>`;
 }
 function scnListCard(backId, csvId, title, sub, rows) {
-  let x = `<div class="card scn-res"><div class="row between wrap gap"><button type="button" class="btn sm ghost" id="${backId}">‹ ${esc(backId === 'scnBack' ? 'All scans' : 'Breadth')}</button><button type="button" class="btn sm" id="${csvId}"${rows.length ? '' : ' disabled'}>Export CSV</button></div>`;
+  let x = `<div class="card scn-res"><div class="row between wrap gap"><button type="button" class="btn sm ghost" id="${backId}">‹ ${esc(backId === 'scnBack' ? 'All scans' : 'Breadth')}</button><button type="button" class="btn sm" id="${csvId}"${rows.length ? '' : ' disabled'}>${bi('Export CSV', 'CSV सहेजें')}</button></div>`;
   x += `<h3 style="margin:10px 0 2px">${esc(title)}</h3><p class="hint" style="margin:0 0 4px">${esc(sub)}</p>`;
   // 6.17: the meaning line follows Settings > Behaviour > Language: proper Hindi (Devanagari) or English, never Hinglish
   const lg = appLang(), hint = Scans.hint(SCN.sel, lg);

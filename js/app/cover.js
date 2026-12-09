@@ -44,7 +44,7 @@ function openCoverPicker() {
   openSheet('Opening cover', body => {
     function draw() {
       const cur = coverChoice(), hasMine = !!localStorage.getItem('fp_cover_p');
-      let x = '<p class="hint">The picture shown when the app opens. It changes the next time you open the app. Only the cover you choose is downloaded.</p><div class="cover-grid">';
+      let x = '<p class="hint">' + bi('The picture shown when the app opens. Your choice is remembered on this phone and shown the next time the app opens. Nothing is saved to your gallery or your files.', 'ऐप खुलते समय जो तस्वीर दिखती है। आपकी पसंद इसी फ़ोन पर याद रहती है और अगली बार ऐप खोलने पर दिखती है। कुछ भी गैलरी या फ़ाइलों में सहेजा नहीं जाता।') + '</p><div class="cover-grid">';
       x += COVERS.map(c => `<button type="button" class="cover-opt${cur === c.id ? ' on' : ''}" data-cv="${c.id}" aria-pressed="${cur === c.id}"><img src="img/cover-thumb-${c.id}.webp" alt="" loading="lazy" decoding="async" width="144" height="258"><b>${esc(c.name)}</b><small>${esc(c.sub)}</small></button>`).join('');
       x += `<button type="button" class="cover-opt${cur === 'custom' ? ' on' : ''}" data-cv="${hasMine ? 'custom' : 'pick'}" aria-pressed="${cur === 'custom'}">${hasMine ? `<img src="${esc(localStorage.getItem('fp_cover_p'))}" alt="" width="144" height="258">` : '<span class="cover-add">＋</span>'}<b>My photo</b><small>${hasMine ? 'Your picture' : 'Choose from your phone'}</small></button></div>`;
       if (hasMine) x += '<div class="row gap mt"><button type="button" class="btn ghost" data-cv="pick">Choose another photo</button><button type="button" class="btn ghost" data-cv="drop">Remove my photo</button></div>';

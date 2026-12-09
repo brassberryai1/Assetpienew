@@ -39,7 +39,7 @@ function openProfile(pid) {
         Vault.listDocs(pid).then(l => {
           if (!document.body.contains(box)) return;
           box.classList.remove('muted', 'small');
-          box.innerHTML = l.length ? l.map(d => { return `<div class="doc"><div class="doc-ic">${(/^image\//.test(d.type) ? '🖼️' : (/pdf/.test(d.type) ? '📄' : '📎'))}</div><div class="grow"><div class="li-title">${esc(d.name)}</div><div class="li-sub">${fmtSize(d.size || 0)} · ${fmtDay(d.added)}</div></div><button class="icon-btn sm" data-doc-view="${esc(d.id)}" aria-label="View">👁</button><button class="icon-btn sm" data-doc-dl="${esc(d.id)}" aria-label="Download">⬇</button><button class="icon-btn sm danger" data-doc-del="${esc(d.id)}" aria-label="Delete">🗑</button></div>`; }).join('') : '<div class="muted small">No documents yet (PAN card, Aadhaar, passbook, policy…).</div>';
+          box.innerHTML = l.length ? l.map(d => { return `<div class="doc"><div class="doc-ic">${(/^image\//.test(d.type) ? '🖼️' : (/pdf/.test(d.type) ? '📄' : '📎'))}</div><div class="grow"><div class="li-title">${esc(d.name)}</div><div class="li-sub">${fmtSize(d.size || 0)} · ${fmtDay(d.added)}</div></div><button class="icon-btn sm" data-doc-view="${esc(d.id)}" aria-label="View">👁</button><button class="btn sm ghost" data-doc-dl="${esc(d.id)}" aria-label="${bi('Download', 'सहेजें')}">${bi('⬇ Save', '⬇ सहेजें')}</button><button class="icon-btn sm danger" data-doc-del="${esc(d.id)}" aria-label="Delete">🗑</button></div>`; }).join('') : '<div class="muted small">No documents yet (PAN card, Aadhaar, passbook, policy…).</div>';
           $$('[data-doc-view]', box).forEach(b => { b.onclick = () => { viewDoc(b.getAttribute('data-doc-view')); }; });
           $$('[data-doc-dl]', box).forEach(b => { b.onclick = () => { downloadDoc(b.getAttribute('data-doc-dl')); }; });
           $$('[data-doc-del]', box).forEach(b => { b.onclick = () => { confirmBox('Delete this document from the device?', () => { Vault.delDoc(b.getAttribute('data-doc-del')).then(() => { toast('Document deleted'); loadDocs(); }); }); }; });
@@ -65,7 +65,7 @@ function viewDoc(id) {
     const url = URL.createObjectURL(d.blob);
     openSheet(d.name, (body, entry) => {
       body.innerHTML = /^image\//.test(d.type) ? `<img class="doc-img" src="${url}" alt="">` : (/pdf/.test(d.type) ? `<iframe class="doc-frame" src="${url}" title="document"></iframe><p class="hint">If the PDF does not show here, use Download or Open.</p>` : '<p class="hint">Preview not available.</p>');
-      body.innerHTML += '<div class="row mt"><button class="btn ghost grow" id="dv_open">Open in new tab</button><button class="btn grow" id="dv_dl">⬇ Download</button></div>';
+      body.innerHTML += '<div class="row mt"><button class="btn ghost grow" id="dv_open">' + bi('Open in new tab', 'नए टैब में खोलें') + '</button><button class="btn grow" id="dv_dl">' + bi('⬇ Download', '⬇ फ़ोन में सहेजें') + '</button></div>';
       $('#dv_open', body).onclick = () => { window.open(url, '_blank', 'noopener'); };
       $('#dv_dl', body).onclick = () => { downloadDoc(id); };
       entry.onClose = () => { setTimeout(() => { URL.revokeObjectURL(url); }, 60000); };

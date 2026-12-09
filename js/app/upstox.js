@@ -65,6 +65,8 @@
     return t.replace(/Bearer\s+[A-Za-z0-9._~+\/=\-]{8,}/g, 'Bearer ••••');
   }
   function forget() { TOK = null; }
+  // 6.22: the moment the token is in memory, the last failure's message stops being true
+  function tokSet(v) { TOK = v; if (v && typeof window !== 'undefined' && window.clearUpstoxError) { try { window.clearUpstoxError(); } catch (e) { } } return v; }
 
   // ---------- passcode key ----------
   function derive(pass, saltB64, iter) {
@@ -102,7 +104,7 @@
   function keyDrop() { try { return idbDo('readwrite', st => { st.delete('k'); return true; }).catch(() => false); } catch (e) { return Promise.resolve(false); } }
 
   function decryptWith(k, b) {
-    return subtle.decrypt({ name: 'AES-GCM', iv: unb64(b.iv) }, k, unb64(b.ct)).then(pt => { TOK = new TextDecoder().decode(new Uint8Array(pt)); return TOK; });
+    return subtle.decrypt({ name: 'AES-GCM', iv: unb64(b.iv) }, k, unb64(b.ct)).then(pt => { return tokSet(new TextDecoder().decode(new Uint8Array(pt))); });
   }
 
   // ---------- save / unlock / clear ----------
@@ -119,7 +121,7 @@
         const rec = { v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct), created: Date.now() };
         const L = ls(); if (!L) throw new Error('This browser does not allow local storage');
         L.setItem(LOCK_KEY, JSON.stringify(rec));
-        TOK = token;
+        tokSet(token);
         const S = ss(); if (S) { try { S.setItem(SESS_KEY, '1'); } catch (e) { } }
         return keySave(k).then(() => true);
       });
@@ -230,7 +232,7 @@
       return Secure.bio.verify({ prfSalt: unb64(pb.salt) }).then(r => {
         if (!r || !r.prf) throw new Error('The fingerprint did not release a key; use the passcode');
         return hkdf(r.prf, unb64(pb.salt)).then(k => subtle.decrypt({ name: 'AES-GCM', iv: unb64(pb.iv) }, k, unb64(pb.ct)))
-          .then(pt => { TOK = new TextDecoder().decode(new Uint8Array(pt)); return markSession(); });
+          .then(pt => { tokSet(new TextDecoder().decode(new Uint8Array(pt))); return markSession(); });
       }).catch(e => { throw new Error(/passcode|release/.test(e.message || '') ? e.message : bioFail()); });
     }
     // fallback: the assertion unlocks the on-device key, which then opens the passcode ciphertext
@@ -272,7 +274,29 @@
   // why a stock the app sent has no price: no key at all, or Upstox knows nothing for that key
   function whyNoKey(h) {
     const i = isinOf(h);
-    return i ? '' : "No ISIN, and the symbol is not in the app's NSE / BSE list";
+    if (i) return '';
+    const s = String((h && (h.symbol || h.name)) || '').toUpperCase().trim();
+    return 'No ISIN, and ' + (s ? s + ' is not' : 'the symbol is not') + " in the app's NSE / BSE list";
+  }
+  // 6.21: a reply can name an instrument three ways - the key we sent ('NSE_EQ|INE002A01018'), the reply's own key
+  // ('NSE_EQ:RELIANCE'), or the record's instrument_token. Match all of them, so a scrip Upstox did answer for is
+  // never reported as missing just because the two sides spelled the key differently.
+  function picker(byKey, bySym) {
+    return (token, k) => {
+      const forms = [String(token || ''), String(k || '')];
+      for (let i = 0; i < forms.length; i++) {
+        const t = forms[i];
+        if (!t) continue;
+        if (byKey[t]) return byKey[t];
+        const p = t.replace(':', '|');
+        if (byKey[p]) return byKey[p];
+      }
+      for (let i = 0; i < forms.length; i++) {
+        const sym = String(forms[i] || '').split(':').pop().split('|').pop().toUpperCase();
+        if (sym && bySym[sym]) return bySym[sym];
+      }
+      return '';
+    };
   }
 
   // ---------- replies ----------
@@ -284,14 +308,14 @@
       return m ? ' · ' + String(m).slice(0, 120) : '';
     } catch (e) { return ''; }
   }
-  function parseQuotes(text, byKey) {
+  function parseQuotes(text, pick) {
     const out = { quotes: {}, errors: {} };
     let j = null;
     try { j = JSON.parse(String(text || '')); } catch (e) { throw new Error('Upstox sent a reply the app could not read'); }
     if (!j || j.status !== 'success' || !j.data) throw new Error('Upstox gave no data' + apiMsg(text));
     Object.keys(j.data).forEach(k => {
       const r = j.data[k] || {};
-      const ys = byKey[String(r.instrument_token || '')];
+      const ys = pick(r.instrument_token, k);
       if (!ys) return;
       const price = +r.last_price;
       if (!(price > 0)) { out.errors[ys] = 'Upstox sent no price for this stock'; return; }
@@ -312,14 +336,14 @@
     });
     return out;
   }
-  function parseLtp(text, byKey) {
+  function parseLtp(text, pick) {
     const out = { quotes: {}, errors: {} };
     let j = null;
     try { j = JSON.parse(String(text || '')); } catch (e) { throw new Error('Upstox sent a reply the app could not read'); }
     if (!j || j.status !== 'success' || !j.data) throw new Error('Upstox gave no data' + apiMsg(text));
     Object.keys(j.data).forEach(k => {
       const r = j.data[k] || {};
-      const ys = byKey[String(r.instrument_token || '')];
+      const ys = pick(r.instrument_token, k);
       if (!ys) return;
       const price = +r.last_price;
       if (!(price > 0)) { out.errors[ys] = 'Upstox sent no price for this stock'; return; }
@@ -361,10 +385,22 @@
       return Promise.resolve(out);
     }
     const byKey = {};
+    const bySym = {};
+    const reg = (v, ys) => { const s = String(v || '').toUpperCase().replace(/^(NSE|BSE):/, '').replace(/\.(NS|BO)$/, '').trim(); if (s && !bySym[s]) bySym[s] = ys; };
     list.forEach(x => {
       const ks = (x.keys && x.keys.length) ? x.keys : (x.key ? [x.key] : []);
       ks.forEach(k => { if (k && !byKey[k]) byKey[k] = x.ys; });
+      const h = x.h || {};
+      reg(h.symbol, x.ys); reg(h.bseCode, x.ys); reg(h.name, x.ys);
+      // the reply can name a scrip by symbol, so learn the symbol behind each key from the app's own lists
+      ks.forEach(k => {
+        try {
+          const li = (window.Core && Core.listedInfo) ? Core.listedInfo(String(k).split('|').pop()) : null;
+          if (li) { reg(li.nse, x.ys); reg(li.bseTicker, x.ys); }
+        } catch (e) { }
+      });
     });
+    const pick = picker(byKey, bySym);
     const keys = [];
     list.forEach(x => {
       const ks = (x.keys && x.keys.length) ? x.keys : (x.key ? [x.key] : []);
@@ -372,12 +408,13 @@
     });
     const chunks = [];
     for (let i = 0; i < keys.length; i += MAX_KEYS) chunks.push(keys.slice(i, i + MAX_KEYS));
+    const answered = {};
     return chunks.reduce((p, ks) => {
       return p.then(() => {
         const qs = 'instrument_key=' + ks.map(encodeURIComponent).join(',');
         return Promise.all([
-          request('/v3/market-quote/quotes?' + qs).then(t => { return parseQuotes(t, byKey); }, e => { return { err: e }; }),
-          request('/v3/market-quote/ltp?' + qs).then(t => { return parseLtp(t, byKey); }, e => { return { err: e }; })
+          request('/v3/market-quote/quotes?' + qs).then(t => { return parseQuotes(t, pick); }, e => { return { err: e }; }),
+          request('/v3/market-quote/ltp?' + qs).then(t => { return parseLtp(t, pick); }, e => { return { err: e }; })
         ]).then(r => {
           const full = r[0] || {}, ltp = r[1] || {};
           const got = {};
@@ -394,17 +431,28 @@
               seg: base.seg || ''
             });
           });
-          Object.keys(got).forEach(ys => { out.quotes[ys] = got[ys]; });
+          Object.keys(got).forEach(ys => { out.quotes[ys] = got[ys]; answered[ys] = 1; });
           const errs = [full.err, ltp.err].filter(Boolean);
           if (errs.length) out.errors.__all = redact(errs[0].message || errs[0]);
         });
       });
     }, Promise.resolve()).then(() => {
+      // 6.21: a scrip the first reply left out gets one more ask on its own, so a key that is simply absent from a
+      // long batch is told apart from a scrip Upstox does not carry. Only when the batch did answer something.
+      const miss = keys.filter(k => byKey[k] && !answered[byKey[k]]);
+      if (!miss.length || miss.length === keys.length) return;
+      const qs = 'instrument_key=' + miss.map(encodeURIComponent).join(',');
+      return request('/v3/market-quote/ltp?' + qs).then(t => {
+        const ltp = parseLtp(t, pick);
+        Object.keys(ltp.quotes).forEach(ys => { out.quotes[ys] = Object.assign({}, out.quotes[ys] || {}, ltp.quotes[ys], { src: 'upstox' }); answered[ys] = 1; });
+      }, () => { });
+    }).then(() => {
       // every stock the app asked about that came back empty gets a reason, so the app can say it per holding
       list.forEach(x => {
         if (out.quotes[x.ys] || out.errors[x.ys]) return;
-        if (!((x.keys && x.keys.length) || x.key)) { out.errors[x.ys] = whyNoKey(x.h) || 'Upstox: no instrument key for this holding'; return; }
-        out.errors[x.ys] = 'No quote on NSE or BSE (delisted, renamed after a demerger, or not an equity)';
+        const ks = (x.keys && x.keys.length) ? x.keys : (x.key ? [x.key] : []);
+        if (!ks.length) { out.errors[x.ys] = whyNoKey(x.h) || 'Upstox: no instrument key for this holding'; return; }
+        out.errors[x.ys] = 'No quote for ' + String(ks[0]).split('|').pop() + ' on NSE or BSE (delisted, renamed, or not an equity)';
       });
       LAST.t = Date.now(); LAST.ok = Object.keys(out.quotes).length; LAST.fail = list.length - LAST.ok; LAST.err = out.errors.__all || '';
       return out;

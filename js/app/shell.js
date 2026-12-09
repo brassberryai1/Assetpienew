@@ -553,7 +553,7 @@ function addTableExports(el) {
     if (tbl.querySelectorAll('tbody tr').length < 1 || tbl.querySelector('tbody td[colspan]')) return;
     const id = tbl.getAttribute('data-tbl');
     const bar = document.createElement('div'); bar.className = 'tbl-export';
-    bar.innerHTML = '<button type="button" data-ex="csv" aria-label="Download this table as CSV">⬇ CSV</button><button type="button" data-ex="xlsx" aria-label="Download this table as Excel">⬇ Excel</button>';
+    bar.innerHTML = '<button type="button" data-ex="csv" aria-label="' + bi('Download this table as CSV', 'यह तालिका CSV में सहेजें') + '">' + bi('⬇ CSV', '⬇ CSV सहेजें') + '</button><button type="button" data-ex="xlsx" aria-label="' + bi('Download this table as Excel', 'यह तालिका Excel में सहेजें') + '">' + bi('⬇ Excel', '⬇ Excel सहेजें') + '</button>';
     bar.onclick = e => { const b = e.target.closest('[data-ex]'); if (b) exportTable(tbl, b.getAttribute('data-ex'), id); };
     wrap.parentNode.insertBefore(bar, wrap);
   });
@@ -685,17 +685,55 @@ function treemapItems(rows, n) {
 }
 function priceStatusHtml(t, compact) {
   let x = '';
-  if (quoteProgress) x += `<div class="pstat">⏳ Loading prices ${quoteProgress.done} / ${quoteProgress.total}<div class="prog"><i style="width:${(quoteProgress.total ? quoteProgress.done / quoteProgress.total * 100 : 0).toFixed(0)}%"></i></div></div>`;
+  if (quoteProgress && Date.now() - (quoteProgress.t || 0) < 120000) x += `<div class="pstat">⏳ Loading prices ${quoteProgress.done} / ${quoteProgress.total}<div class="prog"><i style="width:${(quoteProgress.total ? quoteProgress.done / quoteProgress.total * 100 : 0).toFixed(0)}%"></i></div></div>`;
   if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without live price · counted at cost (${C.fmtShort(t.unpricedValue)})</button>`;
   if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">🕘 ${t.stale} at last known price (latest refresh failed)</button>`;
   if (EX.running || LIVE.running) x += `<div class="pstat">⚡ Fetching live NSE / BSE prices${(LIVE.running ? ' with your API keys' : '')}…</div>`;
   else if (window.Secure && Secure.vault.exists() && !Secure.vault.isUnlocked() && S.settings.liveKeysHint !== false) x += '<button class="pstat" data-act="unlockkeys" type="button">🔑 API keys locked: tap to unlock for live prices</button>';
   // 6.20: a saved Upstox token that is locked, or that came back with no prices, is said out loud here
   const upxS = (typeof priceSourceStatus === 'function') ? priceSourceStatus() : null;
+  // 6.22: the age of the prices themselves, on the card, not only in the footer
+  const pf = (typeof priceFresh === 'function') ? priceFresh() : null;
+  if (pf && pf.warn) x += `<button class="pstat warn" data-act="refreshnow" type="button">🕘 ${esc(pf.warn)} · tap to refresh</button>`;
   if (upxS && upxS.locked) x += '<button class="pstat" data-act="unlockupstox" type="button">🔓 Upstox token locked: tap to open it for Upstox prices</button>';
   else if (upxS && upxS.err) x += `<button class="pstat warn" data-act="upstoxretry" type="button">⚠️ Upstox gave no prices: ${esc(upxS.err)} · tap to retry</button>`;
-  if (!compact) x += `<div class="pstat muted">${priceMixText()}${(CACHE.lastRefresh ? ` · updated ${fmtTime(CACHE.lastRefresh)}` : '')}</div>`;
+  if (!compact) {
+    const pf2 = (typeof priceFresh === 'function') ? priceFresh() : null;
+    x += `<div class="pstat muted">${priceMixText()}${(pf2 && pf2.line ? ` · ${pf2.line}` : '')}</div>`;
+  }
   return x;
+}
+// 6.22: the footer used to print the refresh time next to the counts, which read as "these prices arrived then".
+// The time that matters is the newest stored price, and how old it is.
+function priceNewest() {
+  let t = 0;
+  S.holdings.forEach(h => {
+    if (h.type !== 'stock' || !h.symbol) return;
+    const q = CACHE.quotes[C.yahooSymbol(h.symbol, h.exchange)];
+    if (q && isFinite(q.price)) { const x = +q.ts || 0; if (x > t) t = x; }
+  });
+  return t;
+}
+function fmtClock(ms) {
+  if (!ms) return '—';
+  const hm = new Date(ms).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  return istDayKey(ms) === istDayKey(Date.now()) ? hm : fmtDay(ms).replace(/\s+\d{4}$/, '') + ', ' + hm;
+}
+function ageText(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (!isFinite(m) || m < 1) return 'just now';
+  if (m < 60) return m + ' min old';
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return h + ' h' + (r ? ' ' + r + ' min' : '') + ' old';
+  const d = Math.floor(h / 24);
+  return d + ' d' + (h % 24 ? ' ' + (h % 24) + ' h' : '') + ' old';
+}
+function priceFresh() {
+  const t = priceNewest();
+  if (!t) return null;
+  const line = 'newest price ' + fmtClock(t) + ' (' + ageText(t) + ')';
+  const warn = (istDayKey(t) !== istDayKey(Date.now())) ? ('Prices are from ' + fmtDay(t).replace(/\s+\d{4}$/, '') + ', not today: ' + line) : '';
+  return { t: t, line: line, warn: warn };
 }
 function priceMixText() {
   const n = { nse: 0, bse: 0, yahoo: 0, upstox: 0 };   // 6.20: Upstox used to be counted as Yahoo here

@@ -52,7 +52,7 @@
     try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; }
     const cx = c.cx && typeof c.cx === 'object' ? c.cx : {};
     const cxOn = {}; CX_ITEMS.forEach(x => { cxOn[x[0]] = cx[x[0]] !== false; }); // 2.16.0: each new ticker item, default on
-    return { bar: c.bar !== false, every: c.every || 'auto', paused: !!c.paused, watch: Array.isArray(c.watch) ? c.watch.slice(0, 40) : [], held: c.held !== false, cx: cxOn, marquee: c.marquee !== false, speed: SPEEDS[c.speed] ? c.speed : 'normal' };
+    return { bar: c.bar !== false, every: c.every || 'auto', paused: !!c.paused, watch: Array.isArray(c.watch) ? c.watch.slice(0, 40) : [], held: c.held !== false, cx: cxOn, marquee: c.marquee !== false, marqueeForce: !!c.marqueeForce, speed: SPEEDS[c.speed] ? c.speed : 'normal' };
   }
   function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { } }
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -285,7 +285,11 @@
   function tickerSettingsHtml() {
     const sw = (id, on, title, hint) => `<div class="row between toggle-row" style="margin-top:10px"><div><b>${title}</b>${hint ? `<div class="hint">${hint}</div>` : ''}</div><label class="switch"><input type="checkbox" data-tk="${id}" ${on ? 'checked' : ''}><span></span></label></div>`;
     let x = sw('bar', cfg.bar, 'Live bar under the top bar', 'Nifty, Sensex, Bank Nifty, VIX, USD/INR, gold, crude, your watchlist and the items below on every screen.');
-    x += sw('marquee', cfg.marquee, 'Moving ticker', 'Scrolls right to left like an exchange ticker. Touch, hover or drag to stop it; it carries on when you let go. Stays still if your phone asks for reduced motion.');
+    x += sw('marquee', cfg.marquee, 'Moving ticker', 'Scrolls right to left like an exchange ticker. Touch, hover or drag to stop it; it carries on when you let go.');
+    if (reducedMotion()) {
+      x += `<div class="card soft hint" style="margin:8px 0 0">Your phone tells apps to keep animations off (Android: Settings > Accessibility > Remove animations, or Battery saver), so the ticker stays still. You can still drag it sideways by hand.${(cfg.marqueeForce ? '' : ' Turn on the switch below to scroll it anyway.')}</div>`;
+      x += sw('marqueeForce', cfg.marqueeForce, 'Scroll the ticker even so', 'Overrides the phone setting for this ticker only. Nothing else in the app changes.');
+    }
     x += `<div class="seg lq-every" role="group" aria-label="Ticker speed" style="margin-top:8px">${[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']].map(e => `<button type="button" data-tks="${e[0]}" class="${cfg.speed === e[0] ? 'on' : ''}">${e[1]}</button>`).join('')}</div>`;
     x += '<div class="gs-h" style="margin-top:12px">Commodities in the ticker</div>';
     x += sw('cx.goldInr', cfg.cx.goldInr, 'Gold ₹ per 10 g', 'IBJA 999 rate; if IBJA is unreachable, the international price × USD/INR (marked ≈).');
@@ -306,7 +310,15 @@
     $$('[data-tks]', root).forEach(b => { b.onclick = () => { cfg.speed = b.getAttribute('data-tks'); saveCfg(); $$('[data-tks]', root).forEach(x => x.classList.toggle('on', x === b)); }; });
   }
   function openTickerSettings() {
-    DP.openSheet('Live ticker', body => { body.innerHTML = `<div class="card">${tickerSettingsHtml()}</div><p class="hint">Gold & silver: IBJA. Pepper: NCDEX (Mon–Fri 10:00–17:00 IST; outside those hours the last price is shown with its time).</p>`; bindTickerSettings(body); });
+    DP.openSheet('Live ticker', body => {
+      // 6.23: the strip holds the indices and commodities ticked below, plus anything he put on his watch list. His
+      // holdings are not in it, and the sheet says so once instead of leaving the strip looking short of something.
+      const mine = (cfg.watch || []).length;
+      const line = mine ? `Your strip: the indices and commodities ticked below, and ${mine} of your own watched stock${mine > 1 ? 's' : ''}. Your holdings are not in the strip unless you add one to the watch list.`
+                        : 'Your strip: the indices and commodities ticked below. Your holdings are not in the strip; add any stock to the watch list and it joins.';
+      body.innerHTML = `<div class="card">${tickerSettingsHtml()}</div><p class="hint">${esc(line)}</p><p class="hint">Gold & silver: IBJA. Pepper: NCDEX (Mon–Fri 10:00–17:00 IST; outside those hours the last price is shown with its time).</p>`;
+      bindTickerSettings(body);
+    });
   }
 
   // ---------------- 2.16.0: moving ticker (marquee) ----------------
@@ -453,7 +465,10 @@
     const items = barItems();
     const html = items.map(chipHtml).join('');
     mqStop();
-    MQ.on = cfg.marquee && !reducedMotion();
+    // 6.20: the phone's "reduce motion" setting freezes the ticker by default. He can override it explicitly,
+    // and the bar says so in Settings > Live ticker, instead of looking broken.
+    document.documentElement.classList.toggle('mq-force', !!(cfg.marquee && cfg.marqueeForce));
+    MQ.on = cfg.marquee && (cfg.marqueeForce || !reducedMotion());
     bar.innerHTML = `<button type="button" class="lb-live lq-status" aria-label="Open live market">…</button><div class="lb-track${MQ.on ? ' lb-mq' : ''}" ${MQ.on ? 'aria-live="off"' : ''}><div class="lb-run">${html}</div></div>`;
     bar.classList.toggle('mq', MQ.on);
     document.body.classList.add('has-livebar');

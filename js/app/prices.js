@@ -56,8 +56,8 @@ function fetchQuotesWeb(syms, onProgress) {
   const batches = [];for (let i = 0; i < syms.length; i += 20) batches.push(syms.slice(i, i + 20));
   const got = {};
   const done = 0;
-  quoteProgress = { done: 0, total: syms.length };
-  function tick() { quoteProgress = { done: Object.keys(got).length, total: syms.length }; if (onProgress) onProgress(quoteProgress); }
+  quoteProgress = { done: 0, total: syms.length, t: Date.now() };
+  function tick() { quoteProgress = { done: Object.keys(got).length, total: syms.length, t: quoteProgress ? quoteProgress.t : Date.now() }; if (onProgress) onProgress(quoteProgress); }
   function round(list) {
     const failed = [];
     return pool(list, 2, b => {
@@ -420,9 +420,14 @@ function priceSourceOrder() {
 function sourceWanted(k) { return priceSourceOrder().indexOf(k) >= 0; }
 function upstoxWanted() { return sourceWanted('upstox') && !!(window.Upstox && Upstox.ready()); }
 var UPX = { running: false, lastRun: 0, ok: 0, fail: 0, err: '', nokey: {}, reasons: {} };
+// 6.22: one price state. A failure message must not outlive the failure: it is cleared the moment the token is opened
+// (Upstox calls this) and again at the start of every attempt, so the card can never say "Upstox gave no prices"
+// while the token is open, and a success always clears the warning.
+function clearUpstoxError() { UPX.err = ''; UPX.ok = 0; UPX.lastRun = 0; }
+if (typeof window !== 'undefined') window.clearUpstoxError = clearUpstoxError;
 // stocks Upstox should price this cycle: keyed by ISIN, so a renamed / demerged stock keeps working
-function upstoxDue(only) {
-  const ttl = quoteTtl();
+function upstoxDue(only, force) {
+  const ttl = force ? 0 : quoteTtl();   // 6.22: a tap on retry really asks again
   const seen = {};
   const list = [];
   S.holdings.forEach(h => {
@@ -432,7 +437,7 @@ function upstoxDue(only) {
     seen[ys] = 1;
     if (only && only.indexOf(ys) < 0) return;
     const keys = Upstox.keysFor ? Upstox.keysFor(h) : [Upstox.keyFor(h)];
-    if (!keys || !keys.length) { UPX.nokey[ys] = (Upstox.whyNoKey ? Upstox.whyNoKey(h) : '') || 'Upstox: no instrument key for this holding'; return; }
+    if (!keys || !keys.length) { UPX.nokey[ys] = (Upstox.whyNoKey ? Upstox.whyNoKey(h) : '') || 'Upstox: no instrument key for this holding'; logMiss(ys, h, UPX.nokey[ys]); return; }
     const q = CACHE.quotes[ys];
     if (q && q.src === 'upstox' && Date.now() - (+q.ts || 0) < ttl) return;
     list.push({ ys: ys, key: keys[0], keys: keys, h: h });
@@ -445,7 +450,19 @@ function upstoxDue(only) {
 function upstoxMisses() {
   const out = [];
   const seen = {};
-  Object.keys(UPX.reasons || {}).forEach(ys => { out.push({ ys: ys, why: UPX.reasons[ys] }); seen[ys] = 1; });
+  const add = (ys, why) => {
+    if (!ys || seen[ys]) return;
+    seen[ys] = 1;
+    const m = (S.pxMiss && S.pxMiss[ys]) || {};
+    out.push({ ys: ys, why: String(why || m.why || ''), id: m.id || '', sym: m.sym || String(ys).replace(/\.(NS|BO)$/, ''), name: m.name || '' });
+  };
+  Object.keys(UPX.reasons || {}).forEach(ys => { add(ys, UPX.reasons[ys]); });
+  // the saved list, so the same rows come back after a reload or a new app open
+  Object.keys(S.pxMiss || {}).forEach(ys => {
+    const q = CACHE.quotes[ys];
+    if (q && q.src === 'upstox' && isFinite(q.price)) return;
+    add(ys, '');
+  });
   S.holdings.forEach(h => {
     if (h.type !== 'stock' || !h.symbol) return;
     const ys = C.yahooSymbol(h.symbol, h.exchange);
@@ -454,25 +471,42 @@ function upstoxMisses() {
     if (q && q.src === 'upstox' && isFinite(q.price)) return;
     const why = (UPX.reasons && UPX.reasons[ys]) || (CACHE.noprice && CACHE.noprice[ys] && CACHE.noprice[ys].why) || '';
     if (!why) return;
-    seen[ys] = 1;
-    out.push({ ys: ys, why: why });
+    add(ys, why);
   });
   return out;
 }
 // 6.20: the list he can actually read: which holdings the last Upstox run could not price, and why
 function showUpstoxMisses() {
-  const rows = upstoxMisses();
+  // 6.23: a row he does not care about can be hidden from this list. His holding is never touched: hiding only
+  // shortens the list, and one tap brings the hidden rows back.
+  const all = upstoxMisses();
+  const hid = S.pxHide || {};
+  const rows = all.filter(r => !hid[r.sym]);
+  const hiddenN = all.length - rows.length;
   openSheet(bi('Stocks with no Upstox price', 'जिन स्टॉक्स का Upstox भाव नहीं आया'), body => {
     let x = '<div class="card"><p class="hint">' + bi('The holdings the last Upstox run could not price, with the reason for each. Anything the public route can price is still priced and says Yahoo on the row; a row that says "no price today" has no price from any source.', 'पिछली बार Upstox से जिन होल्डिंग्स का भाव नहीं आया, वजह के साथ। जिनका भाव सार्वजनिक रास्ते से आ सकता है वो आता रहेगा और पंक्ति पर Yahoo लिखा रहेगा; जिस पंक्ति पर "आज भाव नहीं आया" है, उसका भाव किसी भी स्रोत से नहीं आया।') + '</p>';
     if (!rows.length) x += '<p class="muted">' + bi('Every holding was priced.', 'हर होल्डिंग का भाव आ गया।') + '</p>';
     else {
-      x += '<div class="list">' + rows.map(r => `<div class="list-item"><div class="grow"><b>${esc(String(r.ys).replace(/\.(NS|BO)$/, ''))}</b><div class="muted small" style="white-space:normal;margin-top:2px">${esc(r.why)}</div></div></div>`).join('') + '</div>';
+      x += '<div class="list">' + rows.map(r => `<div class="list-item"><div class="grow"><b>${esc(r.sym)}</b>${r.id ? `<span class="muted small"> · ${esc(r.id)}</span>` : ''}${r.name && r.name !== r.sym ? `<div class="muted small" style="white-space:normal">${esc(r.name)}</div>` : ''}<div class="muted small" style="white-space:normal;margin-top:2px">${esc(r.why)}</div></div><button type="button" class="btn sm ghost" data-hide="${esc(r.sym)}">${bi('Hide', 'छिपाएँ')}</button></div>`).join('') + '</div>';
+      if (hiddenN) x += `<button type="button" class="btn ghost block mt" id="upxShowHidden">${bi('Show ' + hiddenN + ' hidden row' + (hiddenN > 1 ? 's' : ''), hiddenN + ' छिपाई हुई पंक्ति दिखाएँ')}</button>`;
+      x += `<p class="hint">${bi('This list is kept on this device, so it can be opened again without copying it by hand.', 'यह सूची इसी डिवाइस पर रहती है, इसलिए इसे दोबारा खोला जा सकता है, हाथ से कॉपी करने की ज़रूरत नहीं।')}</p>`;
       x += `<button class="btn ghost block mt" id="upxMissCopy" type="button">${bi('Copy this list', 'यह सूची कॉपी करें')}</button>`;
     }
     body.innerHTML = x;
+    $$('[data-hide]', body).forEach(b => {
+      b.onclick = () => {
+        S.pxHide = S.pxHide || {};
+        S.pxHide[b.getAttribute('data-hide')] = Date.now();
+        if (window.save) save();
+        closeTop(); showUpstoxMisses();
+        toast(bi('Hidden from this list. Your holding is untouched.', 'इस सूची से छिपा दिया। आपकी होल्डिंग पर कोई असर नहीं।'));
+      };
+    });
+    const sh = $('#upxShowHidden', body);
+    if (sh) sh.onclick = () => { S.pxHide = {}; if (window.save) save(); closeTop(); showUpstoxMisses(); };
     const cp = $('#upxMissCopy', body);
     if (cp) cp.onclick = () => {
-      const t = rows.map(r => String(r.ys).replace(/\.(NS|BO)$/, '') + ' — ' + r.why).join('\n');
+      const t = rows.map(r => [r.sym, r.id || '-', r.name || '-', r.why].join(' | ')).join('\n');
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast(bi('Copied', 'कॉपी हो गया')), () => toast(bi('Copy did not work', 'कॉपी नहीं हो सका')));
       else toast(bi('Copy did not work', 'कॉपी नहीं हो सका'));
     };
@@ -480,19 +514,40 @@ function showUpstoxMisses() {
 }
 function priceSourceStatus() {
   if (!window.Upstox || !Upstox.saved()) return null;
+  if (UPX.running) return null;   // 6.22: no verdict while the call is in flight
   if (Upstox.locked()) return { locked: true };
   if (UPX.lastRun && UPX.ok === 0 && UPX.err) return { err: UPX.err };
   return null;
 }
+// 6.22: "tap to retry" has to show that it did something: it clears the line, says it is trying, runs the call and
+// then says the outcome (how many it priced, or the new reason). A locked token opens the door first.
+function retryUpstox() {
+  if (!window.Upstox) return;
+  if (Upstox.locked()) { Upstox.promptUnlock(() => { retryUpstox(); }); return; }
+  clearUpstoxError();
+  if (window.render) render(true);
+  if (window.toast) toast(bi('Trying Upstox again…', 'Upstox से फिर कोशिश हो रही है…'));
+  refreshUpstox(true).then(priced => {
+    if (window.render) render(true);
+    if (priced && priced.length) toast(bi('Upstox priced ' + priced.length + ' stocks', 'Upstox से ' + priced.length + ' शेयरों का भाव आया'));
+    else toast(UPX.err || bi('Upstox still gave no prices', 'Upstox से अभी भी भाव नहीं आया'));
+  }, e => {
+    if (window.render) render(true);
+    toast(Upstox.redact((e && e.message) || String(e)));
+  });
+}
+if (typeof window !== 'undefined') window.retryUpstox = retryUpstox;
+
 function refreshUpstox(force, only) {
   if (!upstoxWanted() || UPX.running) return Promise.resolve([]);
   UPX.nokey = {};
-  const due = upstoxDue(only);
+  clearUpstoxError();   // 6.22: the previous attempt's message never survives into this one
+  const due = upstoxDue(only, force);
   if (!due.length) return Promise.resolve([]);
   UPX.running = true;
   return Upstox.quotes(due).then(r => {
     const priced = [];
-    Object.keys(r.quotes || {}).forEach(ys => { applyExchangeQuote(ys, r.quotes[ys]); priced.push(ys); });
+    Object.keys(r.quotes || {}).forEach(ys => { applyExchangeQuote(ys, r.quotes[ys]); priced.push(ys); clearMiss(ys); });
     const why = (r.errors && r.errors.__all) || '';
     UPX.reasons = {};
     due.forEach(x => {
@@ -501,6 +556,7 @@ function refreshUpstox(force, only) {
       const reason = one || why || 'Upstox gave no price for this stock';
       UPX.reasons[x.ys] = reason;
       noPrice(x.ys, reason);
+      logMiss(x.ys, x.h, reason);
     });
     Object.keys(UPX.nokey || {}).forEach(ys => { UPX.reasons[ys] = UPX.nokey[ys]; });
     UPX.running = false; UPX.lastRun = Date.now(); UPX.ok = priced.length; UPX.fail = due.length - priced.length; UPX.err = why;
@@ -510,7 +566,7 @@ function refreshUpstox(force, only) {
     UPX.running = false; UPX.lastRun = Date.now(); UPX.ok = 0; UPX.fail = due.length;
     UPX.err = Upstox.redact((e && e.message) || e);
     UPX.reasons = {};
-    due.forEach(x => { UPX.reasons[x.ys] = UPX.err; noPrice(x.ys, UPX.err); });
+    due.forEach(x => { UPX.reasons[x.ys] = UPX.err; noPrice(x.ys, UPX.err); logMiss(x.ys, x.h, UPX.err); });
     return [];
   });
 }
@@ -519,6 +575,27 @@ function noPrice(ys, why) {
   CACHE.noprice = CACHE.noprice || {};
   CACHE.noprice[ys] = { t: Date.now(), why: String(why || '').slice(0, 160) };
 }
+// 6.21: every holding the Upstox run could not price is kept with its identifier and name, so the same list can be
+// produced again from Settings instead of Rajiv copying it off the screen. Symbols, ISINs and reasons only.
+function logMiss(ys, h, why) {
+  S.pxMiss = S.pxMiss || {};
+  const prev = S.pxMiss[ys] || {};
+  const isin = String((h && h.isin) || prev.id || '').toUpperCase();
+  S.pxMiss[ys] = {
+    id: isin,
+    sym: String((h && (h.symbol || h.name)) || prev.sym || ''),
+    name: String((h && h.name) || prev.name || ''),
+    why: String(why || prev.why || '').slice(0, 200),
+    t: Date.now(),
+    n: (prev.n || 0) + 1
+  };
+  const keys = Object.keys(S.pxMiss);
+  if (keys.length > 300) {
+    keys.sort((a, b) => (S.pxMiss[a].t || 0) - (S.pxMiss[b].t || 0));
+    keys.slice(0, keys.length - 300).forEach(k => { delete S.pxMiss[k]; });
+  }
+}
+function clearMiss(ys) { if (S.pxMiss && S.pxMiss[ys]) delete S.pxMiss[ys]; }
 function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; }
 // what a row says under its price: which source gave it and when, or why there is no price today.
 // A price from an earlier session keeps its own date, so yesterday's number is never passed off as today's.
@@ -538,6 +615,9 @@ function priceStamp(q, ys) {
 function refreshAll(opts) {
   opts = opts || {};
   if (refreshing) return Promise.resolve();
+  // 6.22: a progress counter left over from a failed or interrupted refresh used to sit at 0 / N for good.
+  clearTimeout(refreshAll._pt);
+  refreshAll._pt = setTimeout(() => { if (quoteProgress) { quoteProgress = null; if (window.render) render(true); } }, 75000);
   let syms = stockSymbols().concat(debtSymbols().filter(s => { return stockSymbols().indexOf(s) < 0; })); // 2.14.6: listed SGBs / bonds
   if (WEB) {
     // respect cache lifetimes: 5 min in market hours, 15 min otherwise; a manual refresh still skips quotes < 20 s old
@@ -577,6 +657,7 @@ function refreshAll(opts) {
     render(true);
     return refreshExchange(opts.force).catch(() => { });
   }).then(exchangeUpdated => {
+    clearTimeout(refreshAll._pt); quoteProgress = null;   // 6.22: the counter always ends with the refresh
     CACHE.lastRefresh = Date.now(); saveCache();
     if (exchangeUpdated) render(true);
     if (window.checkPriceAlerts) checkPriceAlerts();

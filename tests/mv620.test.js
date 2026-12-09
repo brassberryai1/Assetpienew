@@ -72,17 +72,17 @@ check('the footer buttons exist and are wired', function () {
   assert.ok(/closest\('\[data-act="upstoxretry"\]'\)/.test(boot) && /refreshAll\(\{ force: true \}\)/.test(boot), 'retry line refreshes');
 });
 
-check('version 6.20 everywhere', function () {
+check('version 6.23 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.20');
-  assert.strictEqual(v.history[0].version, '6.20');
-  assert.ok(v.notes[0].indexOf('pull tab') > 0, 'notes describe the fix');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.20'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.20'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.20') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.20') > 0 && rd('README.md').indexOf('### Also in 6.19') > 0);
+  assert.strictEqual(v.version, '6.23');
+  assert.strictEqual(v.history[0].version, '6.23');
+  assert.ok(JSON.stringify(v.history).indexOf('pull tab') > 0, 'the release notes describe the fix');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.23'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.23'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.23') === 0);
+  assert.ok(rd('README.md').indexOf('## New in 6.23') > 0 && rd('README.md').indexOf('### Also in 6.19') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.20') === 0 && g.indexOf('market-view-6.20') > 0 && g.indexOf('"version": "6.20"') > 0);
+  assert.ok(g.indexOf('MarketView 6.23') === 0 && g.indexOf('market-view-6.23') > 0 && g.indexOf('"version": "6.23"') > 0);
   assert.ok(g.indexOf('6.19') > 0, 'the guide still explains what 6.19 brought');
 });
 
@@ -109,7 +109,7 @@ check('every stock is asked for on both NSE and BSE, the held exchange first', f
   assert.deepStrictEqual(U.keysFor({ isin: 'INE002A01018', exchange: 'NSE' }), ['NSE_EQ|INE002A01018', 'BSE_EQ|INE002A01018']);
   assert.deepStrictEqual(U.keysFor({ isin: 'INE002A01018', exchange: 'BSE' }), ['BSE_EQ|INE002A01018', 'NSE_EQ|INE002A01018']);
   assert.deepStrictEqual(U.keysFor({ symbol: 'NOSUCH' }), [], 'no ISIN, no invented key');
-  assert.ok(/No ISIN, and the symbol is not in the app/.test(U.whyNoKey({ symbol: 'NOSUCH' })), 'and it says why');
+  assert.ok(/No ISIN, and NOSUCH is not in the app/.test(U.whyNoKey({ symbol: 'NOSUCH' })), 'and it says why, naming the symbol');
 });
 
 upAsync('a scrip that only trades on BSE still gets a price, and the row knows it is BSE', function () {
@@ -137,7 +137,7 @@ upAsync('a scrip Upstox knows nothing about gets its own reason, not a silent ga
   return U.saveToken('TESTTOKEN0123456789abcdefghij', 'passcode-1234').then(function () {
     return U.quotes([{ ys: 'OLDCO.NS', keys: ['NSE_EQ|INE000A01001', 'BSE_EQ|INE000A01001'] }]);
   }).then(function (r) {
-    assert.ok(/No quote on NSE or BSE/.test(r.errors['OLDCO.NS'] || ''), r.errors['OLDCO.NS']);
+    assert.ok(/No quote for INE000A01001 on NSE or BSE/.test(r.errors['OLDCO.NS'] || ''), r.errors['OLDCO.NS']);
     assert.strictEqual(r.quotes['OLDCO.NS'], undefined, 'no invented price');
   });
 });
@@ -150,6 +150,17 @@ check('the app keeps those reasons and can list them for him', function () {
   assert.ok(/const keys = Upstox\.keysFor \? Upstox\.keysFor\(h\)/.test(px), 'the due list asks for both keys');
   assert.ok(/id="upxMiss"/.test(rd('js/app/settings.js')), 'the settings card has the list button');
   assert.ok(/Which \$\{upLast\.fail\} had no price, and why/.test(rd('js/app/settings.js')), 'and it says how many');
+});
+
+
+check('the ticker respects reduced motion but can be turned on, and says why it is still', function () {
+  var mj = rd('js/market.js'), css = rd('css/themes2.css');
+  assert.ok(/html:not\(\.mq-force\) \.lb-track\.lb-mq \.lb-run \{ transform: none !important; \}/.test(css), 'the freeze applies only when he has not overridden it');
+  assert.ok(/marqueeForce: !!c\.marqueeForce/.test(mj), 'the override is a saved setting');
+  assert.ok(/MQ\.on = cfg\.marquee && \(cfg\.marqueeForce \|\| !reducedMotion\(\)\)/.test(mj), 'the override wins over the phone setting');
+  assert.ok(/classList\.toggle\('mq-force'/.test(mj), 'and the CSS can see it');
+  assert.ok(/Your phone tells apps to keep animations off/.test(mj), 'the settings sheet says why it is still');
+  assert.ok(/sw\('marqueeForce'/.test(mj), 'and offers the switch');
 });
 
 Promise.all(upPending).then(function () {

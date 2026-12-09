@@ -47,6 +47,11 @@ function exposeBridge() {
 function boot() {
   load();menuModeMigrate612();maybeAutoBackup();applyTheme();applyLayout();bindFab();bindOverflowMenu();
   window.addEventListener('pagehide', flushUi);document.addEventListener('visibilitychange', () => { if (document.hidden) flushUi(); });setTimeout(purgeTrash, 5000);setTimeout(() => { ensureMfCodes(); }, 2500);
+  // 6.21: a press held on a picture must not open the browser's "Download image" menu. Every picture in the app is
+  // decoration and none of them takes a touch (css/layout-dial.css), so this is the second lock on the same door: the
+  // copy of the logo / icon / opening cover that used to land in the phone's gallery cannot be made from the page.
+  document.addEventListener('contextmenu', e => { const t = e.target; if (t && (t.tagName === 'IMG' || (t.closest && t.closest('picture')))) e.preventDefault(); }, true);
+  document.addEventListener('dragstart', e => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); }, true);
   document.addEventListener('click', e => {
     const tile = e.target && e.target.closest && e.target.closest('.qtile, [data-tab], [data-navroute], .nav-route, .drawer-nav button, .fund-sections button, .candle-types button, .menu-row, .bottom-nav button, .nav-rail button, .nav-rudder button');
     if (!tile || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -123,7 +128,9 @@ function boot() {
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="unlockkeys"]'); if (b) { e.preventDefault(); unlockKeys(() => { refreshAll({ force: true }); }); } });
   // 6.20: the footer's Upstox lines
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="unlockupstox"]'); if (b && window.Upstox) { e.preventDefault(); Upstox.promptUnlock(() => { render(true); }); } });
-  document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="upstoxretry"]'); if (b) { e.preventDefault(); refreshAll({ force: true }); } });
+  // 6.22: retry has to show that it did something: clear the line, say it is trying, then say the outcome
+  document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="upstoxretry"]'); if (b) { e.preventDefault(); if (window.retryUpstox) retryUpstox(); else refreshAll({ force: true }); } });
+  document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="refreshnow"]'); if (b) { e.preventDefault(); refreshAll({ force: true }); } });
   if (/[?&]code=/.test(location.search)) setTimeout(finishDropboxAuth, appLocked ? 0 : 300);
   setupBack();
   setTimeout(notifyDueFds, 2500);
