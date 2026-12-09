@@ -106,8 +106,8 @@ check('Monthly report is in the Downloads catalogue and builds without IDs', fun
   assert.ok(it && it.group === 'Reports' && !it.sensitive); var d = it.build(); assert.ok(/Monthly report/.test(d.title)); assert.ok(d.blocks.length >= 6);
 });
 check('versions agree and the release is 5.01; guide says 5.01 everywhere and covers going from 4.18', function () {
-  var v = JSON.parse(rd('version.json')); assert.ok(/^(5\.01|6\.(0[123456]|1[012345]))$/.test(v.version)); assert.strictEqual(v.history[0].version, v.version);
-  assert.ok(/APP_VERSION = '(5\.01|6\.(0[123456]|1[012345]))'/.test(rd('js/app.js')) && /b2-web-v(5\.01|6\.(0[123456]|1[012345]))/.test(rd('sw.js')));
-  var g = rd('UPLOAD-GUIDE.txt'); assert.ok(!/4\.27/.test(g)); assert.ok(/4\.18/.test(g)); assert.ok((g.match(/(5\.01|6\.(0[123456]|1[012345]))/g) || []).length >= 5);
+  var v = JSON.parse(rd('version.json')); assert.ok(/^(5\.01|6\.(0[123456]|1[0-9]))$/.test(v.version)); assert.strictEqual(v.history[0].version, v.version);
+  assert.ok(/APP_VERSION = '(5\.01|6\.(0[123456]|1[0-9]))'/.test(rd('js/app.js')) && /b2-web-v(5\.01|6\.(0[123456]|1[0-9]))/.test(rd('sw.js')));
+  var g = rd('UPLOAD-GUIDE.txt'); assert.ok(!/4\.27/.test(g)); assert.ok(/4\.18/.test(g)); assert.ok((g.match(/(5\.01|6\.(0[123456]|1[0-9]))/g) || []).length >= 5);
 });
 console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);

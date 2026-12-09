@@ -103,8 +103,12 @@ check('6.13: a trailing placeholder bar (null close) is dropped, not NaN', funct
   assert.ok(f && isFinite(f.c) && isFinite(f.chg), 'features must end on the last real candle');
   assert.strictEqual(Math.round(f.c), Math.round(up[up.length - 1]));
 });
-check('6.13: every scan has a plain Hinglish hint', function () {
-  Sc.SCANS.forEach(function (s) { var h = Sc.HINTS[s[0]]; assert.ok(typeof h === 'string' && h.length > 20 && h.length < 140, 'hint for ' + s[0]); });
+check('6.17: every scan has a plain English and a proper Hindi meaning line', function () {
+  Sc.SCANS.forEach(function (s) {
+    var en = Sc.HINTS_EN[s[0]], hi = Sc.HINTS_HI[s[0]];
+    assert.ok(typeof en === 'string' && en.length > 20 && en.length < 160, 'English hint for ' + s[0]);
+    assert.ok(typeof hi === 'string' && /[\u0900-\u097F]/.test(hi), 'Hindi hint in Devanagari for ' + s[0]);
+  });
 });
 check('6.13: breadthRows matches the breadth counts', function () {
   var list = [], seed = 7; function r() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }

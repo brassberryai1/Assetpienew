@@ -115,9 +115,17 @@ html[data-theme="neoblocks"] .di-tile em { color: inherit; }
 html[data-theme="amber3d"] .di-tile { background: #1b1b1f; color: #f4f4f5; border-radius: 999px; padding: 10px 16px; grid-auto-flow: column; justify-content: space-between; align-items: center; box-shadow: none; }
 html[data-theme="amber3d"] .di-tile em { display: none; }
 html[data-theme="amber3d"] .di-tile b { font-size: 14px; }
-html[data-theme="icesquircle"] .di-tile { border-radius: 34px; text-align: center; padding: 18px 10px; }
-html[data-theme="icesquircle"] body.layout-hero .dial-idx .di-tile:first-child, html[data-theme="icesquircle"] .di-tile:first-child { border-radius: 60px 60px 28px 28px; }
-html[data-theme="icesquircle"] .di-tile:last-child { border-radius: 60px 60px 28px 28px; }
+/* 6.16: Ice Squircle index tiles become round, dark, ringed boxes (Rajiv's ask: round shape, ring on the outside, dark fill inside). Gain green / loss red inside. */
+html[data-theme="icesquircle"] body.layout-hero .dial-idx { margin-top: 16px; }
+html[data-theme="icesquircle"] .di-tile { border-radius: 50%; aspect-ratio: 1 / 1; text-align: center; place-content: center; gap: 3px; padding: 16px 12px; margin: 8px 10px;
+  background: radial-gradient(circle at 50% 30%, #2a4258 0%, #0e1a26 100%); color: #fff;
+  box-shadow: 0 0 0 8px var(--card), 0 0 0 10px var(--line), var(--shadow); }
+html[data-theme="icesquircle"] .di-tile small { opacity: .75; }
+html[data-theme="icesquircle"] .di-tile b { font-size: 21px; }
+html[data-theme="icesquircle"] .di-tile em { color: #7ee2a8; }
+html[data-theme="icesquircle"] .di-tile.dn em { color: #ff9d9d; }
+html[data-theme="icesquircle"] body.layout-hero .dial-idx .di-tile:first-child, html[data-theme="icesquircle"] .di-tile:first-child { border-radius: 50%; }
+html[data-theme="icesquircle"] .di-tile:last-child { border-radius: 50%; }
 
 /* ---- Layout "Silver strip" (6.02): Silver Edge. Brushed silver card with ruled rows: date, time, P&L, indices ---- */
 body.layout-strip .dial-hero { display: block; padding: 4px 0 8px; --dc: #0f7a3a; }

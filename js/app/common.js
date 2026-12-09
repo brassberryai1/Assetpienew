@@ -2,6 +2,10 @@
  * Split from the old single js/app.js in 3.13. Classic script: its top-level functions and variables are globals shared with
  * the other js/app/*.js files (load order is in index.html; screens marked "on demand" are loaded by js/app/lazy.js). */
 'use strict';
+// 6.17: the language for the few lines the app writes in Hindi or English (the one-line meaning under each scan).
+// 'hi' = proper Hindi in Devanagari, 'en' = English. Never Roman-script Hindi (Hinglish). Settings > Behaviour > Language.
+function appLang() { return S && S.settings && S.settings.lang === 'en' ? 'en' : 'hi'; }
+function setAppLang(l) { S.settings.lang = (l === 'en' ? 'en' : 'hi'); saveUi(); }
 function mfRatingOf(h) {
   const m = CACHE.mfr || {};
   const r = h && h.schemeCode ? m[`h${h.schemeCode}`] : null;

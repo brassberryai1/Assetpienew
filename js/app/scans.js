@@ -38,8 +38,9 @@ function scnRowHtml(r) {
 function scnListCard(backId, csvId, title, sub, rows) {
   let x = `<div class="card scn-res"><div class="row between wrap gap"><button type="button" class="btn sm ghost" id="${backId}">‹ ${esc(backId === 'scnBack' ? 'All scans' : 'Breadth')}</button><button type="button" class="btn sm" id="${csvId}"${rows.length ? '' : ' disabled'}>Export CSV</button></div>`;
   x += `<h3 style="margin:10px 0 2px">${esc(title)}</h3><p class="hint" style="margin:0 0 4px">${esc(sub)}</p>`;
-  const hint = Scans.HINTS[SCN.sel];
-  if (backId === 'scnBack' && hint) x += `<p class="hint scn-hint" style="margin:0 0 8px">${esc(hint)}</p>`;
+  // 6.17: the meaning line follows Settings > Behaviour > Language: proper Hindi (Devanagari) or English, never Hinglish
+  const lg = appLang(), hint = Scans.hint(SCN.sel, lg);
+  if (backId === 'scnBack' && hint) x += `<p class="hint scn-hint" lang="${lg}" style="margin:0 0 8px">${esc(hint)}</p>`;
   if (!rows.length) x += '<p class="hint">No stock matches right now.</p>';
   else x += `<div class="tblwrap"><table class="tbl"><thead><tr><th>Stock</th><th class="num">Price</th><th class="num">Day</th><th>Detail</th></tr></thead><tbody>${rows.map(scnRowHtml).join('')}</tbody></table></div>`;
   return x + '</div>';
@@ -101,7 +102,7 @@ function renderBreadth(el) {
   let x = sigHead('breadth');
   const B = SCN.br;
   if (!B || !SCN.list.length) { x += scnNoData(); el.innerHTML = x; bindSignals(el); ensureSignals(); scnLoad(); return; }
-  // 6.13: every breadth number opens its stock list (Rajiv: "advance ya declines par kare to open hona chahiye")
+  // 6.13: every breadth number opens its stock list (Rajiv: tapping an advance or decline count should open that list)
   const BR_TITLES = { adv: 'Advances', dec: 'Declines', hi: 'Near 52-week highs', lo: 'Near 52-week lows', a20: 'Above the 20-day average', a50: 'Above the 50-day average', a200: 'Above the 200-day average' };
   if (SCN.brSel) {
     const rows = Scans.breadthRows(SCN.list, SCN.brSel);

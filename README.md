@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.15
+# Dugar MarketView (web app) v6.17
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,15 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.17
+- **No Roman-script Hindi (Hinglish) anywhere.** The one-line meaning under each scan (added in 6.13) was written in Hinglish; it is now written twice, in plain English (`Scans.HINTS_EN`) and in proper Hindi in Devanagari (`Scans.HINTS_HI`) in `js/scans.js`. `Scans.hint(id, lang)` returns the line for the chosen language.
+- **Language / भाषा setting** (Settings › Behaviour, `S.settings.lang`, `appLang()` / `setAppLang()` in `js/app/common.js`): हिंदी (default, Devanagari) or English. The scan meaning line follows it; every other screen is already in English. Saved on the device with the other appearance choices (`saveUi`), never Roman-script Hindi in either language.
+- **Devanagari font for the Hindi line** (`.scn-hint[lang="hi"]` in `css/app.css`): the bundled Noto Sans Devanagari / Mukta fonts, no italic, so the Hindi line reads the same offline on every phone.
+- Tests: `tests/mv617.test.js` (both languages for every scan, Devanagari only in the Hindi lines, no Hinglish words left in the app's user-visible strings, settings wiring, version sync); `tests/scans.test.js` hint check updated.
+
+## New in 6.16
+- **Round index boxes** (css/layout-dial.css, Ice Squircle theme): the Sensex and Nifty 50 tiles under the Today card on Home are now round: a dark circle with a ring around it. The change stays green for a gain and red for a loss. Other themes are unchanged.
 
 ## New in 6.15
 - **Explicit Reports tile** (`SELF_TILE` in `navSheetHtml`, js/app/nav.js): the Analytics group in the Navigate sheet now shows a first tile named "Reports" (with the Reports icon) that opens the Reports screen (52-week, movers, volume, ...). The group row itself still opens the same screen; the word "Reports" now appears literally in the simple menu.
@@ -18,7 +27,7 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 - Tests: new tests/navreach.test.js fails if any screen reachable in the full menu is unreachable in the simple menu (drawer, Navigate sheet) or loses its top bar title.
 
 ## New in 6.13
-- **Hinglish meaning under every scan** (`Scans.HINTS`, shown on the scan result screen): one plain line saying what the scan tells you.
+- **Meaning line under every scan** (`Scans.HINTS`, shown on the scan result screen): one plain line saying what the scan tells you. (Written in Hinglish in 6.13; 6.17 replaced it with proper Hindi in Devanagari and plain English.)
 - **Green / red row tint by day move** (`scnTint` in js/app/scans.js): scan result and breadth stock rows take a soft gain / loss background scaled by the day % change, capped at 18% so text stays readable in every theme.
 - **Tappable breadth numbers** (`Scans.breadthRows`, same rules as `breadth()`): Advances, Declines, 52-week highs / lows and the three above-average bars open their stock list with price, day %, tinted rows and CSV export, and back to breadth.
 - **Phone back button** (js/app/sheets.js): back closes the open sheet or menu first, then steps back inside the screen (scan result > scan list, breadth list > breadth), then to the previous screen, then Home. On Home the first press shows "Press back again to exit"; only the second press asks to exit. One press never leaves the app.

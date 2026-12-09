@@ -2965,6 +2965,9 @@ button.scn-tap{border:0;font:inherit;text-align:left;cursor:pointer;width:100%}
 .scn-bar.scn-tap:hover,.kpi.scn-tap:hover{filter:brightness(1.04)}
 .scn-bar.scn-tap:focus-visible,.kpi.scn-tap:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .scn-hint{font-style:italic}
+/* 6.17: with Settings > Behaviour > Language set to हिंदी, the meaning line is Devanagari: give it the bundled Hindi
+   font (offline, same on every phone) and drop the italic, which is hard to read in Devanagari. */
+.scn-hint[lang="hi"]{font-family:"DP Noto Sans Devanagari","DP Mukta","Noto Sans Devanagari",system-ui,sans-serif;font-style:normal;font-size:13.5px;line-height:1.7}
 
 /* 6.14: visible tap cue on tappable breadth cards / bars; sheet group chevron toggles while the row opens its screen */
 .scn-tap{position:relative}
