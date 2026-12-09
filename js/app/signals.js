@@ -46,9 +46,9 @@ function sigCompute(y, bb) {
 }
 var sigPaintT = 0;
 function sigPaint(now) {
-  if (tab !== 'signals') return;
+  if (tab !== 'signals' && tab !== 'scans' && tab !== 'breadth') return; // 6.10: Scans and Breadth repaint as the scan lands
   if (now) { clearTimeout(sigPaintT); sigPaintT = 0; render(true); return; }
-  if (!sigPaintT) sigPaintT = setTimeout(() => { sigPaintT = 0; if (tab === 'signals') render(true); }, 350);
+  if (!sigPaintT) sigPaintT = setTimeout(() => { sigPaintT = 0; if (tab === 'signals' || tab === 'scans' || tab === 'breadth') render(true); }, 350);
 }
 function sigCacheOpts(y, rec, force, now, cs, today, live, needAfter) {
   const q = CACHE.quotes[y];
@@ -128,7 +128,7 @@ function sigHead(kind) {
   const cs = candleState(days[days.length - 1]);
   const realN = any.filter(e => { return e.real; }).length;
   x += `<p class="cndl ${cs.kind}">${esc(cs.text)}${(any.length ? ` <small>${realN} of ${any.length} with a true open-high-low candle; the rest close-only.</small>` : '')}</p>`;
-  x += `<p class="hint" style="margin:6px 0 0">${(kind === 'strategy' ? 'Setups for the next trading session.' : 'Patterns from swing highs / lows over the last ~6 months; candlestick patterns on the latest true candle.')} Rule-based screens on Yahoo daily data, not investment advice. The Lean column combines the signal with the trend check (Buy / Accumulate / Hold / Reduce / Sell) and shows its reason; it is a rule of thumb, not investment advice.</p></div>`;
+  x += `<p class="hint" style="margin:6px 0 0">${(kind === 'strategy' ? 'Setups for the next trading session.' : kind === 'scans' ? 'Price, technical and volume scans with counts, from the daily charts of the stocks in the list above.' : kind === 'breadth' ? 'How many stocks in the list above rose or fell, and how many sit above their averages.' : 'Patterns from swing highs / lows over the last ~6 months; candlestick patterns on the latest true candle.')} Rule-based screens on Yahoo daily data, not investment advice. The Lean column combines the signal with the trend check (Buy / Accumulate / Hold / Reduce / Sell) and shows its reason; it is a rule of thumb, not investment advice.</p></div>`;
   return x;
 }
 var sigBias = 'bull', patOpen = {};

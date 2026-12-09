@@ -96,10 +96,15 @@ check('version bumps agree with version.json', function () {
   assert.ok(sw.indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0, 'sw VERSION');
 });
 
-check('4.22: Charts & patterns and P/E & ratios are on the simple menu', function () {
-  var m = /var MENU_SIMPLE = \[(.*?)\];/.exec(app)[0];
-  assert.ok(m.indexOf("['signals', 'Charts & patterns']") > 0, 'signals entry missing');
-  assert.ok(m.indexOf("['fundamentals', 'P/E & ratios']") > 0, 'fundamentals entry missing');
+check('6.10: simple menu is grouped (My Portfolio / Market / Analytics), charts and ratios inside Market', function () {
+  var top = /var MENU_SIMPLE = \[(.*?)\];/.exec(app)[1].match(/\['([a-z]+)'/g).map(function (s) { return s.slice(2, -1); });
+  ['dashboard', 'holdings', 'market', 'reports', 'settings'].forEach(function (t) { assert.ok(top.indexOf(t) >= 0, t + ' missing from the top menu'); });
+  var msubs = /var MENU_SUBS = \{(.*?)\};/s.exec(app)[1];
+  var marketSubs = /market: \[(.*?)\]\]/.exec(msubs)[1];
+  assert.ok(marketSubs.indexOf("'signals'") > 0, 'signals not under Market');
+  assert.ok(marketSubs.indexOf("'fundamentals'") > 0, 'fundamentals not under Market');
+  assert.ok(marketSubs.indexOf("'breadth'") > 0 && marketSubs.indexOf("'scans'") > 0, 'breadth/scans not under Market');
+  assert.ok(top.length <= 7, 'top menu grew beyond the groups: ' + top.join(','));
 });
 
 check('4.23: simple menu hides nothing: every tab is a top entry or a sub item', function () {

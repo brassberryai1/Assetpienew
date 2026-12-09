@@ -19,6 +19,9 @@ function dialNifty() {
   let chart = ''; try { chart = heroChartSvg().replace(/mhFill/g, 'ddFill'); } catch (e) { }
   return { has, dir, f, pct, chart };
 }
+function dialSessionLabel() {
+  try { const sd = heroData()['^NSEI']; if (!sd || !sd.day) return ''; return HeroChart.sessionLabel(sd, C.isMarketOpen() && sd.day === HeroChart.istKey(Date.now())); } catch (e) { return ''; }
+}
 function dialHeroHtml(t) {
   const up = (t.dayChange || 0) >= 0;
   const n = dialNifty();
@@ -26,7 +29,7 @@ function dialHeroHtml(t) {
   const pctv = isFinite(n.pct) ? n.pct : (t.dayChangePct || 0);
   const g = Math.max(4, Math.min(100, Math.round(50 + pctv * 50 / 3)));
   const pl = `Your ${esc(dayWord(true))}: ${sgn(t.dayChange, C.fmtShort)} (${C.fmtPct(t.dayChangePct)})`;
-  return `<div class="dial-hero span2 ${up ? 'up' : 'down'} mk-${mk}" style="--g:${g}" aria-label="Today's profit and loss"><div class="dial-disc"><span class="dd-chart" aria-hidden="true">${n.chart}</span><span class="dd-clock"><b>${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}</b><small>${C.isMarketOpen() ? 'open' : 'closed'}</small></span><span class="dd-nifty"><small class="dn-lbl">NIFTY 50</small><b class="dn-price">${n.has ? esc(n.f.price) : '--'}</b><span class="dn-chg">${n.has ? esc(n.f.chg || n.f.short || '') : 'Waiting for index data'}</span><small class="dn-pl">${pl}</small></span><span class="dd-txt"><small class="dd-lbl">${esc(dayWord())}</small><b class="dd-big">${sgn(t.dayChange, C.fmtShort)}</b><span class="dd-pct">${up ? '\u25B2' : '\u25BC'} ${C.fmtPct(t.dayChangePct)}</span><small class="dd-nw">Net worth ${C.fmtShort(t.value)}</small></span><span class="dd-date"><b>${new Date().getDate()}</b><small>${new Date().toLocaleDateString('en-IN', { month: 'long' })}</small></span></div><div class="dial-idx">${dialIdxHtml()}</div></div>`;
+  return `<div class="dial-hero span2 ${up ? 'up' : 'down'} mk-${mk}" style="--g:${g}" aria-label="Today's profit and loss"><div class="dial-disc"><span class="dd-chart" aria-hidden="true">${n.chart}</span><span class="dd-clock"><b>${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}</b><small>${C.isMarketOpen() ? 'open' : 'closed'}</small></span><span class="dd-nifty"><small class="dn-lbl">NIFTY 50</small><small class="dn-day">${esc(dialSessionLabel())}</small><b class="dn-price">${n.has ? esc(n.f.price) : '--'}</b><span class="dn-chg">${n.has ? esc(n.f.chg || n.f.short || '') : 'Waiting for index data'}</span><small class="dn-pl">${pl}</small></span><span class="dd-txt"><small class="dd-lbl">${esc(dayWord())}</small><b class="dd-big">${sgn(t.dayChange, C.fmtShort)}</b><span class="dd-pct">${up ? '\u25B2' : '\u25BC'} ${C.fmtPct(t.dayChangePct)}</span><small class="dd-nw">Net worth ${C.fmtShort(t.value)}</small></span><span class="dd-date"><b>${new Date().getDate()}</b><small>${new Date().toLocaleDateString('en-IN', { month: 'long' })}</small></span></div><div class="dial-idx">${dialIdxHtml()}</div></div>`;
 }
 // keep the dial's Nifty and chart fresh when hero data arrives (called from heroPaint)
 function dialPaint() {
@@ -34,9 +37,41 @@ function dialPaint() {
   const n = dialNifty();
   const c = d.querySelector('.dd-chart'); if (c && n.chart && c.innerHTML !== n.chart) c.innerHTML = n.chart;
   const nf = d.querySelector('.dd-nifty');
+  const dy = d.querySelector('.dn-day'); if (dy) dy.textContent = dialSessionLabel();
   if (nf && n.has) { const p = nf.querySelector('.dn-price'), g = nf.querySelector('.dn-chg'); if (p) p.textContent = n.f.price; if (g) g.textContent = n.f.chg || n.f.short || ''; }
   if (n.dir) { d.classList.toggle('mk-up', n.dir === 'up'); d.classList.toggle('mk-dn', n.dir === 'dn'); }
   if (isFinite(n.pct)) d.style.setProperty('--g', String(Math.max(4, Math.min(100, Math.round(50 + n.pct * 50 / 3)))));
+}
+
+// 6.10: NIFTY 50 semicircle gauge + first goal's progress ring on Home. Only the six 6.10 themes display .mvn (CSS);
+// both parts fail soft: no live index quote means no gauge, no saved goal means no ring, neither means no card.
+function mvnSemi(p) {
+  const c = 60, R = 46, a = Math.PI * Math.max(0, Math.min(1, p));
+  const pt = t => { return [c - R * Math.cos(Math.PI * t), c - R * Math.sin(Math.PI * t)]; };
+  const A = pt(0), B = pt(1), M = pt(Math.max(0, Math.min(1, p)));
+  const nx = c - (R - 11) * Math.cos(a), ny = c - (R - 11) * Math.sin(a);
+  return `<svg class="mvn-semi" width="120" height="70" viewBox="0 0 120 70" aria-hidden="true"><path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)} A${R} ${R} 0 0 1 ${B[0].toFixed(1)} ${B[1].toFixed(1)}" fill="none" stroke="var(--card2)" stroke-width="10" stroke-linecap="round"/><path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)} A${R} ${R} 0 0 1 ${M[0].toFixed(1)} ${M[1].toFixed(1)}" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"/><line x1="${c}" y1="${c}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round"/><circle cx="${c}" cy="${c}" r="4.4" fill="var(--text)"/></svg>`;
+}
+function mvnRingSvg(p) {
+  const r = 30, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, p)));
+  return `<svg class="mvn-ring" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--card2)" stroke-width="8"/><circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 36 36)"/></svg>`;
+}
+function mvnExtrasHtml(t) {
+  let gauge = '', ring = '';
+  try {
+    const n = dialNifty();
+    if (n.has && isFinite(n.pct)) gauge = `<div class="mvn-half"><small>NIFTY 50 · ${esc(dayWord(true))}</small>${mvnSemi(0.5 + n.pct / 6)}<b>${esc(n.f.price)}</b><span class="${n.pct >= 0 ? 'gain' : 'loss'}">${C.fmtPct(n.pct)}</span></div>`;
+  } catch (e) { }
+  try {
+    const goals = (S.settings && S.settings.v5 && S.settings.v5.goals) || [];
+    const g0 = goals.filter(g => { return g && +g.target > 0; })[0];
+    if (g0) {
+      const p = t.value / (+g0.target);
+      ring = `<div class="mvn-half"><small>${esc(g0.name || 'Goal')}</small>${mvnRingSvg(p)}<b>${Math.round(Math.max(0, Math.min(1, p)) * 100)}%</b><span class="muted">${C.fmtShort(t.value)} of ${C.fmtShort(+g0.target)}</span></div>`;
+    }
+  } catch (e) { }
+  if (!gauge && !ring) return '';
+  return `<div class="card mvn span2">${gauge}${ring}</div>`;
 }
 function renderDashboard(el) {
   const t = summarizeForRender(scopeOpts());
@@ -79,13 +114,15 @@ function renderDashboard(el) {
   const up = pricedAgg.filter(a => { return a.dayPct > 0; }).length;
   const dn = pricedAgg.filter(a => { return a.dayPct < 0; }).length;
   const inProfit = t.rows.filter(r => { return r.pnl > 0; }).length;
+  const kbar = p => { return `<i class="kbar" aria-hidden="true"><u style="width:${Math.max(0, Math.min(100, Math.round(p || 0)))}%"></u></i>`; }; // 6.10: thin progress bar in the KPI cards of the 6.10 themes (hidden in the other looks)
   h += '<div class="kpis span2">';
-  h += `<div class="kpi k1 tap" data-kpi="holdings" role="button" tabindex="0"><small>Holdings</small><b>${t.rows.length}</b><span>${(memberFilter ? 'in this folder' : (personFilter ? personFolders(personFilter).length + ' folders' : S.members.length + ' folders'))}</span></div>`;
-  h += `<div class="kpi k2 tap" data-kpi="profit" role="button" tabindex="0"><small>In profit</small><b>${inProfit} / ${t.rows.length}</b><span>${(t.rows.length ? Math.round(inProfit / t.rows.length * 100) : 0)}% of holdings</span></div>`;
-  h += `<div class="kpi k3 tap" data-kpi="breadth" role="button" tabindex="0"><small>Advances / declines</small><b><span class="up">${up}</span> / <span class="dn">${dn}</span></b><span>stocks · ${dayWord(true)}</span></div>`;
+  h += `<div class="kpi k1 tap" data-kpi="holdings" role="button" tabindex="0"><small>Holdings</small><b>${t.rows.length}</b><span>${(memberFilter ? 'in this folder' : (personFilter ? personFolders(personFilter).length + ' folders' : S.members.length + ' folders'))}</span>${kbar(t.rows.length ? pricedAgg.length / t.rows.length * 100 : 0)}</div>`;
+  h += `<div class="kpi k2 tap" data-kpi="profit" role="button" tabindex="0"><small>In profit</small><b>${inProfit} / ${t.rows.length}</b><span>${(t.rows.length ? Math.round(inProfit / t.rows.length * 100) : 0)}% of holdings</span>${kbar(t.rows.length ? inProfit / t.rows.length * 100 : 0)}</div>`;
+  h += `<div class="kpi k3 tap" data-kpi="breadth" role="button" tabindex="0"><small>Advances / declines</small><b><span class="up">${up}</span> / <span class="dn">${dn}</span></b><span>stocks · ${dayWord(true)}</span>${kbar(up + dn ? up / (up + dn) * 100 : 0)}</div>`;
   const dv = divIncome();
   h += `<div class="kpi k4 tap" data-kpi="dividends" role="button" tabindex="0"><small>Dividends (12 m)</small><b>${(dv ? C.fmtShort(isScoped() ? scopeIds().reduce((a, id) => { return a + (dv.byMember[id] || 0); }, 0) : dv.total) : '—')}</b><span>${(dv ? 'estimated, NSE ex-dates' : 'open Reports to load')}</span></div>`;
   h += '</div>';
+  h += mvnExtrasHtml(t); // 6.10: Nifty gauge + goal ring, shown only by the 6.10 themes
 
   if (isGridLayout() || menuLayout() === 'grid') h += quickTilesHtml();
   h += indicesCard('span2');
@@ -910,7 +947,11 @@ function heroKick() {
   const hd = heroData();
   const at = hd.at || 0;
   if (now < HERO.nextTry) return heroSchedule(HERO.nextTry - now);
-  const fresh = hd['^NSEI'] && now - at < (open ? 90000 : 15 * 60000) && !(open && hd['^NSEI'].day !== HeroChart.istKey(now));
+  // 6.04: a cached session that stops before that day's close (saved at 3:20 pm, opened at 3:40 pm) or is from an older day than the latest session is refetched
+  const cs = hd['^NSEI'];
+  const closeMs = cs && cs.day ? Date.parse(cs.day + 'T15:30:00+05:30') : 0;
+  const cutShort = !!(cs && closeMs && now > closeMs && !(cs.time >= closeMs - 6 * 60000));
+  const fresh = cs && !cutShort && now - at < (open ? 90000 : 15 * 60000) && !(open && cs.day !== HeroChart.istKey(now));
   if (fresh) return heroSchedule((open ? 90000 : 15 * 60000) - (now - at));
   HERO.busy = true;
   const got = {};

@@ -1,11 +1,34 @@
 {
-  "version": "6.03",
+  "version": "6.10",
   "notes": [
-    "The Dial layout now shows NIFTY 50: price and change, with the last session's trend chart behind it, green when the market is up and red when down. Your own day P&L is a small line under it (and still in the card below).",
-    "Smaller dial, so the cards below show on the first screen.",
-    "The outer ring is animated: a slow light sweep, green when up, red when down. It stops for reduced motion and on low-end phones."
+    "Six new looks from your reference screens: Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism and Meadow Coral. They replace Mocha, Gadget, Dracula, Sand, Violet night and Sunset; anyone who had an old one gets its replacement automatically.",
+    "The menu is now three simple groups: My Portfolio, Market and Analytics, with the detail one tap inside each.",
+    "New Scans screen: 43 price, technical and volume scans on your stocks or the Nifty 100, in groups with counts, with results and CSV export. Fundamental, F&O, delivery and score scans are not offered, because there is no reliable free source for them.",
+    "New Market Breadth screen: advances and declines, share of stocks above their 20, 50 and 200 day average, 52 week highs and lows, a market mood gauge and an advance-decline line."
   ],
   "history": [
+    {
+      "version": "6.10",
+      "notes": [
+        "Six new looks from your reference screens: Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism and Meadow Coral. They replace Mocha, Gadget, Dracula, Sand, Violet night and Sunset; anyone who had an old one gets its replacement automatically.",
+        "The menu is now three simple groups: My Portfolio, Market and Analytics, with the detail one tap inside each.",
+        "New Scans screen: 43 price, technical and volume scans on your stocks or the Nifty 100, in groups with counts, with results and CSV export. Fundamental, F&O, delivery and score scans are not offered, because there is no reliable free source for them.",
+        "New Market Breadth screen: advances and declines, share of stocks above their 20, 50 and 200 day average, 52 week highs and lows, a market mood gauge and an advance-decline line."
+      ]
+    },
+    {
+      "version": "6.06",
+      "notes": [
+        "Inner pages (for example Theme) now have a back arrow in the header when the look has no menu button. It goes back to where you came from, and the phone back button does the same."
+      ]
+    },
+    {
+      "version": "6.04",
+      "notes": [
+        "The dial chart now says which session it shows (for example Last session, Tue 8 Dec, or Live with the time) so you can see it is today's.",
+        "A saved chart that stops before the 3:30 pm close is reloaded, so the closing minutes are never missing."
+      ]
+    },
     {
       "version": "6.03",
       "notes": [

@@ -16,6 +16,7 @@ var LAZY = {
   reports: { deps: ["news"], files: ["js/signals.js", "js/app/reports.js"] },
   mfstars: { files: ["js/mfrating.js", "js/app/mfstars.js"] },
   signals: { deps: ["mfstars"], files: ["js/barstore.js", "js/signals.js", "js/app/signals.js"] },
+  scans: { deps: ["signals"], files: ["js/scans.js", "js/app/scans.js"] },
   detail: { deps: ["mfstars"], files: ["js/barstore.js", "js/signals.js", "js/app/detail.js"] },
   fds: { files: ["js/app/fds.js"] },
   fdscan: { deps: ["fds", "fdparse"], files: ["js/fdocr.js", "js/app/fdscan.js"] },
@@ -62,7 +63,7 @@ function lazyCall(g, n, self, args) {
   return p;
 }
 // screens (tab ids) whose code is not part of the start-up scripts
-var TAB_GROUP = { stocks: 'stocks', mfs: 'stocks', fds: 'fds', sgbs: 'debt', bonds: 'debt', fundamentals: 'fundamentals', reports: 'reports', signals: 'signals', news: 'news', import: 'import', family: 'family', analysis: 'analysis', profiles: 'profiles', docs: 'profiles', apikeys: 'settings', themes: 'themes', downloads: 'downloads', settings: 'settings' };
+var TAB_GROUP = { stocks: 'stocks', mfs: 'stocks', fds: 'fds', sgbs: 'debt', bonds: 'debt', fundamentals: 'fundamentals', reports: 'reports', signals: 'signals', scans: 'scans', breadth: 'scans', news: 'news', import: 'import', family: 'family', analysis: 'analysis', profiles: 'profiles', docs: 'profiles', apikeys: 'settings', themes: 'themes', downloads: 'downloads', settings: 'settings' };
 var TAB_EAGER = { dashboard: 1, holdings: 1, market: 1, reminders: 1 };
 function lazyGroupOf(t) { return TAB_EAGER[t] ? '' : (TAB_GROUP[t] || 'settings'); } // render() shows Settings for any other id
 function lazyScreen(main, g) {

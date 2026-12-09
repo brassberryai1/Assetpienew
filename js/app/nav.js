@@ -61,10 +61,10 @@ function renderSideUser() {
   const sn = $('#sideScopeName');if (sn) sn.textContent = scopeName();
 }
 // 4.21: simple menu - a short, plain-word menu (default); Settings > Behaviour brings the full menu back
-var MENU_SIMPLE = [['dashboard', 'Home'], ['holdings', 'My money'], ['stocks', 'Shares'], ['mfs', 'Mutual funds'], ['fds', 'FD'], ['signals', 'Charts & patterns'], ['fundamentals', 'P/E & ratios'], ['reports', 'Reports'], ['news', 'News'], ['reminders', 'Alerts'], ['import', 'Add data'], ['settings', 'Settings']]; // 4.22: charts & ratios back; 4.23: sub menus (MENU_SUBS)
+var MENU_SIMPLE = [['dashboard', 'Home'], ['holdings', 'My Portfolio'], ['market', 'Market'], ['reports', 'Analytics'], ['reminders', 'Alerts'], ['import', 'Add data'], ['settings', 'Settings']]; // 6.10: three plain groups (My Portfolio / Market / Analytics) with the detail one level down // 4.22: charts & ratios back; 4.23: sub menus (MENU_SUBS)
 // 4.23: nothing is hidden - the rest of the screens sit one level down, under the entry they belong to
 // (tap the little arrow beside an entry to open / close its sub menu; the entry itself still opens its own screen)
-var MENU_SUBS = { stocks: [['market', 'Live market']], holdings: [['family', 'Family & profiles'], ['profiles', 'Profiles'], ['docs', 'Documents'], ['sgbs', 'Gold bonds (SGB)'], ['bonds', 'Bonds']], reports: [['analysis', 'Analysis & tax'], ['downloads', 'Downloads']], import: [['apikeys', 'API keys & live data']] };
+var MENU_SUBS = { holdings: [['stocks', 'Stocks'], ['mfs', 'Mutual funds'], ['fds', 'Fixed deposits'], ['sgbs', 'Gold bonds (SGB)'], ['bonds', 'Bonds'], ['family', 'Family'], ['profiles', 'Profiles'], ['docs', 'Documents']], market: [['breadth', 'Market breadth'], ['scans', 'Scans'], ['signals', 'Signals · patterns'], ['fundamentals', 'Fundamentals & ratios'], ['news', 'News']], reports: [['analysis', 'Analysis · sector-wise'], ['downloads', 'Downloads']], import: [['apikeys', 'API keys & live data']] };
 var menuOpenSubs = (function () { try { return JSON.parse(localStorage.getItem('mv_menu_open') || '{}') || {}; } catch (e) { return {}; } })();
 function menuSubParent(tab) { for (const k in MENU_SUBS) { if (MENU_SUBS[k].some(r => { return r[0] === tab; })) return k; } return ''; }
 function menuToggleSub(parent, on) {

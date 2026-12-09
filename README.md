@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.03
+# Dugar MarketView (web app) v6.10
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,14 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.10
+- **Six new looks** from Rajiv's reference screens (`css/kits-6-10.css`, registered in `THEMES` / `THEME_KITS` / `NEW_THEMES`): Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism and Meadow Coral. They replace Mocha, Gadget, Dracula, Sand, Violet night and Sunset (`THEME_REPLACED`): anyone on an old look gets its replacement automatically. Bottom pill navigation, KPI gradient cards with progress bars, no number wrapping in the stat rail. Gain green / loss red and the no-blur fallback are kept.
+- **Grouped simple menu** (`MENU_SIMPLE` / `MENU_SUBS` in js/app/nav.js): Home, My Portfolio (stocks, funds, FDs, SGBs, bonds, family, profiles, documents), Market (breadth, scans, signals, fundamentals, news), Analytics (analysis, downloads), plus Alerts, Add data and Settings. Detail sits one tap inside each group.
+- **Scans screen** (`js/scans.js`, `js/app/scans.js`, lazy group `scans`): 43 rule-based price, technical and volume scans in groups with counts, over your stocks or the Nifty 100, with per-scan result tables, a Lean column and CSV export. One pass computes per-stock features (SMAs, RSI, 52-week range, returns, volume ratio), then every scan reads them. Fundamental, F&O, delivery and score scans are not offered: no reliable free source.
+- **Market Breadth screen** (same files): advances / declines, 52-week highs and lows, share of stocks above the 20 / 50 / 200-day average, a market mood gauge and a 30-session advance-decline line. It describes the chosen list, not the whole market.
+- **Nifty gauge and goal ring on Home** (`mvnExtrasHtml` in js/app/home.js, shown for the six new themes via `.card.mvn`): a semicircle Nifty 50 dial from the last session quote (fails soft when no Nifty quote is available) and a ring for the first savings goal against family net worth.
+- Tests: `tests/scans.test.js` (13 checks incl. a 500-stock speed pass); `tests/mv421.test.js` and `tests/themecolors.test.js` updated for the new menu and version.
 
 ## New in 4.29
 - Lean is now safe: when a stock has no candle for the latest session, or no trend check, the Lean column says Watch (data old / no trend) with the last candle date, never Buy, Accumulate or Sell.

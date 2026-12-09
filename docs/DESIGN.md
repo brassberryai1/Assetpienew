@@ -70,3 +70,6 @@ Layouts Dial, P&L card and Silver strip (css/layout-dial.css). `dialHeroHtml()` 
 
 ## 6.03 Nifty dial
 The Dial layout shows NIFTY 50 (price, change, last-session 5-minute chart from CACHE.hero['^NSEI'], same data as the banner). Direction decides green or red. `dialPaint()` refreshes it from `heroPaint()`. The ring sweep is CSS only; off for reduced motion and html.no-blur.
+
+## 6.06 back arrow
+Inner pages show a back arrow in the header for nav styles that hide the menu button (rail, rudder, tabs, fab, overflow). It calls window.__onBack, the same path as the phone's back button.

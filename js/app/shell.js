@@ -54,7 +54,6 @@ var THEMES = [
   ['lav3d', 'Lavender 3D', false, '#e6e9f7', ['#e6e9f7', '#5b4ee8', '#7b6cff']],
   ['neon', 'Neon pulse', true, '#262537', ['#262537', '#e040d0', '#7c3aed']],
   ['dial', 'Midnight dial', true, '#0b0a24', ['#0b0a24', '#ff6b3d', '#e2448f']],
-  ['violet', 'Violet night', true, '#1c1b29', ['#1c1b29', '#3d7dff', '#a855f7']],
   ['softindigo', 'Soft indigo', false, '#e4e9f4', ['#e4e9f4', '#4f46e5', '#6d5dfc']],
   ['light', 'Light', false, '#f4f6fb', ['#f4f6fb', '#3d6bff', '#7c4dff']],
   ['softglass', 'Soft Glass Frost (light)', false, '#cfdbe6', ['#cfdbe6', '#2f8f9d', '#7b73c9']],
@@ -78,25 +77,27 @@ var THEMES = [
   ['lavpill', 'Lavender Pill (soft)', false, '#e6e1f3', ['#e6e1f3', '#6d28d9', '#8b5cf6']],
   ['graphiteknob', 'Graphite Knob (light grey)', false, '#d9dce1', ['#d9dce1', '#dc2626', '#ef4444']],
   ['icesquircle', 'Ice Squircle (blue + orange)', false, '#dde8f2', ['#dde8f2', '#c2570c', '#f97316']],
+  // 6.10: six themes from the reference screens (css/kits-6-10.css); they replace Mocha, Gadget, Dracula, Sand, Violet night and Sunset
+  ['onyxgold', 'Onyx Gold (dark)', true, '#161514', ['#161514', '#d9a86a', '#f0c892']],
+  ['slatenavy', 'Slate Navy (light)', false, '#e4e8ef', ['#e4e8ef', '#1d2740', '#4a5f8f']],
+  ['dusksunset', 'Dusk Sunset (dark)', true, '#1f1727', ['#1f1727', '#ff9a4a', '#a85fc4']],
+  ['harborbeige', 'Harbor Beige (light)', false, '#e3ebf1', ['#e3ebf1', '#34495e', '#d9ac85']],
+  ['prismdark', 'Prism (dark)', true, '#1c1e25', ['#1c1e25', '#4fd1c5', '#b565d9']],
+  ['meadowcoral', 'Meadow Coral (light)', false, '#f4efe9', ['#f4efe9', '#ef5b4c', '#2bd4a0']],
   ['dark', 'Dark', true, '#0d1017', ['#0d1017', '#6b8cff', '#a685ff']],
   ['ocean', 'Ocean', false, '#eef7fb', ['#eef7fb', '#0077b6', '#00b4d8']],
   ['forest', 'Forest', false, '#f1f7f2', ['#f1f7f2', '#2d6a4f', '#52b788']],
-  ['sunset', 'Sunset', false, '#fff6ef', ['#fff6ef', '#e85d04', '#f48c06']],
   ['rose', 'Rose', false, '#fdf2f6', ['#fdf2f6', '#d6336c', '#f06595']],
   ['lavender', 'Lavender', false, '#f5f3ff', ['#f5f3ff', '#6d28d9', '#a78bfa']],
-  ['sand', 'Sand', false, '#f7f3ea', ['#f7f3ea', '#8a5a2b', '#c08a4e']],
   ['amoled', 'AMOLED black', true, '#000000', ['#000000', '#4d8bff', '#9b6bff']],
   ['midnight', 'Midnight blue', true, '#0b1426', ['#0b1426', '#4cc9f0', '#4361ee']],
   ['emerald', 'Emerald night', true, '#07150f', ['#07150f', '#34d399', '#10b981']],
-  ['dracula', 'Dracula', true, '#1e1f29', ['#1e1f29', '#ff79c6', '#bd93f9']],
-  ['mocha', 'Mocha', true, '#1c1714', ['#1c1714', '#e0a458', '#c97b4a']],
   // 2.7.9: light fintech mint (charcoal top, mint-to-teal cards) and dark navy with green accent + orange chips
   ['mint', 'Mint', false, '#1f2229', ['#f5f7f8', '#3ee0a1', '#16b8a6']],
   ['navy', 'Midnight', false, '#f3f4f8', ['#f3f4f8', '#13223a', '#1fb07a']],
   // 2.8.0: Atom (fintech kit: charcoal header band, white rounded cards, mint-to-teal accents, Poppins) and
   // Gadget (shop kit: deep navy panels, white cards, green buttons, orange / purple icon chips, pill inputs, Montserrat)
   ['atom', 'Atom', false, '#1c1d21', ['#f2f4f5', '#2fd6a0', '#13b3a4']],
-  ['gadget', 'Gadget', false, '#ffffff', ['#f4f5f9', '#0f1f3d', '#1aa37a']],
   // 2.12.0: modern theme kits with distinct typography and navigation patterns
   ['aurora', 'Aurora Glass', true, '#0b1021', ['#0b1021', '#38bdf8', '#a78bfa']],
   ['carbon', 'Carbon Lime', true, '#10130f', ['#10130f', '#a3e635', '#22c55e']],
@@ -148,8 +149,9 @@ function themeInfo(id) { return THEMES.filter(t => { return t[0] === id; })[0] |
 var LAYOUTS = [['classic', 'Classic', 'Full-size cards and comfortable spacing'], ['compact', 'Compact', 'Dense lists, smaller cards and text: more on one screen'], ['grid', 'Cards / grid', 'Big tile dashboard with quick-access tiles'], ['dial', 'Dial', 'Big round day P&L dial on top, round side rail and round buttons'], ['hero', 'P&L card', 'Big Today P&L card on top, themed rail or bottom bar'], ['strip', 'Silver strip', 'Brushed silver strip with date, time, P&L and indices']];
 function layoutInfo(v) { return LAYOUTS.filter(l => { return l[0] === v; })[0] || LAYOUTS[0]; }
 // 6.02: a theme can bring its own layout (the five dial-type themes use the Dial layout). A layout the user picked in Settings always wins.
-var THEME_LAYOUT = { icedial: 'dial', sandring: 'dial', mintarc: 'dial', lavpill: 'dial', graphiteknob: 'dial', railday: 'hero', emberglass: 'hero', greenglass: 'hero', amber3d: 'hero', neoblocks: 'hero', icesquircle: 'hero', silveredge: 'strip' };
-var THEME_MENU = { lavpill: 'tabs', amber3d: 'tabs', neoblocks: 'tabs', silveredge: 'side', icesquircle: 'tabs', railday: 'rail', emberglass: 'side', greenglass: 'side' };
+var THEME_REPLACED = { mocha: 'onyxgold', gadget: 'slatenavy', dracula: 'dusksunset', sand: 'harborbeige', violet: 'prismdark', sunset: 'meadowcoral' }; // 6.10: a saved old id moves to its replacement
+var THEME_LAYOUT = { onyxgold: 'hero', slatenavy: 'hero', dusksunset: 'hero', harborbeige: 'hero', prismdark: 'hero', meadowcoral: 'hero', icedial: 'dial', sandring: 'dial', mintarc: 'dial', lavpill: 'dial', graphiteknob: 'dial', railday: 'hero', emberglass: 'hero', greenglass: 'hero', amber3d: 'hero', neoblocks: 'hero', icesquircle: 'hero', silveredge: 'strip' };
+var THEME_MENU = { onyxgold: 'tabs', dusksunset: 'tabs', prismdark: 'tabs', slatenavy: 'tabs', harborbeige: 'tabs', meadowcoral: 'tabs', lavpill: 'tabs', amber3d: 'tabs', neoblocks: 'tabs', silveredge: 'side', icesquircle: 'tabs', railday: 'rail', emberglass: 'side', greenglass: 'side' };
 function layoutName() { const st = S && S.settings; return layoutInfo((st && st.layout) || (st && THEME_LAYOUT[st.theme]) || '')[0]; }
 function isGridLayout() { return layoutName() === 'grid'; }
 // 2.13.0: eight styles like the reference sheet (grid menu, side menu, tab bar, FAB menu, bottom sheet,
@@ -279,7 +281,8 @@ function applyAppName() {
 function applyTheme() {
   applyAppName();
   applyDataStyle();
-  const th = S.settings.theme || 'auto';
+  let th = S.settings.theme || 'auto';
+  if (THEME_REPLACED[th]) { th = S.settings.theme = THEME_REPLACED[th]; try { saveUi(); } catch (e) { } }
   const ti = themeInfo(th);
   const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const dark = ti[2] === null ? sysDark : ti[2];
@@ -362,6 +365,7 @@ function updateHeader() {
   $('#tbTitle').textContent = titles[tab] || APP_NAME;
   const tbs = $('#tbSub'); if (tbs) tbs.hidden = tab !== 'dashboard';
   document.body.classList.toggle('on-home', tab === 'dashboard');
+  const tbb = $('#tbBack'); if (tbb && !tbb._b) { tbb._b = 1; tbb.onclick = () => { if (window.__onBack) window.__onBack(); }; } // 6.06: back arrow on inner pages when there is no menu button
   document.title = tab !== 'dashboard' && titles[tab] ? titles[tab] + ' · ' + APP_NAME : APP_NAME + ' · ' + APP_FAMILY;
   $('#memberChipLabel').textContent = (personFilter ? '👤 ' : (memberFilter ? '📁 ' : '')) + scopeName() + (clsApplies() ? ` · ${viewClsLabel(clsFilter)}` : '');
   $('#memberChip').style.display = (tab === 'dashboard' || tab === 'holdings' || tab === 'stocks' || tab === 'mfs' || tab === 'fds' || tab === 'sgbs' || tab === 'bonds' || tab === 'reports' || tab === 'signals' || tab === 'news' || tab === 'analysis') ? '' : 'none';
@@ -417,6 +421,8 @@ function renderContent(keepScroll) {
   else if (tab === 'bonds') renderDebt(main, 'bond');
   else if (tab === 'reports') renderReports(main);
   else if (tab === 'signals') renderSignals(main);
+  else if (tab === 'scans') renderScans(main);
+  else if (tab === 'breadth') renderBreadth(main);
   else if (tab === 'news') renderNews(main);
   else if (tab === 'import') renderImport(main);
   else if (tab === 'family') renderFamily(main);
