@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.17
+# Dugar MarketView (web app) v6.18
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.18
+- **Theme picker previews for the six 6.10 themes** (`css/kits-6-10.css`): Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism and Meadow Coral had no `.thp-*` preview rules, so in Settings › Theme their cards showed only the name and the description over an empty box. Each now draws the same mini mockup as every other theme (page colour, top bar, a card in its own KPI gradient, two text lines, an accent swatch). The other 59 themes were already drawing theirs; nothing else changed.
+- Tests: `tests/mv618.test.js` fails if any theme in `THEME_KITS` has no preview rule (background on `.thp-m` and on its card), which is the check that was missing when 6.10 shipped six themes without previews.
 
 ## New in 6.17
 - **No Roman-script Hindi (Hinglish) anywhere.** The one-line meaning under each scan (added in 6.13) was written in Hinglish; it is now written twice, in plain English (`Scans.HINTS_EN`) and in proper Hindi in Devanagari (`Scans.HINTS_HI`) in `js/scans.js`. `Scans.hint(id, lang)` returns the line for the chosen language.

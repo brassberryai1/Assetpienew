@@ -1,9 +1,15 @@
 {
- "version": "6.17",
+ "version": "6.18",
  "notes": [
-  "Language: Settings > Behaviour > Language / \u092d\u093e\u0937\u093e now picks \u0939\u093f\u0902\u0926\u0940 (Devanagari) or English for the one-line meaning under each scan. No Roman-script Hindi (Hinglish) is left anywhere in the app: all 43 scan lines are written in proper Hindi or in plain English, and the Hindi lines use the app's own Devanagari font so they read the same offline."
+  "Theme picker: every theme card now shows its preview again. The six 6.10 themes (Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism, Meadow Coral) had no preview at all since 6.10, so their cards were an empty box under the name; they now draw the same mini mockup as the other themes, with their own page colour, top bar, KPI gradient card and accent swatch."
  ],
  "history": [
+  {
+   "version": "6.18",
+   "notes": [
+    "Theme picker: every theme card now shows its preview again. The six 6.10 themes (Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism, Meadow Coral) had no preview at all since 6.10, so their cards were an empty box under the name; they now draw the same mini mockup as the other themes, with their own page colour, top bar, KPI gradient card and accent swatch."
+   ]
+  },
   {
    "version": "6.17",
    "notes": [

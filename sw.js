@@ -54,6 +54,7 @@
  * 4.02 (hellorajiv1008.github.io): css/kits-4-02.css (seven theme kits); also clears this site's old 2.9.0 cache fp-web-v2.9.0.
  * 6.17: no Roman-script Hindi (Hinglish) anywhere in the app: the one-line meaning under each scan is proper Hindi in
  *       Devanagari or English, picked in Settings > Behaviour > Language (js/scans.js, js/app/scans.js, js/app/settings.js, css/app.css).
+ * 6.18: Settings > Theme picker previews for the six 6.10 themes (css/kits-6-10.css); before this their cards were an empty box.
  * Bump VERSION whenever any shell file changes so clients pick up the new build.
 
 
@@ -82,7 +83,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v6.17';
+var VERSION = 'b2-web-v6.18';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/layout-dial.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js',
