@@ -210,8 +210,13 @@ function navSheetHtml() {
     const open = !!menuOpenSubs[mr[0]] || menuSubParent(tab) === mr[0];
     // 6.14: the group row itself opens its own screen (it used to only expand, orphaning Holdings / Market / Reports in the sheet);
     // the chevron alone opens / closes the sub tiles, same split as the drawer menu
-    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group${(open ? ' open' : '')}" data-navroute="${esc(mr[0])}">${r.icon}<span>${esc(r.label)}</span><small class="nrg-cnt">${kids.length}</small><i class="cz-chev nav-grp-chev" data-navgrp="${esc(mr[0])}" data-open="${(open ? 1 : 0)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${(open ? 'Hide' : 'Show')} ${kids.length} screens under ${esc(r.label)}"></i></button>`;
-    h += `<div class="nrg-subs"${(open ? '' : ' hidden')}>${kids.map(c => { return navRouteHtml(byTab[c[0]], 'sheet'); }).join('')}</div>`;
+    // 6.15: an explicit tile for the group's own screen, first in its tiles, under the name people look for
+    // (Rajiv looked for "Reports" by name; the "Analytics" row opens the same screen but the word was not in the menu)
+    const SELF_TILE = { reports: 'Reports' };
+    const tiles = kids.map(c => { return byTab[c[0]]; });
+    if (SELF_TILE[mr[0]]) tiles.unshift(Object.assign({}, r, { label: SELF_TILE[mr[0]], sub: true }));
+    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group${(open ? ' open' : '')}" data-navroute="${esc(mr[0])}">${r.icon}<span>${esc(r.label)}</span><small class="nrg-cnt">${tiles.length}</small><i class="cz-chev nav-grp-chev" data-navgrp="${esc(mr[0])}" data-open="${(open ? 1 : 0)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${(open ? 'Hide' : 'Show')} ${tiles.length} screens under ${esc(r.label)}"></i></button>`;
+    h += `<div class="nrg-subs"${(open ? '' : ' hidden')}>${tiles.map(t => { return navRouteHtml(t, 'sheet'); }).join('')}</div>`;
   });
   return h + '</nav>';
 }

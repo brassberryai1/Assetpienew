@@ -1,11 +1,15 @@
 {
- "version": "6.14",
+ "version": "6.15",
  "notes": [
-  "Menu fix: in the Navigate sheet (red centre button), tapping My Portfolio, Market or Analytics now opens that screen itself; the little arrow beside it opens the screens under it. Reports (with 52-week, movers, volume and more) is reachable again from the simple menu.",
-  "Market Breadth numbers now show a clear › tap sign, so it is obvious they open their stock lists.",
-  "The top bar now says Market breadth or Scans on those screens instead of the app name."
+  "Simple menu: the Analytics group in the Navigate sheet (red centre button) now shows an explicit \"Reports\" tile first, opening the Reports screen with 52-week, movers, volume and the other reports. Tapping the Analytics row itself still opens the same screen."
  ],
  "history": [
+  {
+   "version": "6.15",
+   "notes": [
+    "Simple menu: the Analytics group in the Navigate sheet (red centre button) now shows an explicit \"Reports\" tile first, opening the Reports screen with 52-week, movers, volume and the other reports. Tapping the Analytics row itself still opens the same screen."
+   ]
+  },
   {
    "version": "6.14",
    "notes": [

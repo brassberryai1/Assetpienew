@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.14
+# Dugar MarketView (web app) v6.15
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.15
+- **Explicit Reports tile** (`SELF_TILE` in `navSheetHtml`, js/app/nav.js): the Analytics group in the Navigate sheet now shows a first tile named "Reports" (with the Reports icon) that opens the Reports screen (52-week, movers, volume, ...). The group row itself still opens the same screen; the word "Reports" now appears literally in the simple menu.
+- Tests: tests/navreach.test.js also checks the simple sheet names Reports explicitly.
 
 ## New in 6.14
 - **Simple menu fix** (`navSheetHtml` in js/app/nav.js): in the Navigate sheet, a group row (My Portfolio, Market, Analytics) now opens its own screen, and the small chevron beside it opens or closes the screens under it, same split as the drawer. Before, the row only expanded, so Holdings, Market and Reports (52-week, movers, volume, ...) had no route from the sheet in simple mode.

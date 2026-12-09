@@ -56,4 +56,10 @@ check('6.14: every screen has a top bar title (no fallback to the app name)', fu
   tabs.forEach(b => { assert.ok(keys[b.t], b.t + ' has no title: the top bar would show the app name on that screen'); });
 });
 
+check('6.15: the simple Navigate sheet names Reports explicitly', function () {
+  // the Analytics group carries an explicit first tile labelled Reports that opens the reports screen
+  assert.ok(/SELF_TILE = \{ reports: 'Reports' \}/.test(nav), 'self-tile map missing: the word Reports is not in the simple sheet');
+  assert.ok(/tiles\.unshift\(Object\.assign\(\{\}, r, \{ label: SELF_TILE\[mr\[0\]\], sub: true \}\)\)/.test(nav), 'self tile is not placed first in the group tiles');
+});
+
 process.exit(fails ? 1 : 0);
