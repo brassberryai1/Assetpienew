@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.18
+# Dugar MarketView (web app) v6.19
 
 **Dugar MarketView** · Dugar Family
 
@@ -7,7 +7,13 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
-## New in 6.18
+## New in 6.19
+- **Upstox price source** (`js/app/upstox.js`): the free, read-only Upstox **Analytics Token** (generated once at account.upstox.com/developer/apps, valid for a year) prices the whole portfolio in one request per refresh, with the public Yahoo route kept as the fallback. Upstox keys a quote by **ISIN** (`NSE_EQ|INE002A01018`), so a renamed or demerged stock keeps its price; the Yahoo symbol route breaks on both (TATAMOTORS.NS returns nothing since the demerger). The order lives in one place: `PRICE_SOURCE_ORDER` in `js/app/prices.js`, with Auto / Upstox only / Yahoo only in Settings › API keys & live data.
+- **The token never leaves the device**: it is pasted into the app, stored as an encrypted vault *side secret* (`Secure.vault.sidePut`, its own `fp_side_upstox` entry keyed to the vault's data key) so it is **not** part of the vault record, a backup, an export or a sync file. It is sent only to `api.upstox.com` in an `Authorization` header (never in a URL), never logged, and every message passes through `Upstox.redact()`.
+- **Honest price lines**: under each price the app shows the source and the time the price arrived, in the app's language (`अपडेट 3:29 pm` / `updated 3:29 pm`). A price from an earlier session is labelled `not today` with its own date, and a stock that got no price says `No price today` / `आज भाव नहीं आया` with the reason in its tooltip — an old number is never shown as today's, and a fallback source is always named.
+- Tests: `tests/mv619.test.js` (source order in one place, ISIN keys, token never in a backup/log/URL, redaction, bilingual price line, version sync).
+
+### Also in 6.18
 - **Theme picker previews for the six 6.10 themes** (`css/kits-6-10.css`): Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism and Meadow Coral had no `.thp-*` preview rules, so in Settings › Theme their cards showed only the name and the description over an empty box. Each now draws the same mini mockup as every other theme (page colour, top bar, a card in its own KPI gradient, two text lines, an accent swatch). The other 59 themes were already drawing theirs; nothing else changed.
 - Tests: `tests/mv618.test.js` fails if any theme in `THEME_KITS` has no preview rule (background on `.thp-m` and on its card), which is the check that was missing when 6.10 shipped six themes without previews.
 

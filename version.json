@@ -1,9 +1,15 @@
 {
- "version": "6.18",
+ "version": "6.19",
  "notes": [
-  "Theme picker: every theme card now shows its preview again. The six 6.10 themes (Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism, Meadow Coral) had no preview at all since 6.10, so their cards were an empty box under the name; they now draw the same mini mockup as the other themes, with their own page colour, top bar, KPI gradient card and accent swatch."
+  "Prices: MarketView can now take prices from your Upstox account. Paste the free read-only Analytics Token once (Settings > API keys & live data > Upstox prices) and every stock is priced by Upstox in a single request; the public Yahoo route stays as the fallback and the source is chosen in one place. Upstox keys quotes by ISIN, so a renamed or demerged stock keeps its price. Under every price the app now shows which source gave it and the time it arrived (in the app's language), and a stock with no price today says so instead of showing an older number as today's. The token is encrypted on the device, sent only to api.upstox.com, and never included in a backup, an export, a log or a message."
  ],
  "history": [
+  {
+   "version": "6.19",
+   "notes": [
+    "Prices: MarketView can now take prices from your Upstox account. Paste the free read-only Analytics Token once (Settings > API keys & live data > Upstox prices) and every stock is priced by Upstox in a single request; the public Yahoo route stays as the fallback and the source is chosen in one place. Upstox keys quotes by ISIN, so a renamed or demerged stock keeps its price. Under every price the app now shows which source gave it and the time it arrived (in the app's language), and a stock with no price today says so instead of showing an older number as today's. The token is encrypted on the device, sent only to api.upstox.com, and never included in a backup, an export, a log or a message."
+   ]
+  },
   {
    "version": "6.18",
    "notes": [
@@ -13,7 +19,7 @@
   {
    "version": "6.17",
    "notes": [
-    "Language: Settings > Behaviour > Language / \u092d\u093e\u0937\u093e now picks \u0939\u093f\u0902\u0926\u0940 (Devanagari) or English for the one-line meaning under each scan. No Roman-script Hindi (Hinglish) is left anywhere in the app: all 43 scan lines are written in proper Hindi or in plain English, and the Hindi lines use the app's own Devanagari font so they read the same offline."
+    "Language: Settings > Behaviour > Language / भाषा now picks हिंदी (Devanagari) or English for the one-line meaning under each scan. No Roman-script Hindi (Hinglish) is left anywhere in the app: all 43 scan lines are written in proper Hindi or in plain English, and the Hindi lines use the app's own Devanagari font so they read the same offline."
    ]
   },
   {
@@ -32,7 +38,7 @@
    "version": "6.14",
    "notes": [
     "Menu fix: in the Navigate sheet (red centre button), tapping My Portfolio, Market or Analytics now opens that screen itself; the little arrow beside it opens the screens under it. Reports (with 52-week, movers, volume and more) is reachable again from the simple menu.",
-    "Market Breadth numbers now show a clear \u203a tap sign, so it is obvious they open their stock lists.",
+    "Market Breadth numbers now show a clear › tap sign, so it is obvious they open their stock lists.",
     "The top bar now says Market breadth or Scans on those screens instead of the app name."
    ]
   },
@@ -200,7 +206,7 @@
    "version": "4.19",
    "notes": [
     "Faster start screen: it now clears itself after about 3 seconds (it was 7), and \"Tap to skip\" shows sooner.",
-    "Commodity prices (gold, silver, pepper) that could not be refreshed now show \"\u26a0 Old\" with the time they were saved, right on the price.",
+    "Commodity prices (gold, silver, pepper) that could not be refreshed now show \"⚠ Old\" with the time they were saved, right on the price.",
     "Live ticker on phones: bigger, clearer chips and less fade at the edges so prices are not cut off."
    ]
   },
@@ -251,7 +257,7 @@
   {
    "version": "4.11",
    "notes": [
-    "Importing a holdings summary that has no buy prices (closing value \u00f7 quantity) no longer overwrites the buy prices you saved: the sync updates quantity and today's price only."
+    "Importing a holdings summary that has no buy prices (closing value ÷ quantity) no longer overwrites the buy prices you saved: the sync updates quantity and today's price only."
    ]
   },
   {
@@ -270,13 +276,13 @@
   {
    "version": "4.08",
    "notes": [
-    "Start screen: FACTOR 68 stays fixed; the two lines under it follow Settings \u203a App name (name and subtitle) and update right after Save."
+    "Start screen: FACTOR 68 stays fixed; the two lines under it follow Settings › App name (name and subtitle) and update right after Save."
    ]
   },
   {
    "version": "4.06",
    "notes": [
-    "New: Check & fix records (Menu \u203a \ud83d\udee0\ufe0f Check & fix records, also under Family). It checks every record and lists each fix with a tick box: mutual funds or SGBs saved as shares move to their own section, missing NSE symbol / ISIN filled from the NSE list, missing AMFI scheme codes from the fund list, missing BSE codes looked up online, and rows with no buy price or no price source shown for a hand edit. Nothing changes until you tap Apply, only ticked fixes run, and Undo works afterwards."
+    "New: Check & fix records (Menu › 🛠️ Check & fix records, also under Family). It checks every record and lists each fix with a tick box: mutual funds or SGBs saved as shares move to their own section, missing NSE symbol / ISIN filled from the NSE list, missing AMFI scheme codes from the fund list, missing BSE codes looked up online, and rows with no buy price or no price source shown for a hand edit. Nothing changes until you tap Apply, only ticked fixes run, and Undo works afterwards."
    ]
   },
   {
@@ -295,14 +301,14 @@
   {
    "version": "4.03",
    "notes": [
-    "\u2018Delete all data on this device\u2019 moved from the main Settings page into Settings \u203a Privacy, backup & restore, at the bottom under Danger zone, next to the backup buttons. It still asks twice before deleting."
+    "‘Delete all data on this device’ moved from the main Settings page into Settings › Privacy, backup & restore, at the bottom under Danger zone, next to the backup buttons. It still asks twice before deleting."
    ]
   },
   {
    "version": "4.02",
    "notes": [
-    "Holdings Summary PDFs (Angel One and other brokers): stocks go to Stocks, the Units / NAV table to Mutual Funds (Direct / Regular and Growth / IDCW kept, so \u2018Find codes\u2019 picks the right AMFI scheme), Sovereign Gold Bonds to SGBs and fixed-deposit rows to FDs. Before, everything landed in Stocks.",
-    "Seven new themes in Settings \u203a Theme \u203a New themes: Mint Neu, Frost Glass, Graphite Glow, Clay Icons, Neon Ring, Lavender Dusk and Charcoal Gold. Each restyles buttons (pill shape, glow on hover, pressed look), chips, toggles, tabs, cards and icon tiles. Gains stay green and losses red; fonts work offline; the default theme is unchanged.",
+    "Holdings Summary PDFs (Angel One and other brokers): stocks go to Stocks, the Units / NAV table to Mutual Funds (Direct / Regular and Growth / IDCW kept, so ‘Find codes’ picks the right AMFI scheme), Sovereign Gold Bonds to SGBs and fixed-deposit rows to FDs. Before, everything landed in Stocks.",
+    "Seven new themes in Settings › Theme › New themes: Mint Neu, Frost Glass, Graphite Glow, Clay Icons, Neon Ring, Lavender Dusk and Charcoal Gold. Each restyles buttons (pill shape, glow on hover, pressed look), chips, toggles, tabs, cards and icon tiles. Gains stay green and losses red; fonts work offline; the default theme is unchanged.",
     "This site (hellorajiv1008.github.io) now runs the full current app (it was on 2.9.0); your saved data stays as it is.",
     "Project documents for developers in docs/ (product, design, architecture, data, APIs, setup, testing, debugging)."
    ]
@@ -310,47 +316,47 @@
   {
    "version": "4.01",
    "notes": [
-    "Eight new themes in Settings \u203a Theme (built for 3.16, first released here): Forest Leaf, Vision Cream, Neu Teal, Pearl Glow, Lilac Docs, Ocean Glass, Sage Productive and Orix, all with light, soft shadows. Gains stay green and losses red; fonts work offline.",
-    "New \u201cCarved title\u201d option (Settings \u203a Theme \u203a Font): the app name looks pressed out of the surface. Off by default; the default theme is unchanged.",
-    "Buy more and Sell on a stock or mutual fund (open the holding): quantity / units, price / NAV and date. Buy more updates the average cost; Sell records realised P&L = (sell price \u2212 average cost) \u00d7 quantity. Selling everything closes the holding and keeps it under Sold holdings with its trades.",
-    "Fixed deposits: Close / sell early records the date and the amount received; realised gain = amount received \u2212 principal.",
-    "Each holding keeps its buy / sell history (synced with the rest of your data). Realised P&L shows in the holding and in Reports \u203a Realised.",
+    "Eight new themes in Settings › Theme (built for 3.16, first released here): Forest Leaf, Vision Cream, Neu Teal, Pearl Glow, Lilac Docs, Ocean Glass, Sage Productive and Orix, all with light, soft shadows. Gains stay green and losses red; fonts work offline.",
+    "New “Carved title” option (Settings › Theme › Font): the app name looks pressed out of the surface. Off by default; the default theme is unchanged.",
+    "Buy more and Sell on a stock or mutual fund (open the holding): quantity / units, price / NAV and date. Buy more updates the average cost; Sell records realised P&L = (sell price − average cost) × quantity. Selling everything closes the holding and keeps it under Sold holdings with its trades.",
+    "Fixed deposits: Close / sell early records the date and the amount received; realised gain = amount received − principal.",
+    "Each holding keeps its buy / sell history (synced with the rest of your data). Realised P&L shows in the holding and in Reports › Realised.",
     "Themes and Settings are grouped in blocks that open on a tap (New themes, Older themes, All colour themes; Settings groups).",
     "Long holdings lists (Holdings, Stocks, Funds, FDs, Home folders, each folder in the Folders view) show a few rows in a short box you can scroll; the side arrow shows the full list and taps again to close it.",
-    "New items carry a small orange \u201cnew\u201d dot until you open or use them once."
+    "New items carry a small orange “new” dot until you open or use them once."
    ]
   },
   {
    "version": "3.15",
    "notes": [
-    "Five new themes in Settings \u203a Theme: Wallet Night (slate-navy stacked cards with a vivid orange glow), Coral Teal (coral header, white cards, teal buttons, amber badges), Lavender Soft (soft 3D lavender with purple cards and coral round buttons), Graphite Neon (charcoal panels with mint and amber glowing lines) and Midnight Gold (blue-black with a golden glow, mountain ridge and thin gold numbers).",
+    "Five new themes in Settings › Theme: Wallet Night (slate-navy stacked cards with a vivid orange glow), Coral Teal (coral header, white cards, teal buttons, amber badges), Lavender Soft (soft 3D lavender with purple cards and coral round buttons), Graphite Neon (charcoal panels with mint and amber glowing lines) and Midnight Gold (blue-black with a golden glow, mountain ridge and thin gold numbers).",
     "Each new theme brings its own colours, card shape, shadows, background glow and font (Montserrat, Roboto, Poppins, and new Rajdhani and Jost, which are also in the font list). Gains stay green and losses red, and everything works offline."
    ]
   },
   {
    "version": "3.14",
    "notes": [
-    "Home \u203a Top holdings now shows what you invested in each holding (Inv \u20b9\u2026) next to its current value and share; for FDs this is the principal.",
-    "Home % change list: the right side now shows three lines for today: the price move per share (e.g. +\u20b93.00), the % change and your total \u20b9 gain or loss. Heatmap tiles and the Stocks and Mutual funds lists show the per-share / per-unit move too."
+    "Home › Top holdings now shows what you invested in each holding (Inv ₹…) next to its current value and share; for FDs this is the principal.",
+    "Home % change list: the right side now shows three lines for today: the price move per share (e.g. +₹3.00), the % change and your total ₹ gain or loss. Heatmap tiles and the Stocks and Mutual funds lists show the per-share / per-unit move too."
    ]
   },
   {
    "version": "3.13",
    "notes": [
     "Faster start: the app now loads only what the first screen needs, so Home and your latest saved prices appear sooner, and fresh prices start loading right away.",
-    "Reports, Signals, PDFs and Excel downloads, statement import, FD scanning and the other screens load the first time you open them (a brief \u201cLoading\u2026\u201d the first time). Everything still works offline."
+    "Reports, Signals, PDFs and Excel downloads, statement import, FD scanning and the other screens load the first time you open them (a brief “Loading…” the first time). Everything still works offline."
    ]
   },
   {
    "version": "3.12",
    "notes": [
-    "Home % change list now shows each stock's LTP and today's gain in \u20b9 (overall P&L in \u20b9 in Overall mode)."
+    "Home % change list now shows each stock's LTP and today's gain in ₹ (overall P&L in ₹ in Overall mode)."
    ]
   },
   {
    "version": "3.11",
    "notes": [
-    "App is now called MarketView. Settings \u203a App name lets you change the name and the line under it (Dugar Family)."
+    "App is now called MarketView. Settings › App name lets you change the name and the line under it (Dugar Family)."
    ]
   },
   {
@@ -389,10 +395,10 @@
   {
    "version": "3.01",
    "notes": [
-    "Signals \u203a Chart patterns: new \ud83d\udd6f\ufe0f Candlestick Patterns group, kept in separate Bullish and Bearish tabs. Bullish: Hammer, Dragonfly doji, Bullish engulfing, Piercing line, Morning star, Three white soldiers. Bearish: Shooting star, Gravestone doji, Bearish engulfing, Dark cloud cover, Evening star, Three black crows. Each uses the exact rule from the Candlestick, RSI & VWAP playbook, on the latest true daily candle.",
-    "Each candle row shows where it formed: \ud83d\udccd at the 20 / 50-day EMA, the anchored VWAP (from the 52-week low or high) or 20-day support / resistance, plus the RSI zone, RSI divergence and the weekly RSI. \u2b50 Confluence when location + RSI divergence + the VWAP side all agree. A help card explains every pattern and the weekly RSI regime (bull 40\u201380, bear 20\u201360).",
-    "Signals \u203a Chart patterns: new \ud83d\udcf6 RSI Signals group, also split Bullish / Bearish (Wilder RSI 14). Bullish: bullish RSI divergence, weekly 40\u201345 buy zone in a bull regime, RSI breaking above 60 (bear ceiling broken), healthy uptrend 55\u201362 with RSI rising. Bearish: bearish RSI divergence, weekly bear ceiling 53\u201362 turning down, bull-regime breakdown below 38, and a \u26a0 warning when RSI is 20\u201335 in a bear regime (an oversold trap, not a buy).",
-    "Bearish tab: \ud83d\uddd3\ufe0f Weekly Bearish Screener (weekly close below the 50-week EMA, weekly RSI 53\u201362, weekly high touching the 20 / 50-week EMA, plus a weekly bearish engulfing, shooting star or dark cloud cover).",
+    "Signals › Chart patterns: new 🕯️ Candlestick Patterns group, kept in separate Bullish and Bearish tabs. Bullish: Hammer, Dragonfly doji, Bullish engulfing, Piercing line, Morning star, Three white soldiers. Bearish: Shooting star, Gravestone doji, Bearish engulfing, Dark cloud cover, Evening star, Three black crows. Each uses the exact rule from the Candlestick, RSI & VWAP playbook, on the latest true daily candle.",
+    "Each candle row shows where it formed: 📍 at the 20 / 50-day EMA, the anchored VWAP (from the 52-week low or high) or 20-day support / resistance, plus the RSI zone, RSI divergence and the weekly RSI. ⭐ Confluence when location + RSI divergence + the VWAP side all agree. A help card explains every pattern and the weekly RSI regime (bull 40–80, bear 20–60).",
+    "Signals › Chart patterns: new 📶 RSI Signals group, also split Bullish / Bearish (Wilder RSI 14). Bullish: bullish RSI divergence, weekly 40–45 buy zone in a bull regime, RSI breaking above 60 (bear ceiling broken), healthy uptrend 55–62 with RSI rising. Bearish: bearish RSI divergence, weekly bear ceiling 53–62 turning down, bull-regime breakdown below 38, and a ⚠ warning when RSI is 20–35 in a bear regime (an oversold trap, not a buy).",
+    "Bearish tab: 🗓️ Weekly Bearish Screener (weekly close below the 50-week EMA, weekly RSI 53–62, weekly high touching the 20 / 50-week EMA, plus a weekly bearish engulfing, shooting star or dark cloud cover).",
     "Single candles and the weekly screener do not change the Hold / Watch / Review trend verdict in Suggestions; they are listed as extra points.",
     "The app now runs at brassberryeight.github.io (copy of brassberry2 2.21.0 with these changes)."
    ]
@@ -406,10 +412,10 @@
   {
    "version": "2.20.0",
    "notes": [
-    "New Signals page (\ud83d\udcd0, in the menu, the More sheet, search and the side panel): Chart patterns and One-day strategies moved out of Reports; old Reports links and side-panel pins open it.",
+    "New Signals page (📐, in the menu, the More sheet, search and the side panel): Chart patterns and One-day strategies moved out of Reports; old Reports links and side-panel pins open it.",
     "Faster scans: only the tab you pick is scanned (Nifty 100 no longer waits on every held stock), 4 chart batches at a time, results appear as each batch lands, and each stock's daily candles are kept on the device for the day, so a rescan the same day is almost instant. Nifty 100 tab: about 8 s instead of about 80 s on the public relay.",
-    "Mutual fund star rating: every fund gets \u00bd to 5 stars against its SEBI category peers (same plan, Growth option) on 1y / 3y / 5y return, rolling 1-year return and worst fall, with a one-line reason. 'Switch?' at 1\u00bd stars or less. No stars when peers cannot load.",
-    "\ud83d\udca1 Suggestions (only when you press it): stock trend check (50 / 200-day averages, 52-week position, patterns) as Hold / Watch / Review, and better-rated funds in the same category for funds at 2 stars or less. Rule-based, not investment advice."
+    "Mutual fund star rating: every fund gets ½ to 5 stars against its SEBI category peers (same plan, Growth option) on 1y / 3y / 5y return, rolling 1-year return and worst fall, with a one-line reason. 'Switch?' at 1½ stars or less. No stars when peers cannot load.",
+    "💡 Suggestions (only when you press it): stock trend check (50 / 200-day averages, 52-week position, patterns) as Hold / Watch / Review, and better-rated funds in the same category for funds at 2 stars or less. Rule-based, not investment advice."
    ]
   },
   {
@@ -494,7 +500,7 @@
    "notes": [
     "Pulling down on any screen now refreshes prices and keeps you on that same screen. Before, on screens like Stocks or Mutual funds the browser reloaded the whole app and you landed back on Home.",
     "If the app does reload (for example after an update), it reopens the screen you were on instead of Home.",
-    "About (Menu \u203a About) now shows what's new in this version, with earlier updates under \"Earlier updates\"."
+    "About (Menu › About) now shows what's new in this version, with earlier updates under \"Earlier updates\"."
    ]
   },
   {
@@ -503,7 +509,7 @@
    "notes": [
     "Charts open faster: a price chart you opened before shows straight away from the copy kept on this device, then quietly updates in the background.",
     "Under every stock and fund chart there's now a small line saying where the data came from (Yahoo, Cached or mfapi.in) and how recent it is (\"Data as of 3 Dec, 3:29 pm IST\"). Stock Analysis shows the same.",
-    "While a chart is loading you see \"Loading chart\u2026\" instead of a blank box. Holdings with no chart (some SGBs, bonds, unlisted shares, funds without a chosen scheme) say \"No chart data\" instead of an error.",
+    "While a chart is loading you see \"Loading chart…\" instead of a blank box. Holdings with no chart (some SGBs, bonds, unlisted shares, funds without a chosen scheme) say \"No chart data\" instead of an error.",
     "The same share is no longer fetched twice at once when several screens ask for it, so prices come in quicker and fewer requests fail.",
     "Real day candles (open, high, low, close, volume) are now kept for 60 days instead of 8, and a later close-only price no longer wipes a day's full candle.",
     "This copy (brassberry2) keeps its own saved data and its own offline files, separate from MarketView."
@@ -513,14 +519,14 @@
    "version": "2.19.4",
    "notes": [
     "Check accounts now finds duplicate entries: the same share or fund entered twice (or more) for the same name and broker. For each one you choose: Merge (quantities added, average cost worked out, earliest buy date kept), Keep both, or Delete one entry. You confirm first, and Undo is there.",
-    "New: Delete name. Short one-word names like \"Rhythm\" or \"Priya\" that look like part of a fuller name are flagged in Check accounts. Delete a name from Check accounts or from the name's \u22ef menu, and choose what happens to its holdings: move them to another name, keep them \"Not under a name\", or delete them too. You confirm first, and Undo is there."
+    "New: Delete name. Short one-word names like \"Rhythm\" or \"Priya\" that look like part of a fuller name are flagged in Check accounts. Delete a name from Check accounts or from the name's ⋯ menu, and choose what happens to its holdings: move them to another name, keep them \"Not under a name\", or delete them too. You confirm first, and Undo is there."
    ]
   },
   {
    "version": "2.19.3",
    "notes": [
     "Home banner now shows the real Nifty 50 chart for today (or the last trading day when the market is closed or on a holiday), with the live Nifty level and today's change on the right. If the chart can't load, the old picture stays.",
-    "New gold ticker along the bottom of the banner: Nifty 50, Sensex, gold (\u20b9 per 10 g) and silver (\u20b9 per kg) with today's change. It keeps moving in a loop; hold a finger on it (or point with the mouse) to pause.",
+    "New gold ticker along the bottom of the banner: Nifty 50, Sensex, gold (₹ per 10 g) and silver (₹ per kg) with today's change. It keeps moving in a loop; hold a finger on it (or point with the mouse) to pause.",
     "The app name in the banner now appears letter by letter with a soft golden shine.",
     "Side panel (shortcuts) opens and closes with a smooth 3D swing, tiles slide in one after another, and they lift a little when you touch or point at them.",
     "Animations stay off if your phone is set to reduce motion, or with the High Contrast theme."
@@ -535,7 +541,7 @@
   {
    "version": "2.19.0",
    "notes": [
-    "Reports: three new reports. FII / DII activity (NSE cash provisional, \u20b9 crore, plus FII F&O open interest with day-on-day change). One-day strategies: bullish Cannon (momentum), Sword (continuation) and Dagger (reversal), plus bearish setups. Chart patterns: triangle, head & shoulders, flag, wedge, channel, multiple top / bottom and rounding. Each scans your stocks, the Nifty 100, or both."
+    "Reports: three new reports. FII / DII activity (NSE cash provisional, ₹ crore, plus FII F&O open interest with day-on-day change). One-day strategies: bullish Cannon (momentum), Sword (continuation) and Dagger (reversal), plus bearish setups. Chart patterns: triangle, head & shoulders, flag, wedge, channel, multiple top / bottom and rounding. Each scans your stocks, the Nifty 100, or both."
    ]
   },
   {
@@ -548,7 +554,7 @@
    "version": "2.18.0",
    "notes": [
     "Fix: NSE / BSE trading holidays. The app no longer shows 'Market open' or polls prices on exchange holidays (next: Fri 25 Dec 2026), 'Last session' and mutual fund day-change now skip holidays as well as weekends. Official 2026 list built in; Settings > Behaviour > Market holidays lets you add the 2027 dates once NSE publishes them.",
-    "New: privacy mode. The \ud83d\udc41 button in the top bar (and Settings > Behaviour) blurs every \u20b9 amount; press and hold an amount to peek; optional 'start with amounts hidden'.",
+    "New: privacy mode. The 👁 button in the top bar (and Settings > Behaviour) blurs every ₹ amount; press and hold an amount to peek; optional 'start with amounts hidden'.",
     "New themes: Saffron Ivory (warm, Hindi-friendly Mukta), Monsoon Slate (flat dark, night reading) and High Contrast (AAA, big type, thick outlines, no animation).",
     "Fix: low-contrast text in Nordic Frost, Sakura Pop, Soft indigo, Atom, Cobalt Paper and Sand (muted text) and Solar Flare (accent) now meets WCAG AA; a new test keeps every theme readable."
    ]
@@ -562,7 +568,7 @@
   {
    "version": "2.17.1",
    "notes": [
-    "Mutual fund value now uses the latest AMFI NAV. mfapi.in is often a day behind; when a fund's NAV is older than the last trading day's, the app reads AMFI's own NAV file and takes the newer NAV (it was showing \u20b941.91 L on 1 Dec NAV instead of \u20b941.63 L on 2 Dec NAV)."
+    "Mutual fund value now uses the latest AMFI NAV. mfapi.in is often a day behind; when a fund's NAV is older than the last trading day's, the app reads AMFI's own NAV file and takes the newer NAV (it was showing ₹41.91 L on 1 Dec NAV instead of ₹41.63 L on 2 Dec NAV)."
    ]
   },
   {
@@ -598,18 +604,18 @@
   {
    "version": "2.16.0",
    "notes": [
-    "Live ticker: gold and silver in rupees \u2014 gold 999 per 10 g and silver 999 per kg from the IBJA rate, with the change from the previous day. If IBJA cannot be reached, the international price \u00d7 USD/INR is shown instead, marked \u2248 (approx). The USD gold and silver stay as they were.",
-    "Live ticker: NCDEX black pepper \u2014 the near-month futures price with its % change (for example \"Pepper Dec fut \u20b9770.90 +0.30%\") and the Kochi spot price. It moves to the next month by itself after expiry. NCDEX trades Mon\u2013Fri 10:00\u201317:00 IST; outside those hours the last price is shown with its time.",
-    "Live market screen: a new \"Commodities \u00b7 India\" section with gold \u20b9, silver \u20b9, every active pepper futures month and pepper spot. Tap one for open, high, low, previous price, best buy / sell, open interest and source.",
+    "Live ticker: gold and silver in rupees — gold 999 per 10 g and silver 999 per kg from the IBJA rate, with the change from the previous day. If IBJA cannot be reached, the international price × USD/INR is shown instead, marked ≈ (approx). The USD gold and silver stay as they were.",
+    "Live ticker: NCDEX black pepper — the near-month futures price with its % change (for example \"Pepper Dec fut ₹770.90 +0.30%\") and the Kochi spot price. It moves to the next month by itself after expiry. NCDEX trades Mon–Fri 10:00–17:00 IST; outside those hours the last price is shown with its time.",
+    "Live market screen: a new \"Commodities · India\" section with gold ₹, silver ₹, every active pepper futures month and pepper spot. Tap one for open, high, low, previous price, best buy / sell, open interest and source.",
     "The ticker now moves by itself from right to left like an exchange ticker and repeats without a gap. Touch, hover or drag to stop it and swipe it by hand; it carries on when you let go. Price updates do not make it jump. It stays still if your phone is set to reduce motion.",
-    "Settings \u203a Live ticker (also on the Live market screen): moving ticker on / off, speed Slow / Normal / Fast, and show / hide gold \u20b9, silver \u20b9, pepper futures and pepper spot (all on to start)."
+    "Settings › Live ticker (also on the Live market screen): moving ticker on / off, speed Slow / Normal / Fast, and show / hide gold ₹, silver ₹, pepper futures and pepper spot (all on to start)."
    ]
   },
   {
    "version": "2.15.0",
    "notes": [
     "ISIN and BSE codes: every stock now gets its ISIN and BSE scrip code filled in by itself. A code you already have is kept; a missing or wrong-format one is looked up on BSE online (one search gives both) after a price refresh, at most every 6 hours, so newly imported shares get theirs too.",
-    "Settings \u203a ISIN & BSE codes shows how many stocks still miss a code; tap it to fill them now. Delisted or suspended shares that BSE no longer lists are counted as not found. The codes show on each stock's screen (ISIN \u2026 \u00b7 BSE \u2026) and in the Excel / CSV export."
+    "Settings › ISIN & BSE codes shows how many stocks still miss a code; tap it to fill them now. Delisted or suspended shares that BSE no longer lists are counted as not found. The codes show on each stock's screen (ISIN … · BSE …) and in the Excel / CSV export."
    ]
   },
   {
@@ -629,22 +635,22 @@
   {
    "version": "2.14.7",
    "notes": [
-    "Statement imports now auto-map purchase date, ISIN, BSE code, statement unrealised P&L and realised P&L from headers. Imported realised P&L appears on each holding and in Reports \u203a Realised P&L, and is kept separate from net worth.",
+    "Statement imports now auto-map purchase date, ISIN, BSE code, statement unrealised P&L and realised P&L from headers. Imported realised P&L appears on each holding and in Reports › Realised P&L, and is kept separate from net worth.",
     "The startup cover now places its title higher on phones and fills the desktop viewport with the same image."
    ]
   },
   {
    "version": "2.14.6",
    "notes": [
-    "Sovereign Gold Bonds (SGBs) and bonds are now their own asset types, each with its own screen (Menu \u203a Sovereign Gold Bonds / Bonds), its own share in the net worth split and asset allocation, and its own section in the PDF statements. The screens show on their own when you hold an SGB or bond; otherwise tick Settings \u203a SGBs & bonds \u203a Show SGBs / Show Bonds. \"Add SGB\" and \"Add bond\" are always in the + menu and in Add investment.",
+    "Sovereign Gold Bonds (SGBs) and bonds are now their own asset types, each with its own screen (Menu › Sovereign Gold Bonds / Bonds), its own share in the net worth split and asset allocation, and its own section in the PDF statements. The screens show on their own when you hold an SGB or bond; otherwise tick Settings › SGBs & bonds › Show SGBs / Show Bonds. \"Add SGB\" and \"Add bond\" are always in the + menu and in Add investment.",
     "SGB: series, grams, issue price, issue date and maturity (issue + 8 years), with the 2.5% a year interest paid half-yearly: interest received so far and the next payout are shown. Value = live NSE / BSE price of the SGB symbol (e.g. SGBFEB32IV) when it loads, else your price per gram, else the issue price. Bond / NCD / G-sec / T-bill: face value, quantity, purchase price, coupon %, frequency and maturity, with accrued coupon and next coupon; value = live price for a listed bond, else your price, else face value. Matured SGBs and bonds keep counting in net worth until you tap \"Mark redeemed\", like FDs.",
-    "SGBs and bonds in your holdings are found automatically: demat rows such as SGBFEB32IV, \"Sovereign Gold Bond\", government-security ISINs (IN0020\u2026), debenture ISINs (INE\u202607 / 08\u2026), \"8.30% \u2026 Tax Free Bonds 2027\", GOI, T-bill and NCD names move from Stocks (and Other \u203a Gold entries named SGB) to SGBs / Bonds, once on this update and on every import. Normal shares, ETFs and funds (even \"Bharat Bond ETF\" or a company named \u2026 Bonds Ltd) stay where they are. Nothing is deleted: a safety copy is kept and the message offers Undo; each moved holding also has \"Move back to stocks\"."
+    "SGBs and bonds in your holdings are found automatically: demat rows such as SGBFEB32IV, \"Sovereign Gold Bond\", government-security ISINs (IN0020…), debenture ISINs (INE…07 / 08…), \"8.30% … Tax Free Bonds 2027\", GOI, T-bill and NCD names move from Stocks (and Other › Gold entries named SGB) to SGBs / Bonds, once on this update and on every import. Normal shares, ETFs and funds (even \"Bharat Bond ETF\" or a company named … Bonds Ltd) stay where they are. Nothing is deleted: a safety copy is kept and the message offers Undo; each moved holding also has \"Move back to stocks\"."
    ]
   },
   {
    "version": "2.14.5",
    "notes": [
-    "Day change fixed: a missing previous close or NAV (saved as empty in the price cache) no longer counts the whole holding value as today's gain. Only a real previous price counts; a move over \u00b125% for a stock or \u00b115% for a fund is treated as bad data and left out (\u26a0 shown); statement and manual prices never give a day change.",
+    "Day change fixed: a missing previous close or NAV (saved as empty in the price cache) no longer counts the whole holding value as today's gain. Only a real previous price counts; a move over ±25% for a stock or ±15% for a fund is treated as bad data and left out (⚠ shown); statement and manual prices never give a day change.",
     "Mutual funds now show a day change: the app fetches the last two weeks of NAVs, so the previous NAV is known (used only when it is at most 7 days older). When the market is closed the Home figures say \"Last session\" instead of \"Today\", and stocks with no known move are left out of advances / declines and movers.",
     "Matured FDs are never closed on their own: they stay listed with a MATURED badge and keep counting in net worth (at the maturity value) and in every FD total until you tap \"Mark redeemed\" or \"Renewed\"."
    ]
@@ -659,8 +665,8 @@
   {
    "version": "2.14.3",
    "notes": [
-    "Broker \"Client Holding Report\" PDFs (Scrip Name | Buy Qty | Avg Price | Buy Value | CMP | Current Value, e.g. Mehta Equities) are read properly: only table rows whose numbers check out (qty \u00d7 CMP = current value) are imported, with avg price, buy value and CMP. The letterhead address, Board / Fax phone numbers, client line and Total are never imported as shares.",
-    "Every imported share is checked online: the app searches NSE / BSE and compares the live price with the statement price, so the right company is picked (INDIAN RAILWAY at \u20b982 = IRFC, not IRCTC; the two TATA MOTORS lines = TMCV and TMPV). Each row shows \"\u2713 listed share\" or \"\u26a0 not found online\"; a row not confirmed by the statement's own numbers and not found online is unticked.",
+    "Broker \"Client Holding Report\" PDFs (Scrip Name | Buy Qty | Avg Price | Buy Value | CMP | Current Value, e.g. Mehta Equities) are read properly: only table rows whose numbers check out (qty × CMP = current value) are imported, with avg price, buy value and CMP. The letterhead address, Board / Fax phone numbers, client line and Total are never imported as shares.",
+    "Every imported share is checked online: the app searches NSE / BSE and compares the live price with the statement price, so the right company is picked (INDIAN RAILWAY at ₹82 = IRFC, not IRCTC; the two TATA MOTORS lines = TMCV and TMPV). Each row shows \"✓ listed share\" or \"⚠ not found online\"; a row not confirmed by the statement's own numbers and not found online is unticked.",
     "Address / phone lines are skipped in pasted text and any other PDF too; two shares with the same short name are no longer merged."
    ]
   },
@@ -810,7 +816,7 @@
   {
    "version": "2.13.1",
    "notes": [
-    "Six more fonts in Settings \u203a Theme \u203a Font, all working offline: Roboto, IBM Plex Sans, Plus Jakarta Sans and Source Sans 3 (numbers line up neatly in tables), plus Mukta and Noto Sans Devanagari, which also show Hindi names properly. Inter is marked Recommended.",
+    "Six more fonts in Settings › Theme › Font, all working offline: Roboto, IBM Plex Sans, Plus Jakarta Sans and Source Sans 3 (numbers line up neatly in tables), plus Mukta and Noto Sans Devanagari, which also show Hindi names properly. Inter is marked Recommended.",
     "Mutual fund statement PDF: the Folio summary now lists folios person by person in the same order as the scheme table, and schemes without a folio number from different fund houses are no longer merged into one row."
    ]
   },
@@ -818,8 +824,8 @@
    "version": "2.13.0",
    "notes": [
     "On a laptop or desktop the app now uses the full screen width: a permanent left sidebar with icons and labels (Settings and your account at the bottom) that collapses to a slim icon rail, in light, dark or theme colours. Dashboard cards, Settings and other screens spread across several columns.",
-    "Eight navigation styles for phones and tablets, chosen in Settings \u203a Theme with previews: Side menu, Grid menu, Tab bar, FAB menu, Bottom sheet, Three dots, and new Side rail (slim rectangular icon rail) and Rudder (big centre button with screens either side). The Tab bar now stays fixed at the bottom in every layout.",
-    "Settings \u203a Theme now holds every look option on one page: colour theme kits and all colour themes, grid / layout, navigation menu, font, background pattern, card style, corners and data style, each with a small preview. All existing themes are kept.",
+    "Eight navigation styles for phones and tablets, chosen in Settings › Theme with previews: Side menu, Grid menu, Tab bar, FAB menu, Bottom sheet, Three dots, and new Side rail (slim rectangular icon rail) and Rudder (big centre button with screens either side). The Tab bar now stays fixed at the bottom in every layout.",
+    "Settings › Theme now holds every look option on one page: colour theme kits and all colour themes, grid / layout, navigation menu, font, background pattern, card style, corners and data style, each with a small preview. All existing themes are kept.",
     "13 font choices, all working offline: theme default, System, Poppins, Montserrat and new Inter, Nunito, DM Sans, Outfit, Manrope, Lora, JetBrains Mono, Classic serif and Rounded system.",
     "The Harbor theme (green and blue, rounded cards, Poppins text) is back.",
     "Changing a theme, font or style no longer re-draws the whole screen or starts a Google Drive upload on every tap, so switching is instant."
@@ -905,12 +911,12 @@
   {
    "version": "2.11.0",
    "notes": [
-    "DP ID and Client ID for every broker account (Kotak, ICICI Direct, Mehta Equities, Angel One, Zerodha, IFA Planet\u2026): add them in a sub-folder's Name / broker / DP ID form. NSDL (IN + 6 digits + 8-digit client ID) or CDSL (16-digit BO ID, split by itself) is detected; a format that looks wrong only shows a warning. Imported statements and CAS fill them in, and IDs already saved from earlier imports are split automatically.",
+    "DP ID and Client ID for every broker account (Kotak, ICICI Direct, Mehta Equities, Angel One, Zerodha, IFA Planet…): add them in a sub-folder's Name / broker / DP ID form. NSDL (IN + 6 digits + 8-digit client ID) or CDSL (16-digit BO ID, split by itself) is detected; a format that looks wrong only shows a warning. Imported statements and CAS fill them in, and IDs already saved from earlier imports are split automatically.",
     "The DP ID and Client ID are shown on Check accounts (with an 'Add DP ID' reminder), on each person's screen and profile, and in the profile / family PDFs. The client ID is masked to the last 4 digits (tap to reveal in the app).",
-    "Mutual funds now show their broker / platform (Angel One, Zerodha Coin, IFA Planet, Direct \u00b7 CAMS / KFintech\u2026), taken from the sub-folder's broker and changeable in the fund's Edit form. You'll see it on the fund rows, as filter chips and a 'By broker / platform' card on the Mutual funds screen, in the new Reports \u203a MF by broker, in each person's profile and in the MF statement PDF.",
-    "Reports in the side menu: a new 'All reports' group lists every report and analysis view (52-week high / low, top movers, volume, all-time high / low and the rest). Tap \ud83d\udccc on any of them, or on a report's own page, to add it to the side panel.",
-    "Volume report: a new 'Volume shockers' list shows stocks trading at 2\u00d7 or more of their 3-month average volume today, plus a 'Volume vs average' table for all your stocks.",
-    "Search: the \ud83d\udd0d button in the top bar, at the top of the side menu and on the side panel searches stocks, mutual funds (also by folio or broker), FDs, people, sub-folders (also by DP ID), screens and reports. Tap a result to open it. On a computer, Ctrl+K or / opens it too.",
+    "Mutual funds now show their broker / platform (Angel One, Zerodha Coin, IFA Planet, Direct · CAMS / KFintech…), taken from the sub-folder's broker and changeable in the fund's Edit form. You'll see it on the fund rows, as filter chips and a 'By broker / platform' card on the Mutual funds screen, in the new Reports › MF by broker, in each person's profile and in the MF statement PDF.",
+    "Reports in the side menu: a new 'All reports' group lists every report and analysis view (52-week high / low, top movers, volume, all-time high / low and the rest). Tap 📌 on any of them, or on a report's own page, to add it to the side panel.",
+    "Volume report: a new 'Volume shockers' list shows stocks trading at 2× or more of their 3-month average volume today, plus a 'Volume vs average' table for all your stocks.",
+    "Search: the 🔍 button in the top bar, at the top of the side menu and on the side panel searches stocks, mutual funds (also by folio or broker), FDs, people, sub-folders (also by DP ID), screens and reports. Tap a result to open it. On a computer, Ctrl+K or / opens it too.",
     "The side panel is bigger, with larger tiles, icons and labels and an easier-to-tap edge handle. It has a frosted 'liquid glass' look in light and dark themes (plain solid colour where the browser can't blur, or when reduced transparency is on).",
     "New app icon: a red charging bull, used on the home screen, splash, side menu and sign-in screens."
    ]
@@ -928,7 +934,7 @@
    "notes": [
     "New Downloads screen (side menu, Settings and a Home tile): one place to download everything as colourful PDFs made on the phone, nothing uploaded. Choose Whole family, one person or one sub-folder.",
     "Download: Whole family full profile (persons, sub-folders, brokers, net worth split, holdings summary), each person's personal details and holdings (PAN, Aadhaar, bank and demat numbers masked, last 4 shown), Mutual fund statement with folio numbers and XIRR, Fixed deposit statement (bank, FD no., holder, nominee, maturity, renewal), stocks, other assets, all holdings, every report (net worth & returns, gainers / losers, volume, 52-week, all-time high, non-performers, biggest holdings, events & dividends, new listings, not trading, insights, sector, market cap, asset mix, FD ladder, income, tax view) and an index of your Documents.",
-    "Download all as one combined PDF or as a ZIP of separate PDFs; Share sends a PDF straight to WhatsApp or email where the phone supports it. PDFs have a coloured header, coloured section titles, striped tables, green / red gains and losses, totals, page numbers and the \u20b9 sign with lakh formatting.",
+    "Download all as one combined PDF or as a ZIP of separate PDFs; Share sends a PDF straight to WhatsApp or email where the phone supports it. PDFs have a coloured header, coloured section titles, striped tables, green / red gains and losses, totals, page numbers and the ₹ sign with lakh formatting.",
     "Mutual fund folio numbers: kept for every fund (read from CAS / RTA / broker statements with a folio column, or typed in the fund's Edit form) and shown on the fund rows, in each holder's line and in every MF PDF. The same scheme in two folios stays as two holdings.",
     "Angel One fix: codes like 0P0001RK6R are mutual funds (Morningstar fund ids), not shares. They are now imported as mutual funds, and ones already saved as stocks are moved to Mutual funds once (Undo on the Mutual funds screen). 0P0001RK6R = HDFC Pharma and Healthcare Fund - Direct Plan - Growth (AMFI 152082). Other codes are looked up automatically; if a fund cannot be matched for sure you pick the scheme once and the app remembers it. They are priced by NAV and no longer appear in Not trading."
    ]
@@ -937,9 +943,9 @@
    "version": "2.9.0",
    "notes": [
     "Accounts with encrypted Google Drive sync, no Dugar server: choose a User ID, sign in with your Gmail (Google checks it is yours and verified) and set a password. Your whole portfolio is encrypted on the phone and saved only in a hidden app folder of your own Google Drive.",
-    "A Recovery Key is shown once when you create the account: copy it, download it or email it to yourself. It is the only way back in if you forget the password (sign-in screen \u203a Forgot password?).",
-    "The app opens with a sign-in screen (User ID + password, or fingerprint / Face ID on that device). Changes are saved to Drive by themselves a few seconds later; when you open the app, a newer copy from another device is loaded. If both changed, you choose which copy to keep. Settings \u203a Account: Sync now, Restore from Drive, Sign out.",
-    "New phone or computer: Account \u203a I already have an account, sign in with Google and enter your password. Forgot User ID? Sign in with Google: it is shown and can be emailed to your Gmail.",
+    "A Recovery Key is shown once when you create the account: copy it, download it or email it to yourself. It is the only way back in if you forget the password (sign-in screen › Forgot password?).",
+    "The app opens with a sign-in screen (User ID + password, or fingerprint / Face ID on that device). Changes are saved to Drive by themselves a few seconds later; when you open the app, a newer copy from another device is loaded. If both changed, you choose which copy to keep. Settings › Account: Sync now, Restore from Drive, Sign out.",
+    "New phone or computer: Account › I already have an account, sign in with Google and enter your password. Forgot User ID? Sign in with Google: it is shown and can be emailed to your Gmail.",
     "Without an account everything works as before, only on this device."
    ]
   },
@@ -949,15 +955,15 @@
     "New 'Maturity instruction' on every FD: Auto renewal, Withdraw on maturity or Not sure. Scanning a receipt fills it in when the receipt says so.",
     "A matured FD now asks 'Auto-renewed or Withdrawn?' on the FDs screen and the dashboard. Withdrawn marks it redeemed (paid out). Auto-renewed marks it renewed and opens 'Add renewed FD' with the same person and bank, principal = old maturity value and new dates.",
     "The renewed FD has a box to scan or attach the bank's renewal advice: it fills in the new FD and the copy is saved in Documents with both the old and the new FD. 'View renewal copy' opens it; each FD links to the one it renewed and the one it became (renewal chain).",
-    "If the FD was set to auto-renew and no renewal copy is attached yet, the app gently reminds you and shows '\ud83d\udcce Attach renewal copy' on the FD."
+    "If the FD was set to auto-renew and no renewal copy is attached yet, the app gently reminds you and shows '📎 Attach renewal copy' on the FD."
    ]
   },
   {
    "version": "2.8.2",
    "notes": [
-    "FDs screen is now grouped Person \u203a Bank: each person (e.g. Indra Devi Dugar) with their FD total, and under them one group per bank (Kotak, Union Bank, HDFC Bank, SBI\u2026) with its count and total, then the FDs. 'By maturity' switches back to one list.",
+    "FDs screen is now grouped Person › Bank: each person (e.g. Indra Devi Dugar) with their FD total, and under them one group per bank (Kotak, Union Bank, HDFC Bank, SBI…) with its count and total, then the FDs. 'By maturity' switches back to one list.",
     "Adding an FD (by hand or by scanning) puts it under the holder's person automatically. The name on the receipt is matched even with scanning slips (e.g. 'YINORA DEVI DUGAR' is Indra Devi Dugar); when no person matches surely, you pick one or add a new person.",
-    "Bank names are shortened for the groups: Union Bank of India \u2192 Union Bank, HDFC Bank Ltd \u2192 HDFC Bank, Kotak Mahindra Bank \u2192 Kotak, State Bank of India \u2192 SBI, and so on. Existing FDs are grouped the same way."
+    "Bank names are shortened for the groups: Union Bank of India → Union Bank, HDFC Bank Ltd → HDFC Bank, Kotak Mahindra Bank → Kotak, State Bank of India → SBI, and so on. Existing FDs are grouped the same way."
    ]
   },
   {
@@ -975,9 +981,9 @@
     "Themes now has its own place: a 'Themes' entry (marked NEW) in the side menu, a Themes button in the bottom bar, a Themes quick tile, and 'All themes' at the top of Settings. The screen shows a preview tile for every theme kit; tap one to apply it.",
     "Two new full theme kits: Atom (charcoal top band and balance card, white rounded cards, mint-to-teal buttons, outline icons, Poppins font) and Gadget (deep navy panels, white cards, green buttons, orange and purple icon chips, pill-shaped inputs, Montserrat font). The fonts are built into the app, so they work offline.",
     "New + button on every screen: tap it for Add stock, Add mutual fund, Add FD, Other asset (PPF, EPF, NPS, gold, bonds, property, crypto) or Import statement. It sits above the bottom bar and follows the theme.",
-    "FDs: a matured FD is never closed by itself any more. It stays in net worth and every total at its maturity value, marked 'Matured \u2013 not redeemed', until you mark it Redeemed (paid out) or Renewed. 'Closed (paid out)' is now called 'Redeemed'.",
-    "FD receipt scan: amounts are read from the same row as 'Maturity Amount' (INR / Rs / \u20b9, commas, decimals). Years, dates, PIN codes, phone, account and FD numbers are no longer taken as amounts, so a receipt no longer fills 2027 as the maturity amount. When no principal is printed it is worked out from the maturity amount, rate and tenure (quarterly compounding).",
-    "Fix: today's profit could show lakhs too much. A missing previous close (saved as empty) was read as 0, so the whole value of a stock or fund counted as today's gain. Today's change now counts only qty \u00d7 (price \u2212 previous close) from today's quotes; stale quotes, old NAVs, FDs, PPF, EPF and property add nothing, and any single holding moving more than 25% in a day is left out and flagged."
+    "FDs: a matured FD is never closed by itself any more. It stays in net worth and every total at its maturity value, marked 'Matured – not redeemed', until you mark it Redeemed (paid out) or Renewed. 'Closed (paid out)' is now called 'Redeemed'.",
+    "FD receipt scan: amounts are read from the same row as 'Maturity Amount' (INR / Rs / ₹, commas, decimals). Years, dates, PIN codes, phone, account and FD numbers are no longer taken as amounts, so a receipt no longer fills 2027 as the maturity amount. When no principal is printed it is worked out from the maturity amount, rate and tenure (quarterly compounding).",
+    "Fix: today's profit could show lakhs too much. A missing previous close (saved as empty) was read as 0, so the whole value of a stock or fund counted as today's gain. Today's change now counts only qty × (price − previous close) from today's quotes; stale quotes, old NAVs, FDs, PPF, EPF and property add nothing, and any single holding moving more than 25% in a day is left out and flagged."
    ]
   },
   {
@@ -985,18 +991,18 @@
    "notes": [
     "FDs: a matured FD can now be marked Closed (paid out) or Renewed. Closed and renewed FDs no longer count in net worth or any total, and stay listed on the FDs screen under 'Closed / renewed'.",
     "FD renewal: one tap on 'Add renewed FD' opens a new FD with the same bank, folder and nominee, principal = the old maturity value and start date = the old maturity date.",
-    "Reports \u203a New listings: stocks you hold that listed in the last 12 months, with listing date, approximate listing price (first month close), current price, 1-month return, return since listing and your return.",
+    "Reports › New listings: stocks you hold that listed in the last 12 months, with listing date, approximate listing price (first month close), current price, 1-month return, return since listing and your return.",
     "New 'Not trading' list (Reports, Menu and the side menu): held stocks with no price found, no trade for 90 days, or zero volume for 3 months, with the reason for each. You can move them into a 'Not trading' sub-folder (with Undo) or set your own value per share.",
-    "Themes: new Themes section (Menu \u203a Themes and the top of Settings) with preview tiles for Default, Mint and Midnight; tap to apply. Mint: light fintech look with mint-to-teal cards and a charcoal top bar. Midnight: navy side menu and panels, green cards, orange chips and colour icon tiles. Each theme changes cards, fonts, buttons, side menu and icons.",
-    "Optional side panel with 5 shortcuts (Menu \u203a Side panel, off by default). Fill a slot with '+', or tap the pin next to a menu item; long-press a slot to replace or remove it.",
+    "Themes: new Themes section (Menu › Themes and the top of Settings) with preview tiles for Default, Mint and Midnight; tap to apply. Mint: light fintech look with mint-to-teal cards and a charcoal top bar. Midnight: navy side menu and panels, green cards, orange chips and colour icon tiles. Each theme changes cards, fonts, buttons, side menu and icons.",
+    "Optional side panel with 5 shortcuts (Menu › Side panel, off by default). Fill a slot with '+', or tap the pin next to a menu item; long-press a slot to replace or remove it.",
     "Folder rows coloured green/red by return: on Home, each folder and person row is tinted by its overall return (Heat data style)."
    ]
   },
   {
    "version": "2.7.8",
    "notes": [
-    "Net worth now shows the split: Stocks, MF, FD and Other (PPF, EPF, NPS, gold\u2026 only when you have them), on the Home net worth card and as new columns in the Net worth & returns table for the family and each person.",
-    "FDs: holdings that sit in a folder not under any main name were counted in the family total but missing from every person's row. They now show as a 'Not under a name' row so the table adds up; fix them in Menu \u203a Check accounts."
+    "Net worth now shows the split: Stocks, MF, FD and Other (PPF, EPF, NPS, gold… only when you have them), on the Home net worth card and as new columns in the Net worth & returns table for the family and each person.",
+    "FDs: holdings that sit in a folder not under any main name were counted in the family total but missing from every person's row. They now show as a 'Not under a name' row so the table adds up; fix them in Menu › Check accounts."
    ]
   },
   {
@@ -1039,8 +1045,8 @@
   {
    "version": "2.7.1",
    "notes": [
-    "New: Check accounts (Menu \u203a Check accounts, or Family). Every main name with each sub-folder, its broker, holdings per type, value and last import, plus warnings: empty folders, no broker tag, duplicate names, holdings from several brokers in one folder, holdings without a folder, and entries that look like they belong to another name.",
-    "Each sub-folder can have a broker: Kotak, ICICI Direct, Mehta Equities, Angel One, Zerodha, IFA Planet, Bank / FD or Other. The menu shows it as e.g. Indra Devi Dugar \u203a Kotak / ICICI / Mehta. Renaming 'Bank' to 'ICICI' is one tap.",
+    "New: Check accounts (Menu › Check accounts, or Family). Every main name with each sub-folder, its broker, holdings per type, value and last import, plus warnings: empty folders, no broker tag, duplicate names, holdings from several brokers in one folder, holdings without a folder, and entries that look like they belong to another name.",
+    "Each sub-folder can have a broker: Kotak, ICICI Direct, Mehta Equities, Angel One, Zerodha, IFA Planet, Bank / FD or Other. The menu shows it as e.g. Indra Devi Dugar › Kotak / ICICI / Mehta. Renaming 'Bank' to 'ICICI' is one tap.",
     "Manage profiles: add a new main name (Individual / HUF / Other, colour, sub-folders), delete a profile or sub-folder (move its holdings elsewhere or delete everything), move a profile or sub-folder under another name, make a sub-folder its own profile, move selected holdings between sub-folders, reorder.",
     "Split by broker: a folder holding Kotak and ICICI holdings together splits into separate sub-folders in one tap.",
     "Every change keeps a copy first: Undo right away from the message, or later from Manage profiles.",

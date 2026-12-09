@@ -24,7 +24,7 @@ function fetchQuoteNet(ys) {
     const q = C.parseYahooChart(t); delete q.series; q.ts = Date.now(); q.src = 'yahoo';
     const old = CACHE.quotes[ys];
     if (old && (old.src === 'nse' || old.src === 'bse') && old.time >= q.time) { q.price = old.price; q.time = old.time; q.src = old.src; q.exCode = old.exCode; q.via = old.via; }
-    CACHE.quotes[ys] = q; logCandle(ys); return q;
+    CACHE.quotes[ys] = q; gotPrice(ys); logCandle(ys); return q;
   });
 }
 // Web: batch quotes through Yahoo spark (20 symbols per request = Yahoo's max) to stay inside relay rate limits.
@@ -44,7 +44,7 @@ function applySparkQuote(s, q) {
   }
   delete np.stale; delete np.series;
   if (!isFinite(np.open) && isFinite(old.open) && old.time && np.time && istDayKey(old.time) === istDayKey(np.time)) np.open = old.open;
-  CACHE.quotes[s] = np; logCandle(s);
+  CACHE.quotes[s] = np; gotPrice(s); logCandle(s);
 }
 function sparkBatch(b) {
   const qs = `symbols=${b.map(encodeURIComponent).join(',')}&range=1d&interval=1d`;
@@ -77,7 +77,7 @@ function fetchQuotesWeb(syms, onProgress) {
     }).then(() => {
       let still = syms.filter(s => { return !got[s]; });
       // 2.19.8: a quote NSE / BSE gave in the last 30 minutes is fresh, even when Yahoo failed for it
-      still.forEach(s => { const cq = CACHE.quotes[s]; if (cq && !((cq.src === 'nse' || cq.src === 'bse') && Date.now() - (+cq.ts || 0) < 30 * 60000)) cq.stale = true; });
+      still.forEach(s => { const cq = CACHE.quotes[s]; if (cq && !((cq.src === 'nse' || cq.src === 'bse') && Date.now() - (+cq.ts || 0) < 30 * 60000)) cq.stale = true; noPrice(s, 'Yahoo gave no price (relay busy or symbol unknown)'); });
       still = still.filter(s => { return CACHE.quotes[s] && CACHE.quotes[s].stale || !CACHE.quotes[s]; });
       CACHE.quoteStatus = { t: Date.now(), total: syms.length, ok: syms.length - still.length, failed: still };
       quoteProgress = null;
@@ -278,7 +278,7 @@ function applyExchangeQuote(ys, q) {
   if (!nq.name && q.name) nq.name = q.name;
   if (q.isin) nq.isin = q.isin;
   delete nq.stale;
-  CACHE.quotes[ys] = nq; logCandle(ys);
+  CACHE.quotes[ys] = nq; gotPrice(ys); logCandle(ys);
 }
 // 2.19.1: keep each day's real candle (open / high / low / close / volume) from exchange quotes for the scans: { ys: { day: [o,h,l,c,v] } }; 2.19.6: last 60 days
 var CANDLE_DAYS = 60;
@@ -397,14 +397,88 @@ function clockIST(ms) {
   return d.toLocaleString('en-IN', o).replace(/\b(am|pm)\b/, x => { return x.toUpperCase(); });
 }
 var VIA_LABEL = { breeze: 'Breeze', custom: 'API', relay: 'relay', direct: '' };
-function srcName(q) { if (!q) return ''; const n = q.src === 'nse' ? 'NSE' : (q.src === 'bse' ? 'BSE' : 'Yahoo'); const v = (q.src === 'nse' || q.src === 'bse') && q.via && VIA_LABEL[q.via] ? ` (${VIA_LABEL[q.via]})` : ''; return n + v; }
+function srcName(q) { if (!q) return ''; const n = q.src === 'upstox' ? ('Upstox' + (q.seg ? ' ' + q.seg : '')) : (q.src === 'nse' ? 'NSE' : (q.src === 'bse' ? 'BSE' : 'Yahoo')); const v = (q.src === 'nse' || q.src === 'bse') && q.via && VIA_LABEL[q.via] ? ` (${VIA_LABEL[q.via]})` : ''; return n + v; }
 function srcLabel(q) {
   if (!q || !isFinite(q.price)) return '';
   const ex = q.src === 'nse' || q.src === 'bse';
   const fresh = ex && C.isMarketOpen() && Date.now() - (q.time || 0) < 20 * 60000;
+  if (q.src === 'upstox') return srcName(q) + ' · ' + clockIST(q.time) + (q.stale ? ' · ' + bi('not today', 'आज का नहीं') : '');
   return srcName(q) + (ex ? (fresh ? ' live' : '') : ' ~15m') + ' · ' + clockIST(q.time) + (q.stale ? ' · old' : '');
 }
 function srcTag(q) { const l = srcLabel(q); return l ? `<span class="src src-${esc(q.src || 'yahoo')}">${esc(l)}</span>` : ''; }
+// ---------------- 6.19: where prices come from ----------------
+// ONE place to change the order: the first source that can price a stock wins, the next one takes the rest.
+//   'upstox' = the read-only Upstox Analytics Token (exchange snapshots, keyed by ISIN; js/app/upstox.js)
+//   'yahoo'  = the public Yahoo route through the relay (the only source before 6.19)
+var PRICE_SOURCE_ORDER = ['upstox', 'yahoo'];
+function priceSourceOrder() {
+  const s = (S && S.settings && S.settings.priceSource) || 'auto';
+  if (s === 'yahoo') return ['yahoo'];
+  if (s === 'upstox') return ['upstox'];
+  return PRICE_SOURCE_ORDER.slice();
+}
+function sourceWanted(k) { return priceSourceOrder().indexOf(k) >= 0; }
+function upstoxWanted() { return sourceWanted('upstox') && !!(window.Upstox && Upstox.ready()); }
+var UPX = { running: false, lastRun: 0, ok: 0, fail: 0, err: '' };
+// stocks Upstox should price this cycle: keyed by ISIN, so a renamed / demerged stock keeps working
+function upstoxDue(only) {
+  const ttl = quoteTtl();
+  const seen = {};
+  const list = [];
+  S.holdings.forEach(h => {
+    if (h.type !== 'stock' || !h.symbol) return;
+    const ys = C.yahooSymbol(h.symbol, h.exchange);
+    if (seen[ys]) return;
+    seen[ys] = 1;
+    if (only && only.indexOf(ys) < 0) return;
+    const key = Upstox.keyFor(h);
+    if (!key) return;
+    const q = CACHE.quotes[ys];
+    if (q && q.src === 'upstox' && Date.now() - (+q.ts || 0) < ttl) return;
+    list.push({ ys: ys, key: key });
+  });
+  return list.slice(0, 400);
+}
+function refreshUpstox(force, only) {
+  if (!upstoxWanted() || UPX.running) return Promise.resolve([]);
+  const due = upstoxDue(only);
+  if (!due.length) return Promise.resolve([]);
+  UPX.running = true;
+  return Upstox.quotes(due).then(r => {
+    const priced = [];
+    Object.keys(r.quotes || {}).forEach(ys => { applyExchangeQuote(ys, r.quotes[ys]); priced.push(ys); });
+    const why = (r.errors && r.errors.__all) || '';
+    due.forEach(x => { if (priced.indexOf(x.ys) < 0) noPrice(x.ys, why || 'Upstox gave no price for this stock'); });
+    UPX.running = false; UPX.lastRun = Date.now(); UPX.ok = priced.length; UPX.fail = due.length - priced.length; UPX.err = why;
+    if (priced.length) saveCache();
+    return priced;
+  }, e => {
+    UPX.running = false; UPX.lastRun = Date.now(); UPX.ok = 0; UPX.fail = due.length;
+    UPX.err = Upstox.redact((e && e.message) || e);
+    due.forEach(x => noPrice(x.ys, UPX.err));
+    return [];
+  });
+}
+// a stock that ended a refresh with no price: remembered so the row can say so, never shown as today's price
+function noPrice(ys, why) {
+  CACHE.noprice = CACHE.noprice || {};
+  CACHE.noprice[ys] = { t: Date.now(), why: String(why || '').slice(0, 160) };
+}
+function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; }
+// what a row says under its price: which source gave it and when, or why there is no price today.
+// A price from an earlier session keeps its own date, so yesterday's number is never passed off as today's.
+function priceStamp(q, ys) {
+  const hasP = !!(q && +q.price > 0);
+  if (!hasP) {
+    const np = CACHE.noprice && CACHE.noprice[ys];
+    return { ok: false, today: false, src: '', text: (np ? bi('No price today', 'आज भाव नहीं आया') : bi('No price yet', 'अभी भाव नहीं आया')), why: np ? np.why : '' };
+  }
+  const today = istDayKey(q.time) === istDayKey(Date.now());
+  const src = srcName(q);
+  const when = clockIST(q.time);
+  if (!today) return { ok: false, today: false, src: src, text: src + ' · ' + bi('not today', 'आज का नहीं') + ' · ' + when, why: '' };
+  return { ok: true, today: true, src: src, text: src + ' · ' + bi('updated', 'अपडेट') + ' ' + when, why: '' };
+}
 
 function refreshAll(opts) {
   opts = opts || {};
@@ -427,8 +501,13 @@ function refreshAll(opts) {
   let errs = 0;
   const onProg = refreshDashboardPriceStatus;
   if (WEB) loadIndices(opts.force);
-  const p1 = WEB ? fetchQuotesWeb(syms, onProg).then(n => { errs += n; }, () => { errs += syms.length; })
-    : pool(syms, 4, s => { return fetchQuote(s).catch(() => { errs++; }); });
+  // 6.19: the Upstox token first (one request for the whole portfolio), then the public route for whatever is left
+  const p1 = refreshUpstox(opts.force, syms).then(priced => {
+    const rest = sourceWanted('yahoo') ? syms.filter(s => { return priced.indexOf(s) < 0; }) : [];
+    if (!rest.length) { if (priced.length) refreshDashboardPriceStatus(); return 0; }
+    return WEB ? fetchQuotesWeb(rest, onProg).then(n => { errs += n; }, () => { errs += rest.length; })
+      : pool(rest, 4, s => { return fetchQuote(s).catch(() => { errs++; }); });
+  });
   const p2 = pool(navCodes, 4, c => { return fetchNav(c).catch(() => { return `fail:${c}`; }); }).then(res => {
     const failed = res.filter(r => { return typeof r === 'string'; }).map(r => { return r.slice(5); });
     if (failed.length) return fetchAmfi(failed).catch(() => { errs++; });

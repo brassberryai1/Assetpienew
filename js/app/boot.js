@@ -118,6 +118,8 @@ function boot() {
   setTab(tab);const stale = !CACHE.lastRefresh || Date.now() - CACHE.lastRefresh > 60000;exposeBridge();if (stale) refreshAll();/* 3.13: prices start right after the first render */ renderDrawerScope();renderInstallTop();
   acctBoot(); // 2.9.0: account sign-in screen when this device has an account
   hideSplash(false, showAppLock); // show the app PIN / fingerprint prompt only after the opening screen
+  // 6.19: the Upstox token door (face / fingerprint, or the passcode) once per app open, and only when a token is stored
+  if (window.Upstox) setTimeout(() => { Upstox.boot(); }, 1400);
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="unlockkeys"]'); if (b) { e.preventDefault(); unlockKeys(() => { refreshAll({ force: true }); }); } });
   if (/[?&]code=/.test(location.search)) setTimeout(finishDropboxAuth, appLocked ? 0 : 300);
   setupBack();

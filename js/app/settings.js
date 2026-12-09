@@ -584,11 +584,12 @@ function openAbout() {
 // =====================================================================
 function apiKeysSummary() {
   if (!window.Secure) return 'Not available in this browser';
-  if (!Secure.vault.exists()) return 'Add ICICI Breeze / NSE / BSE / custom keys for live prices';
-  if (!Secure.vault.isUnlocked()) return '🔒 Locked · tap to manage';
+  const upx = (window.Upstox && Upstox.saved()) ? 'Upstox prices on · ' : '';   // 6.19
+  if (!Secure.vault.exists()) return upx ? (upx + 'no other keys') : 'Add ICICI Breeze / NSE / BSE / custom keys for live prices';
+  if (!Secure.vault.isUnlocked()) return upx + '🔒 other keys locked · tap to manage';
   const ks = Secure.vault.get().keys;
   const on = ks.filter(LiveData.usable).length;
-  return ks.length + ' key' + (ks.length === 1 ? '' : 's') + ' · ' + on + ' in use';
+  return upx + ks.length + ' key' + (ks.length === 1 ? '' : 's') + ' · ' + on + ' in use';
 }
 function maskSecret(v) { v = String(v || ''); if (!v) return '—'; return v.length <= 6 ? '••••' : v.slice(0, 3) + '••••' + v.slice(-3); }
 function personNames(scope) {
@@ -596,15 +597,70 @@ function personNames(scope) {
   const n = (S.persons || []).filter(p => { return scope.indexOf(p.id) >= 0; }).map(p => { return p.name; });
   return n.length ? n.join(', ') : 'No one selected';
 }
+// 6.19: the Upstox token card and its price-source choice. It is deliberately outside the key-vault gate: the token
+// has its own passcode and works whether or not the old API-key vault is set up.
+function upstoxCardHtml() {
+  if (!window.Upstox) return '';
+  let x = '';
+  // 6.19: Upstox Analytics Token (read-only prices, encrypted behind his own passcode + face/fingerprint) and the one
+  // place the price source is chosen
+  const upSaved = Upstox.saved();
+  const upLocked = Upstox.locked();
+  const upBio = Upstox.bioOn();
+  const upLast = Upstox.last();
+  const pxSrc = (S.settings.priceSource || 'auto');
+  x += `<div class="card"><h3>Upstox prices ${(upSaved ? `<span class="badge">${(upLocked ? 'locked' : 'on')}</span>` : '')}</h3>`;
+  x += '<p class="hint">Your Upstox <b>Analytics Token</b>: free, read-only, generated once at account.upstox.com/developer/apps (Analytics tab) and valid for a year. Prices only: it cannot see holdings or place orders. The token is encrypted on this device with a passcode you set, and face / fingerprint can open it; it is never in a backup, a sync, an export, a log or a message, and it is not copied to your other devices.</p>';
+  if (upSaved) {
+    x += `<div class="key-meta">Token saved, encrypted${(upBio ? (Upstox.bioPrf() ? ' · face / fingerprint (key from the device)' : ' · face / fingerprint on') : ' · passcode only')}${(upLocked ? ' · locked until you open it' : '')}${(upLast.t ? ` · last run ${clockIST(upLast.t)}: ${upLast.ok} priced${(upLast.fail ? `, ${upLast.fail} without a price` : '')}` : '')}${(upLast.err ? `<br><span class="warn-t">${esc(Upstox.redact(upLast.err))}</span>` : '')}</div>`;
+  } else {
+    x += '<div class="key-meta">No token yet: prices come from the public Yahoo route, and every row says so.</div>';
+  }
+  x += '<div class="row gap wrap mt">';
+  x += `<button class="btn sm grow" id="upxSet" type="button">${(upSaved ? 'Replace token' : 'Add Analytics Token')}</button>`;
+  if (upSaved && upLocked) x += '<button class="btn sm grow" id="upxUnlock" type="button">🔓 Open it</button>';
+  if (upSaved && !upLocked) x += '<button class="btn sm ghost grow" id="upxTest" type="button">⚡ Test</button>';
+  x += '</div>';
+  if (upSaved) {
+    x += '<div class="row gap wrap mt">';
+    if (Upstox.bioSupported()) x += `<button class="btn sm ghost grow" id="upxBio" type="button">${(upBio ? '👆 Face / fingerprint on ✓ (tap to turn off)' : '👆 Open with face / fingerprint')}</button>`;
+    if (!upLocked) x += '<button class="btn sm ghost grow" id="upxPass" type="button">🔑 Change passcode</button>';
+    x += '<button class="btn sm ghost grow" id="upxDel" type="button">🗑 Remove token</button></div>';
+  }
+  x += '<div class="pre-out" id="upxOut" hidden></div>';
+  x += `<div class="field mt"><label for="pxSrc">Price source</label><select id="pxSrc"><option value="auto"${(pxSrc === 'auto' ? ' selected' : '')}>Auto · Upstox first, Yahoo for anything it misses</option><option value="upstox"${(pxSrc === 'upstox' ? ' selected' : '')}>Upstox only</option><option value="yahoo"${(pxSrc === 'yahoo' ? ' selected' : '')}>Yahoo only (public route)</option></select><div class="hint">Every price in the app says which source gave it and when it arrived. With "Upstox only", a stock without an Upstox price shows "no price today" instead of another source's number.</div></div></div>`;
+  return x;
+}
+function wireUpstox(el) {
+  if (!window.Upstox) return;
+  // 6.19: Upstox token + price source
+  if ($('#pxSrc', el)) $('#pxSrc', el).onchange = function () { S.settings.priceSource = this.value; save(); toast('Price source saved'); render(true); };
+  if ($('#upxSet', el)) $('#upxSet', el).onclick = () => { Upstox.promptSetup(); };
+  if ($('#upxUnlock', el)) $('#upxUnlock', el).onclick = () => { Upstox.promptUnlock(() => { render(true); }); };
+  if ($('#upxPass', el)) $('#upxPass', el).onclick = () => { Upstox.promptChange(); };
+  if ($('#upxBio', el)) $('#upxBio', el).onclick = () => {
+    if (Upstox.bioOn()) { Upstox.bioOff(); toast('Face / fingerprint unlock off for the token'); render(true); return; }
+    Upstox.bioEnrol().then(r => { toast(r.prf ? 'Face / fingerprint unlock on' : 'Fingerprint unlock on (passcode key on this device)'); render(true); }, e => { toast(Upstox.redact((e && e.message) || e)); });
+  };
+  if ($('#upxTest', el)) $('#upxTest', el).onclick = () => {
+    const out = $('#upxOut', el); out.hidden = false; out.textContent = 'Testing…';
+    Upstox.test().then(r => { out.textContent = '✅ ' + Upstox.redact(r.text); refreshAll({ force: true }); }, e => { out.textContent = '❌ ' + Upstox.redact((e && e.message) || e); });
+  };
+  if ($('#upxDel', el)) $('#upxDel', el).onclick = () => {
+    confirmBox('Remove the Upstox token from this device? Prices go back to the public Yahoo route.', () => { Upstox.clearToken(); toast('Upstox token removed'); render(true); });
+  };
+}
 function renderApiKeys(el) {
   let x = '';
   if (!window.Secure || !window.LiveData || !(window.crypto && crypto.subtle)) {
     el.innerHTML = '<div class="card">This browser cannot encrypt data (needs https and a modern browser), so API keys cannot be stored here.</div>'; return;
   }
+  x += upstoxCardHtml();
   x += '<div class="card soft hint">🔐 Keys are encrypted on this device with AES-256-GCM using a key derived from your vault passphrase (PBKDF2, 310 000 rounds). They are never uploaded anywhere: each key is sent only to the provider or relay URL you set for it. Every person and folder in the family uses the same keys for their prices.</div>';
   if (!Secure.vault.exists()) {
     x += '<div class="card"><h3>Set up the key vault</h3><p class="hint">Choose a passphrase (8+ characters) to encrypt your API keys. It is not stored anywhere: if you forget it, the keys have to be entered again (your portfolio is not affected).</p><button class="btn block" id="kvSetup" type="button">Create key vault</button></div>';
     el.innerHTML = x + liveHelpHtml();
+    wireUpstox(el);
     $('#kvSetup', el).onclick = () => {
       passPrompt('Key-vault passphrase', 'Encrypts your API keys on this device.', { confirm: true, min: 8, okText: 'Create', note: 'Tip: a short sentence is easy to remember and strong.' }, (pass, done) => {
         Secure.vault.setup(pass).then(() => { done(); toast('Key vault created'); render(true); }, e => { done(e.message); });
@@ -615,6 +671,7 @@ function renderApiKeys(el) {
   if (!Secure.vault.isUnlocked()) {
     x += `<div class="card"><h3>🔒 API keys are locked</h3><p class="hint">Unlock to view, add or use keys. Live prices with your keys run only while the vault is unlocked (until the app is closed or you lock it).</p><button class="btn block" id="kvUnlock" type="button">Unlock${(Secure.vault.hasBio() ? ' (fingerprint or passphrase)' : '')}</button></div>`;
     el.innerHTML = x + liveHelpHtml();
+    wireUpstox(el);
     $('#kvUnlock', el).onclick = () => { unlockKeys(() => { render(true); }); };
     return;
   }
@@ -657,6 +714,7 @@ function renderApiKeys(el) {
       }, e => { out.textContent = `❌ ${e.message}`; });
     };
   });
+  wireUpstox(el);
   $('#kAdd', el).onclick = () => { openKeyForm(null); };
   $('#kRefresh', el).onclick = () => { refreshAll({ force: true }).then(() => { render(true); }); };
   $('#kvLock', el).onclick = () => { Secure.vault.lock(); toast('API keys locked'); render(true); };

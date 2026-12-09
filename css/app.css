@@ -2976,3 +2976,9 @@ button.scn-tap{border:0;font:inherit;text-align:left;cursor:pointer;width:100%}
 .scn-go{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:22px;line-height:1;opacity:.7;pointer-events:none}
 .kpi .scn-go{color:#fff;opacity:.85}
 .nav-route-group .nav-grp-chev{pointer-events:auto;cursor:pointer}
+
+/* 6.19: the line under a price - source and the time it arrived, or why there is no price today */
+.px-stamp { display: block; font-size: 10.5px; line-height: 1.35; opacity: .72; font-weight: 600; }
+.px-stamp.bad { color: var(--warn); opacity: 1; }
+.li-px .px-stamp { margin-top: 1px; }
+td .px-stamp { font-size: 9.5px; opacity: .7; }

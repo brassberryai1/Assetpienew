@@ -1744,7 +1744,7 @@
       persons: seedPersons(),
       members: [{ id: 'self', name: 'Rajiv Dugar · Main', relation: 'Self', color: '#4f7cff', personId: 'p_rajiv', kind: 'demat', broker: '' }],
       holdings: [],
-      settings: { theme: 'auto', autoRefresh: true, sort: 'value', sortDir: 'desc', liveExchange: true, dataStyle: 'heat' }
+      settings: { theme: 'auto', autoRefresh: true, sort: 'value', sortDir: 'desc', liveExchange: true, dataStyle: 'heat', priceSource: 'auto' }
     };
   }
 

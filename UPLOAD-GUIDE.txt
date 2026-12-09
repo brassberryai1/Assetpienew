@@ -1,7 +1,7 @@
-MarketView 6.18 - how to put it on your GitHub repo
+MarketView 6.19 - how to put it on your GitHub repo
 =====================================================
 
-This zip is the whole app. You can go straight from any older version (for example the live 6.15) to 6.18 in one
+This zip is the whole app. You can go straight from any older version (for example the live 6.18) to 6.19 in one
 upload. You do not need to install 4.19 ... 5.01 first: every file in this zip replaces the old one.
 
 BEFORE YOU START (2 minutes, protects your data)
@@ -9,14 +9,14 @@ BEFORE YOU START (2 minutes, protects your data)
      (Drive or WhatsApp to yourself). Your data stays on the phone either way; this is only a safety copy.
 
 UPLOAD
- 1. Unzip this file on your computer. You get a folder: market-view-6.18.
+ 1. Unzip this file on your computer. You get a folder: market-view-6.19.
 
  2. On github.com, sign in as brassberryai1 and open the Assetpienew repo
     (that is the repo your phone app uses today; assetspie-plus is the old 4.18 copy).
 
  3. Click "Add file" (near the top right) and choose "Upload files".
 
- 4. Open the unzipped market-view-6.18 folder on your computer, select
+ 4. Open the unzipped market-view-6.19 folder on your computer, select
     everything inside it, and drag it all into the GitHub page.
     Wait until every file finishes uploading.
     If GitHub stops at about 100 files, upload in rounds: first the folders js and css, then img, lib, data,
@@ -29,11 +29,11 @@ UPLOAD
 
 AFTER UPLOAD
  6. Wait a minute, then open https://brassberryai1.github.io/Assetpienew/version.json
-    It must show "version": "6.18". If it still shows the old number, wait two more minutes and refresh.
+    It must show "version": "6.19". If it still shows the old number, wait two more minutes and refresh.
 
  7. Open https://brassberryai1.github.io/Assetpienew/ and hard-refresh (Ctrl+Shift+R).
     On the phone: open the app, go to Settings > Check for updates and tap Update now, then close and reopen.
-    Menu > About should say 6.18.
+    Menu > About should say 6.19.
 
  8. Quick check (1 minute): the opening picture shows, Home loads, Settings > Opening cover opens, a stock detail
     opens, Signals shows the Lean column. If anything looks wrong, tell me what you see; your data is not touched.
@@ -47,4 +47,4 @@ opening cover picker (royal and metallic covers or your own photo) and some spee
 this same zip: Buy / Sell leans, the sleek Samsung-style edge panel, simple menu with sub menus, Compact / Detail
 view, 12 more candle patterns, weekly candles, trend and volume signals, pattern alerts, candle charts with
 track record, CSV / Excel export, price alerts, the evening summary with WhatsApp share, key-event news flags,
-a per-person capital gains table and two Editorial themes. 6.01 adds twelve new themes (glass, soft 3D, neumorphic, brushed silver, rail menu) with a gauge for today's move; nothing else changes. 6.02 adds an optional Dial layout (big round day P&L dial, round rail and buttons). 6.10 adds six new looks (Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism, Meadow Coral), a simple three-group menu, a Scans screen (43 price, technical and volume scans with counts and CSV export), a Market Breadth screen, and a Nifty gauge plus goal ring on Home for the new looks. 6.11 groups the Navigate sheet (red centre button) the same way as the menu. 6.12 turns the grouped menu on for older installs whose saved settings still had the full flat menu. 6.13 adds a one-line meaning under each scan (since 6.17 in proper Hindi or plain English, never Roman-script Hindi), green / red row tints by the day move, tappable breadth numbers that open their stock lists, a friendlier phone back button (sheet first, then screen, then Home, then a press-back-again hint) and a clearer Suggestions note when a fresh signal appears inside a downtrend. 6.14 fixes the simple menu so My Portfolio, Market and Analytics open their own screens from the Navigate sheet (Reports, with 52-week, movers and volume, is reachable again), adds a clear tap sign on the breadth numbers and shows the right screen names in the top bar. 6.15 added an explicit "Reports" tile inside the Analytics group of the Navigate sheet. 6.16 makes the Sensex and Nifty 50 boxes under the Today card on Home round: a dark circle with a ring around it (Ice Squircle theme). 6.17 removes every Hinglish (Roman-script Hindi) line from the app: the meaning line under each scan is now proper Hindi in Devanagari or plain English, and Settings > Behaviour > Language / भाषा picks which. 6.18 fixes the theme picker: the six 6.10 themes (Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism, Meadow Coral) now show their preview picture on the card instead of an empty box.
+a per-person capital gains table and two Editorial themes. 6.01 adds twelve new themes (glass, soft 3D, neumorphic, brushed silver, rail menu) with a gauge for today's move; nothing else changes. 6.02 adds an optional Dial layout (big round day P&L dial, round rail and buttons). 6.10 adds six new looks (Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism, Meadow Coral), a simple three-group menu, a Scans screen (43 price, technical and volume scans with counts and CSV export), a Market Breadth screen, and a Nifty gauge plus goal ring on Home for the new looks. 6.11 groups the Navigate sheet (red centre button) the same way as the menu. 6.12 turns the grouped menu on for older installs whose saved settings still had the full flat menu. 6.13 adds a one-line meaning under each scan (since 6.17 in proper Hindi or plain English, never Roman-script Hindi), green / red row tints by the day move, tappable breadth numbers that open their stock lists, a friendlier phone back button (sheet first, then screen, then Home, then a press-back-again hint) and a clearer Suggestions note when a fresh signal appears inside a downtrend. 6.14 fixes the simple menu so My Portfolio, Market and Analytics open their own screens from the Navigate sheet (Reports, with 52-week, movers and volume, is reachable again), adds a clear tap sign on the breadth numbers and shows the right screen names in the top bar. 6.15 added an explicit "Reports" tile inside the Analytics group of the Navigate sheet. 6.16 makes the Sensex and Nifty 50 boxes under the Today card on Home round: a dark circle with a ring around it (Ice Squircle theme). 6.17 removes every Hinglish (Roman-script Hindi) line from the app: the meaning line under each scan is now proper Hindi in Devanagari or plain English, and Settings > Behaviour > Language / भाषा picks which. 6.18 fixes the theme picker: the six 6.10 themes (Onyx Gold, Slate Navy, Dusk Sunset, Harbor Beige, Prism, Meadow Coral) now show their preview picture on the card instead of an empty box. 6.19 adds prices from your Upstox account: paste the free read-only Analytics Token once in Menu > API keys & live data > Upstox prices and every stock is priced by Upstox, with Yahoo kept as the fallback; every price now shows its source and the time it arrived, or says there is no price today.

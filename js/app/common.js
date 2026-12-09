@@ -5,6 +5,8 @@
 // 6.17: the language for the few lines the app writes in Hindi or English (the one-line meaning under each scan).
 // 'hi' = proper Hindi in Devanagari, 'en' = English. Never Roman-script Hindi (Hinglish). Settings > Behaviour > Language.
 function appLang() { return S && S.settings && S.settings.lang === 'en' ? 'en' : 'hi'; }
+// 6.19: two-word strings for the price lines, in the app's own language setting (never Roman-script Hindi)
+function bi(en, hi) { return appLang() === 'hi' ? hi : en; }
 function setAppLang(l) { S.settings.lang = (l === 'en' ? 'en' : 'hi'); saveUi(); }
 function mfRatingOf(h) {
   const m = CACHE.mfr || {};

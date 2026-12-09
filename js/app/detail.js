@@ -177,7 +177,9 @@ function stockDetailInto(body, entry, h, o) {
       let x = `<div class="card"><div class="row between"><div><div class="muted small">${esc(ys)} · ${esc(h.exchange || 'NSE')}${(h.isin ? ` · ISIN ${esc(h.isin)}` : '')}${(h.bseCode ? ` · BSE ${esc(h.bseCode)}` : '')}${(h.position === 'short' ? ' · <span class="badge short">SHORT</span>' : '')}</div>`;
       x += `<div style="font-size:28px;font-weight:800;margin-top:4px">${(m.hasPrice ? C.fmtINR(m.price) : '—')}</div>`;
       if (q && q.prevClose > 0 && q.price > 0) x += `<div class="${cls(q.price - q.prevClose)}" style="font-weight:600">${sgn(q.price - q.prevClose, v => { return C.fmtNum(v, 2); })} (${C.fmtPct((q.price - q.prevClose) / q.prevClose * 100)}) today</div>`;
-      x += `<div class="psrc">${(q ? srcTag(q) + (q.src === 'yahoo' || !q.src ? ' <span class="muted">Yahoo Finance may be delayed ~15 min</span>' : '') + (q.stale ? ' · <span class="warn-t">last known (refresh failed)</span>' : '') : '<span class="warn-t">No price yet: valued at cost</span>')}</div>`;
+      // 6.19: source + when the price arrived, in the app's language; an older price keeps its own date
+      const stamp = priceStamp(q, ys);
+      x += `<div class="psrc"><span class="px-stamp${(stamp.ok ? '' : ' bad')}"${(stamp.why ? ` title="${esc(stamp.why)}"` : '')}>${esc(stamp.text)}</span>${(q && (q.src === 'yahoo' || !q.src) ? ' <span class="muted">· Yahoo Finance may be delayed ~15 min</span>' : '')}</div>`;
       x += `<div class="psrc" id="bseLive"><button class="btn sm ghost" id="bseBtn" type="button">⚡ Get live ${(isBseScrip(h) || !nseAvailable() ? 'BSE' : 'NSE / BSE')} price now</button></div>`;
       x += '</div></div>';
       x += `<div class="chips" style="margin-top:12px">${[['1d', '1D'], ['5d', '5D'], ['1mo', '1M'], ['6mo', '6M'], ['1y', '1Y'], ['5y', '5Y']].map(rg => { return `<button class="chip${(range === rg[0] ? ' on' : '')}" data-rg="${rg[0]}">${rg[1]}</button>`; }).join('')}</div>`;
