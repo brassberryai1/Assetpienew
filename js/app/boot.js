@@ -121,6 +121,9 @@ function boot() {
   // 6.19: the Upstox token door (face / fingerprint, or the passcode) once per app open, and only when a token is stored
   if (window.Upstox) setTimeout(() => { Upstox.boot(); }, 1400);
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="unlockkeys"]'); if (b) { e.preventDefault(); unlockKeys(() => { refreshAll({ force: true }); }); } });
+  // 6.20: the footer's Upstox lines
+  document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="unlockupstox"]'); if (b && window.Upstox) { e.preventDefault(); Upstox.promptUnlock(() => { render(true); }); } });
+  document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-act="upstoxretry"]'); if (b) { e.preventDefault(); refreshAll({ force: true }); } });
   if (/[?&]code=/.test(location.search)) setTimeout(finishDropboxAuth, appLocked ? 0 : 300);
   setupBack();
   setTimeout(notifyDueFds, 2500);

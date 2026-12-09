@@ -242,3 +242,14 @@ html[data-theme="sandring"] body.layout-dial .dn-day, html[data-theme="graphitek
 .tb-back { display: none; }
 body:not(.on-home).nav-style-rail .tb-back, body:not(.on-home).nav-style-rudder .tb-back, body:not(.on-home).nav-style-tabs .tb-back,
 body:not(.on-home).nav-style-fab .tb-back, body:not(.on-home).nav-style-overflow .tb-back { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; margin-right: 2px; color: var(--text); }
+
+/* 6.20 fix: on a phone the side-panel pull tab was a 6 px hairline flush against the right edge (theme kit CSS),
+   which read as a clipped card floating at the edge. Make it a real handle with a gap from the edge, so the whole
+   shape is inside the viewport and it is obvious it is a control. The rail itself is unchanged. */
+@media (max-width: 999px) {
+  html body .side-panel { padding-right: 7px; }
+  html body .side-panel .sp-tab { width: 14px; height: 76px; border-radius: 999px; opacity: .92;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .18), 0 0 0 1px rgba(255, 255, 255, .5) inset; }
+  body.sp-open .side-panel .sp-tab { width: 12px; opacity: .45; }
+  html body .side-panel .sp-tab::after { left: -34px; } /* keep a 48 px touch target */
+}

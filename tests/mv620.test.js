@@ -1,0 +1,159 @@
+/* node tests/mv620.test.js - 6.20: the two defects Rajiv reported from his phone.
+ * 1. the side-panel pull tab was a 6 px hairline stuck to the right edge and read as a card cut off by the screen;
+ * 2. the price footer counted Upstox prices as Yahoo, and said nothing when a saved Upstox token was locked or came
+ *    back with no prices. The footer tests below run the real functions out of the shipped source. */
+'use strict';
+var assert = require('assert'), fs = require('fs'), path = require('path');
+var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSync(path.join(root, f), 'utf8'); };
+var fails = 0;
+function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
+
+check('the pull tab is a visible handle inside the viewport, not a hairline at the edge', function () {
+  var css = rd('css/layout-dial.css');
+  var i = css.indexOf('6.20 fix: on a phone the side-panel pull tab');
+  assert.ok(i > 0, 'the fix block is there');
+  var block = css.slice(i);
+  assert.ok(/@media \(max-width: 999px\)/.test(block), 'phones only');
+  assert.ok(/html body \.side-panel \{ padding-right: 7px; \}/.test(block), 'a gap from the edge, so the whole shape is on screen');
+  assert.ok(/\.sp-tab \{ width: 14px; height: 76px; border-radius: 999px;/.test(block), 'a pill, not a 6 px strip');
+  assert.ok(/\.sp-tab::after \{ left: -34px; \}/.test(block), 'the 48 px touch target is kept');
+  assert.ok(!/width: 6px/.test(block), 'no hairline left behind');
+});
+
+check('the handle fix is in the last stylesheet, so it wins over the theme kit', function () {
+  var html = rd('index.html');
+  var order = (html.match(/href="(css\/[^"]+)"/g) || []).map(function (h) { return h.replace(/^href="/, '').replace(/"$/, ''); });
+  assert.ok(order.indexOf('css/kits-4-21.css') >= 0 && order.indexOf('css/layout-dial.css') >= 0);
+  assert.ok(order.indexOf('css/layout-dial.css') > order.indexOf('css/kits-4-21.css'), 'layout-dial.css loads after the kit');
+  assert.strictEqual(order[order.length - 1], 'css/layout-dial.css', 'and it is the last sheet');
+});
+
+check('the footer counts Upstox as Upstox, and a Yahoo quote as Yahoo', function () {
+  var src = rd('js/app/shell.js');
+  var fnText = src.slice(src.indexOf('function priceMixText()'), src.indexOf('function showUnpriced()'));
+  assert.ok(fnText.length > 200, 'priceMixText found');
+  var S = { holdings: [
+    { type: 'stock', symbol: 'RELIANCE', exchange: 'NSE' },
+    { type: 'stock', symbol: 'TCS', exchange: 'NSE' },
+    { type: 'stock', symbol: 'SUNDARAM', exchange: 'BSE' }
+  ] };
+  var CACHE = { quotes: { 'RELIANCE.NS': { price: 100, src: 'upstox', seg: 'NSE' }, 'TCS.NS': { price: 200, src: 'nse' }, 'SUNDARAM.BO': { price: 50, src: 'yahoo' } } };
+  var C = { yahooSymbol: function (s, e) { return e === 'BSE' ? s + '.BO' : s + '.NS'; } };
+  var fn = new Function('S', 'CACHE', 'C', fnText + '\nreturn priceMixText;')(S, CACHE, C);
+  var text = fn();
+  assert.strictEqual(text, 'Prices: 1 Upstox · 1 NSE live · 1 Yahoo (~15 min delayed)', text);
+  // the old code folded anything that was not NSE/BSE into Yahoo
+  assert.ok(text.indexOf('2 Yahoo') < 0, 'Upstox is not counted as Yahoo any more');
+});
+
+check('a saved but locked token, and a token that priced nothing, are both surfaced', function () {
+  var src = rd('js/app/prices.js');
+  var fnText = src.slice(src.indexOf('function priceSourceStatus()'), src.indexOf('function refreshUpstox('));
+  assert.ok(fnText.length > 100, 'priceSourceStatus found');
+  function run(upstox, UPX) {
+    var window = { Upstox: upstox };
+    return new Function('window', 'Upstox', 'UPX', fnText + '\nreturn priceSourceStatus;')(window, upstox, UPX);
+  }
+  var none = run({ saved: function () { return false; } }, {});
+  assert.strictEqual(none(), null, 'no token, nothing to say');
+  var locked = run({ saved: function () { return true; }, locked: function () { return true; } }, {});
+  assert.deepStrictEqual(locked(), { locked: true });
+  var broken = run({ saved: function () { return true; }, locked: function () { return false; } }, { lastRun: 1, ok: 0, err: 'Upstox did not accept the token' });
+  assert.deepStrictEqual(broken(), { err: 'Upstox did not accept the token' });
+  var fine = run({ saved: function () { return true; }, locked: function () { return false; } }, { lastRun: 1, ok: 12, err: '' });
+  assert.strictEqual(fine(), null, 'prices arrived: no warning line');
+});
+
+check('the footer buttons exist and are wired', function () {
+  var sh = rd('js/app/shell.js'), boot = rd('js/app/boot.js');
+  assert.ok(/data-act="unlockupstox"/.test(sh) && /Upstox token locked: tap to open it/.test(sh));
+  assert.ok(/data-act="upstoxretry"/.test(sh) && /Upstox gave no prices: \$\{esc\(upxS\.err\)\}/.test(sh), 'the reason is escaped, and comes from the redacted error');
+  assert.ok(/closest\('\[data-act="unlockupstox"\]'\)/.test(boot) && /Upstox\.promptUnlock\(/.test(boot), 'locked line opens the token');
+  assert.ok(/closest\('\[data-act="upstoxretry"\]'\)/.test(boot) && /refreshAll\(\{ force: true \}\)/.test(boot), 'retry line refreshes');
+});
+
+check('version 6.20 everywhere', function () {
+  var v = JSON.parse(rd('version.json'));
+  assert.strictEqual(v.version, '6.20');
+  assert.strictEqual(v.history[0].version, '6.20');
+  assert.ok(v.notes[0].indexOf('pull tab') > 0, 'notes describe the fix');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.20'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.20'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.20') === 0);
+  assert.ok(rd('README.md').indexOf('## New in 6.20') > 0 && rd('README.md').indexOf('### Also in 6.19') > 0);
+  var g = rd('UPLOAD-GUIDE.txt');
+  assert.ok(g.indexOf('MarketView 6.20') === 0 && g.indexOf('market-view-6.20') > 0 && g.indexOf('"version": "6.20"') > 0);
+  assert.ok(g.indexOf('6.19') > 0, 'the guide still explains what 6.19 brought');
+});
+
+
+/* ---------- 6.20: both segments, and a reason for every holding that came back empty ---------- */
+var upSrc = rd('js/app/upstox.js'), upPending = [];
+function upAsync(name, fn) { var pr = fn().then(function () { console.log('ok   ' + name); }, function (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); }); upPending.push(pr); return pr; }
+function upHarness(reply) {
+  var mem = new Map();
+  var store = { getItem: function (k) { return mem.has(k) ? mem.get(k) : null; }, setItem: function (k, v) { mem.set(k, String(v)); }, removeItem: function (k) { mem.delete(k); } };
+  var win = { crypto: globalThis.crypto, localStorage: store, sessionStorage: store,
+    Core: { listedInfo: function () { return null; } },
+    Secure: { vault: { onChange: function () { } }, bio: { supported: function () { return Promise.resolve(false); }, info: function () { return null; } } } };
+  var calls = [];
+  function fetchStub(url, init) { calls.push(String(url)); return reply(url, init); }
+  new Function('window', 'fetch', upSrc)(win, fetchStub);
+  win.Upstox.calls = calls;
+  return win.Upstox;
+}
+function ok(body) { return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify(body)); } }); }
+
+check('every stock is asked for on both NSE and BSE, the held exchange first', function () {
+  var U = upHarness(function () { return ok({ status: 'success', data: {} }); });
+  assert.deepStrictEqual(U.keysFor({ isin: 'INE002A01018', exchange: 'NSE' }), ['NSE_EQ|INE002A01018', 'BSE_EQ|INE002A01018']);
+  assert.deepStrictEqual(U.keysFor({ isin: 'INE002A01018', exchange: 'BSE' }), ['BSE_EQ|INE002A01018', 'NSE_EQ|INE002A01018']);
+  assert.deepStrictEqual(U.keysFor({ symbol: 'NOSUCH' }), [], 'no ISIN, no invented key');
+  assert.ok(/No ISIN, and the symbol is not in the app/.test(U.whyNoKey({ symbol: 'NOSUCH' })), 'and it says why');
+});
+
+upAsync('a scrip that only trades on BSE still gets a price, and the row knows it is BSE', function () {
+  var U = upHarness(function (url) {
+    if (String(url).indexOf('/v3/market-quote/quotes?') >= 0) {
+      return ok({ status: 'success', data: { 'BSE_EQ:INE155A01022': { ohlc: { open: 700, high: 712, low: 690, close: 705, volume: 1000, ts: 1 }, last_price: 711.5, instrument_token: 'BSE_EQ|INE155A01022', timestamp: '2026-12-09T15:29:01.099+05:30' } } });
+    }
+    return ok({ status: 'success', data: {} });
+  });
+  return U.saveToken('TESTTOKEN0123456789abcdefghij', 'passcode-1234').then(function () {
+    return U.quotes([{ ys: 'TATAMOTORS.NS', keys: ['NSE_EQ|INE155A01022', 'BSE_EQ|INE155A01022'] }]);
+  }).then(function (r) {
+    var q = r.quotes['TATAMOTORS.NS'];
+    assert.ok(q, 'a BSE-only reply is used');
+    assert.strictEqual(q.price, 711.5);
+    assert.strictEqual(q.src, 'upstox');
+    assert.strictEqual(q.seg, 'BSE', 'the row can say which exchange answered');
+    assert.ok(U.calls[0].indexOf(encodeURIComponent('NSE_EQ|INE155A01022')) > 0, 'both keys went in one request');
+    assert.ok(U.calls[0].indexOf(encodeURIComponent('BSE_EQ|INE155A01022')) > 0);
+  });
+});
+
+upAsync('a scrip Upstox knows nothing about gets its own reason, not a silent gap', function () {
+  var U = upHarness(function () { return ok({ status: 'success', data: {} }); });
+  return U.saveToken('TESTTOKEN0123456789abcdefghij', 'passcode-1234').then(function () {
+    return U.quotes([{ ys: 'OLDCO.NS', keys: ['NSE_EQ|INE000A01001', 'BSE_EQ|INE000A01001'] }]);
+  }).then(function (r) {
+    assert.ok(/No quote on NSE or BSE/.test(r.errors['OLDCO.NS'] || ''), r.errors['OLDCO.NS']);
+    assert.strictEqual(r.quotes['OLDCO.NS'], undefined, 'no invented price');
+  });
+});
+
+check('the app keeps those reasons and can list them for him', function () {
+  var px = rd('js/app/prices.js');
+  assert.ok(/function upstoxMisses\(\)/.test(px) && /function showUpstoxMisses\(\)/.test(px));
+  assert.ok(/UPX\.reasons\[x\.ys\] = reason/.test(px), 'a reason per symbol is kept');
+  assert.ok(/UPX\.nokey\[ys\]/.test(px), 'a holding with no key at all is kept too');
+  assert.ok(/const keys = Upstox\.keysFor \? Upstox\.keysFor\(h\)/.test(px), 'the due list asks for both keys');
+  assert.ok(/id="upxMiss"/.test(rd('js/app/settings.js')), 'the settings card has the list button');
+  assert.ok(/Which \$\{upLast\.fail\} had no price, and why/.test(rd('js/app/settings.js')), 'and it says how many');
+});
+
+Promise.all(upPending).then(function () {
+  console.log(fails ? ('\n' + fails + ' failed') : '\nall passed');
+  process.exit(fails ? 1 : 0);
+});
+

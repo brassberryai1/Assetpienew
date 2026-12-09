@@ -259,6 +259,21 @@
     if (!i) return '';
     return ((h && h.exchange === 'BSE') ? 'BSE_EQ' : 'NSE_EQ') + '|' + i;
   }
+  // 6.20: ask for the scrip on BOTH segments. A stock held as NSE can be quoted only on BSE (BSE-only scrips, some
+  // SME and newly listed names, and scrips whose NSE line was suspended), and asking only NSE_EQ returned nothing
+  // for those, which showed up as "without a price" on his phone.
+  function keysFor(h) {
+    const i = isinOf(h);
+    if (!i) return [];
+    const first = ((h && h.exchange === 'BSE') ? 'BSE_EQ' : 'NSE_EQ');
+    const other = first === 'BSE_EQ' ? 'NSE_EQ' : 'BSE_EQ';
+    return [first + '|' + i, other + '|' + i];
+  }
+  // why a stock the app sent has no price: no key at all, or Upstox knows nothing for that key
+  function whyNoKey(h) {
+    const i = isinOf(h);
+    return i ? '' : "No ISIN, and the symbol is not in the app's NSE / BSE list";
+  }
 
   // ---------- replies ----------
   function apiMsg(text) {
@@ -346,8 +361,15 @@
       return Promise.resolve(out);
     }
     const byKey = {};
-    list.forEach(x => { if (x.key) byKey[x.key] = x.ys; });
-    const keys = list.map(x => { return x.key; }).filter(Boolean);
+    list.forEach(x => {
+      const ks = (x.keys && x.keys.length) ? x.keys : (x.key ? [x.key] : []);
+      ks.forEach(k => { if (k && !byKey[k]) byKey[k] = x.ys; });
+    });
+    const keys = [];
+    list.forEach(x => {
+      const ks = (x.keys && x.keys.length) ? x.keys : (x.key ? [x.key] : []);
+      ks.forEach(k => { if (k && keys.indexOf(k) < 0) keys.push(k); });
+    });
     const chunks = [];
     for (let i = 0; i < keys.length; i += MAX_KEYS) chunks.push(keys.slice(i, i + MAX_KEYS));
     return chunks.reduce((p, ks) => {
@@ -378,6 +400,12 @@
         });
       });
     }, Promise.resolve()).then(() => {
+      // every stock the app asked about that came back empty gets a reason, so the app can say it per holding
+      list.forEach(x => {
+        if (out.quotes[x.ys] || out.errors[x.ys]) return;
+        if (!((x.keys && x.keys.length) || x.key)) { out.errors[x.ys] = whyNoKey(x.h) || 'Upstox: no instrument key for this holding'; return; }
+        out.errors[x.ys] = 'No quote on NSE or BSE (delisted, renamed after a demerger, or not an equity)';
+      });
       LAST.t = Date.now(); LAST.ok = Object.keys(out.quotes).length; LAST.fail = list.length - LAST.ok; LAST.err = out.errors.__all || '';
       return out;
     });
@@ -534,6 +562,8 @@
     redact: redact,
     isinOf: isinOf,
     keyFor: keyFor,
+    keysFor: keysFor,
+    whyNoKey: whyNoKey,
     quotes: quotes,
     test: test,
     bioSupported: bioSupported,

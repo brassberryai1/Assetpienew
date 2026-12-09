@@ -257,7 +257,7 @@ check('the reset is labelled in the app language, never Roman Hindi', function (
 
 check('a stock with no price says so, and an older price is never shown as today\'s', function () {
   assert.ok(/function noPrice\(ys, why\)/.test(px));
-  assert.ok(/noPrice\(x\.ys, why/.test(px));
+  assert.ok(/noPrice\(x\.ys, reason\)/.test(px) || /noPrice\(x\.ys, why/.test(px), 'a missing price is recorded per holding with a reason');
   assert.ok(/noPrice\(s, 'Yahoo gave no price/.test(px));
   assert.ok(/function gotPrice\(ys\)/.test(px));
   var stamp = px.slice(px.indexOf('function priceStamp('), px.indexOf('function priceStamp(') + 1400);
@@ -269,15 +269,15 @@ check('a stock with no price says so, and an older price is never shown as today
   assert.ok(rd('js/app/detail.js').indexOf('priceStamp(q, ys)') > 0);
 });
 
-check('version 6.19 everywhere', function () {
+check('version 6.20 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.19');
-  assert.strictEqual(v.history[0].version, '6.19');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.19'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.19'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.19') === 0);
+  assert.strictEqual(v.version, '6.20');
+  assert.strictEqual(v.history[0].version, '6.20');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.20'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.20'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.20') === 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.19') === 0 && g.indexOf('market-view-6.19') > 0 && g.indexOf('"version": "6.19"') > 0);
+  assert.ok(g.indexOf('MarketView 6.20') === 0 && g.indexOf('market-view-6.20') > 0 && g.indexOf('"version": "6.20"') > 0);
 });
 
 Promise.all(pending).then(function () { return new Promise(function (r) { setTimeout(r, 50); }); }).then(function () {

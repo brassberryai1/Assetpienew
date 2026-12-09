@@ -419,7 +419,7 @@ function priceSourceOrder() {
 }
 function sourceWanted(k) { return priceSourceOrder().indexOf(k) >= 0; }
 function upstoxWanted() { return sourceWanted('upstox') && !!(window.Upstox && Upstox.ready()); }
-var UPX = { running: false, lastRun: 0, ok: 0, fail: 0, err: '' };
+var UPX = { running: false, lastRun: 0, ok: 0, fail: 0, err: '', nokey: {}, reasons: {} };
 // stocks Upstox should price this cycle: keyed by ISIN, so a renamed / demerged stock keeps working
 function upstoxDue(only) {
   const ttl = quoteTtl();
@@ -431,16 +431,62 @@ function upstoxDue(only) {
     if (seen[ys]) return;
     seen[ys] = 1;
     if (only && only.indexOf(ys) < 0) return;
-    const key = Upstox.keyFor(h);
-    if (!key) return;
+    const keys = Upstox.keysFor ? Upstox.keysFor(h) : [Upstox.keyFor(h)];
+    if (!keys || !keys.length) { UPX.nokey[ys] = (Upstox.whyNoKey ? Upstox.whyNoKey(h) : '') || 'Upstox: no instrument key for this holding'; return; }
     const q = CACHE.quotes[ys];
     if (q && q.src === 'upstox' && Date.now() - (+q.ts || 0) < ttl) return;
-    list.push({ ys: ys, key: key });
+    list.push({ ys: ys, key: keys[0], keys: keys, h: h });
   });
   return list.slice(0, 400);
 }
+// 6.20: what the price footer has to say about the Upstox token (locked, or saved and giving no prices), so the app
+// never quietly shows the public route while a token sits on the device.
+// 6.20: the stocks the last Upstox run could not price, with the reason for each, so the app can list them
+function upstoxMisses() {
+  const out = [];
+  const seen = {};
+  Object.keys(UPX.reasons || {}).forEach(ys => { out.push({ ys: ys, why: UPX.reasons[ys] }); seen[ys] = 1; });
+  S.holdings.forEach(h => {
+    if (h.type !== 'stock' || !h.symbol) return;
+    const ys = C.yahooSymbol(h.symbol, h.exchange);
+    if (seen[ys]) return;
+    const q = CACHE.quotes[ys];
+    if (q && q.src === 'upstox' && isFinite(q.price)) return;
+    const why = (UPX.reasons && UPX.reasons[ys]) || (CACHE.noprice && CACHE.noprice[ys] && CACHE.noprice[ys].why) || '';
+    if (!why) return;
+    seen[ys] = 1;
+    out.push({ ys: ys, why: why });
+  });
+  return out;
+}
+// 6.20: the list he can actually read: which holdings the last Upstox run could not price, and why
+function showUpstoxMisses() {
+  const rows = upstoxMisses();
+  openSheet(bi('Stocks with no Upstox price', 'जिन स्टॉक्स का Upstox भाव नहीं आया'), body => {
+    let x = '<div class="card"><p class="hint">' + bi('The holdings the last Upstox run could not price, with the reason for each. Anything the public route can price is still priced and says Yahoo on the row; a row that says "no price today" has no price from any source.', 'पिछली बार Upstox से जिन होल्डिंग्स का भाव नहीं आया, वजह के साथ। जिनका भाव सार्वजनिक रास्ते से आ सकता है वो आता रहेगा और पंक्ति पर Yahoo लिखा रहेगा; जिस पंक्ति पर "आज भाव नहीं आया" है, उसका भाव किसी भी स्रोत से नहीं आया।') + '</p>';
+    if (!rows.length) x += '<p class="muted">' + bi('Every holding was priced.', 'हर होल्डिंग का भाव आ गया।') + '</p>';
+    else {
+      x += '<div class="list">' + rows.map(r => `<div class="list-item"><div class="grow"><b>${esc(String(r.ys).replace(/\.(NS|BO)$/, ''))}</b><div class="muted small" style="white-space:normal;margin-top:2px">${esc(r.why)}</div></div></div>`).join('') + '</div>';
+      x += `<button class="btn ghost block mt" id="upxMissCopy" type="button">${bi('Copy this list', 'यह सूची कॉपी करें')}</button>`;
+    }
+    body.innerHTML = x;
+    const cp = $('#upxMissCopy', body);
+    if (cp) cp.onclick = () => {
+      const t = rows.map(r => String(r.ys).replace(/\.(NS|BO)$/, '') + ' — ' + r.why).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast(bi('Copied', 'कॉपी हो गया')), () => toast(bi('Copy did not work', 'कॉपी नहीं हो सका')));
+      else toast(bi('Copy did not work', 'कॉपी नहीं हो सका'));
+    };
+  });
+}
+function priceSourceStatus() {
+  if (!window.Upstox || !Upstox.saved()) return null;
+  if (Upstox.locked()) return { locked: true };
+  if (UPX.lastRun && UPX.ok === 0 && UPX.err) return { err: UPX.err };
+  return null;
+}
 function refreshUpstox(force, only) {
   if (!upstoxWanted() || UPX.running) return Promise.resolve([]);
+  UPX.nokey = {};
   const due = upstoxDue(only);
   if (!due.length) return Promise.resolve([]);
   UPX.running = true;
@@ -448,14 +494,23 @@ function refreshUpstox(force, only) {
     const priced = [];
     Object.keys(r.quotes || {}).forEach(ys => { applyExchangeQuote(ys, r.quotes[ys]); priced.push(ys); });
     const why = (r.errors && r.errors.__all) || '';
-    due.forEach(x => { if (priced.indexOf(x.ys) < 0) noPrice(x.ys, why || 'Upstox gave no price for this stock'); });
+    UPX.reasons = {};
+    due.forEach(x => {
+      if (priced.indexOf(x.ys) >= 0) return;
+      const one = (r.errors && r.errors[x.ys]) || '';
+      const reason = one || why || 'Upstox gave no price for this stock';
+      UPX.reasons[x.ys] = reason;
+      noPrice(x.ys, reason);
+    });
+    Object.keys(UPX.nokey || {}).forEach(ys => { UPX.reasons[ys] = UPX.nokey[ys]; });
     UPX.running = false; UPX.lastRun = Date.now(); UPX.ok = priced.length; UPX.fail = due.length - priced.length; UPX.err = why;
     if (priced.length) saveCache();
     return priced;
   }, e => {
     UPX.running = false; UPX.lastRun = Date.now(); UPX.ok = 0; UPX.fail = due.length;
     UPX.err = Upstox.redact((e && e.message) || e);
-    due.forEach(x => noPrice(x.ys, UPX.err));
+    UPX.reasons = {};
+    due.forEach(x => { UPX.reasons[x.ys] = UPX.err; noPrice(x.ys, UPX.err); });
     return [];
   });
 }

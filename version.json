@@ -1,9 +1,15 @@
 {
- "version": "6.19",
+ "version": "6.20",
  "notes": [
-  "Prices: MarketView can now take prices from your Upstox account. Paste the free read-only Analytics Token once (Settings > API keys & live data > Upstox prices) and every stock is priced by Upstox in a single request; the public Yahoo route stays as the fallback and the source is chosen in one place. Upstox keys quotes by ISIN, so a renamed or demerged stock keeps its price. Under every price the app now shows which source gave it and the time it arrived (in the app's language), and a stock with no price today says so instead of showing an older number as today's. The token is encrypted on the device, sent only to api.upstox.com, and never included in a backup, an export, a log or a message."
+  "Fixes: the side-panel pull tab on a phone was a hairline strip stuck to the right edge and looked like a card cut off by the screen; it is now a proper handle, fully inside the screen, and the shortcut rail it opens is unchanged. Upstox prices are now asked for on both NSE and BSE, so a scrip that trades only on BSE no longer comes back empty; every holding the Upstox run could not price is listed in Settings with the reason for each. The price footer no longer counts Upstox prices as Yahoo, and when the Upstox token is locked or came back with no prices the footer says so with a tap to open it or retry, instead of quietly showing the public route."
  ],
  "history": [
+  {
+   "version": "6.20",
+   "notes": [
+    "Fixes: the side-panel pull tab on a phone was a hairline strip stuck to the right edge and looked like a card cut off by the screen; it is now a proper handle, fully inside the screen, and the shortcut rail it opens is unchanged. Upstox prices are now asked for on both NSE and BSE, so a scrip that trades only on BSE no longer comes back empty; every holding the Upstox run could not price is listed in Settings with the reason for each. The price footer no longer counts Upstox prices as Yahoo, and when the Upstox token is locked or came back with no prices the footer says so with a tap to open it or retry, instead of quietly showing the public route."
+   ]
+  },
   {
    "version": "6.19",
    "notes": [

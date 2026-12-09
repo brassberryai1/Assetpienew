@@ -612,7 +612,7 @@ function upstoxCardHtml() {
   x += `<div class="card"><h3>Upstox prices ${(upSaved ? `<span class="badge">${(upLocked ? 'locked' : 'on')}</span>` : '')}</h3>`;
   x += '<p class="hint">Your Upstox <b>Analytics Token</b>: free, read-only, generated once at account.upstox.com/developer/apps (Analytics tab) and valid for a year. Prices only: it cannot see holdings or place orders. The token is encrypted on this device with a passcode you set, and face / fingerprint can open it; it is never in a backup, a sync, an export, a log or a message, and it is not copied to your other devices.</p>';
   if (upSaved) {
-    x += `<div class="key-meta">Token saved, encrypted${(upBio ? (Upstox.bioPrf() ? ' · face / fingerprint (key from the device)' : ' · face / fingerprint on') : ' · passcode only')}${(upLocked ? ' · locked until you open it' : '')}${(upLast.t ? ` · last run ${clockIST(upLast.t)}: ${upLast.ok} priced${(upLast.fail ? `, ${upLast.fail} without a price` : '')}` : '')}${(upLast.err ? `<br><span class="warn-t">${esc(Upstox.redact(upLast.err))}</span>` : '')}</div>`;
+    x += `<div class="key-meta">Token saved, encrypted${(upBio ? (Upstox.bioPrf() ? ' · face / fingerprint (key from the device)' : ' · face / fingerprint on') : ' · passcode only')}${(upLocked ? ' · locked until you open it' : '')}${(upLast.t ? ` · last run ${clockIST(upLast.t)}: ${upLast.ok} priced${(upLast.fail ? `, ${upLast.fail} without a price` : '')}` : '')}${(upLast.err ? `<br><span class="warn-t">${esc(Upstox.redact(upLast.err))}</span>` : '')}${(upLast.fail ? `<br><button class="btn sm ghost mt" id="upxMiss" type="button">🔎 Which ${upLast.fail} had no price, and why</button>` : '')}</div>`;
   } else {
     x += '<div class="key-meta">No token yet: prices come from the public Yahoo route, and every row says so.</div>';
   }
@@ -646,6 +646,7 @@ function wireUpstox(el) {
     const out = $('#upxOut', el); out.hidden = false; out.textContent = 'Testing…';
     Upstox.test().then(r => { out.textContent = '✅ ' + Upstox.redact(r.text); refreshAll({ force: true }); }, e => { out.textContent = '❌ ' + Upstox.redact((e && e.message) || e); });
   };
+  if ($('#upxMiss', el)) $('#upxMiss', el).onclick = () => { showUpstoxMisses(); };
   if ($('#upxDel', el)) $('#upxDel', el).onclick = () => {
     confirmBox('Remove the Upstox token from this device? Prices go back to the public Yahoo route.', () => { Upstox.clearToken(); toast('Upstox token removed'); render(true); });
   };

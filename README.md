@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.19
+# Dugar MarketView (web app) v6.20
 
 **Dugar MarketView** · Dugar Family
 
@@ -7,9 +7,14 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
-## New in 6.19
+## New in 6.20
+- **Right-edge handle fixed**: on a phone the side-panel pull tab was a 6 px hairline flush against the right edge (theme-kit CSS), which read as a card cut off by the screen. It is now a visible handle with a gap from the edge, fully inside the viewport, with the same 48 px touch target; the shortcut rail behind it is unchanged (`css/layout-dial.css`).
+- **Upstox asks on both segments** (`keysFor()` in `js/app/upstox.js`): a holding was queried only as `NSE_EQ|ISIN`, so a scrip that trades only on BSE (or whose NSE line is suspended) came back empty and was counted as "without a price". Every stock with an ISIN is now requested on `NSE_EQ` and `BSE_EQ` in the same call, whichever returns a quote wins, and `upstoxMisses()` (`js/app/prices.js`) keeps a reason per symbol: no ISIN and no match in the app's list, or "Upstox has no quote for this scrip on NSE or BSE". Settings › Upstox prices shows "🔎 Which N had no price, and why" with the list and a copy button.
+- **The footer tells the truth about Upstox**: `priceMixText()` in `js/app/shell.js` counted every quote that was not NSE/BSE as Yahoo, so Upstox prices would have been reported as "N Yahoo" while the rows said Upstox. Upstox now has its own count. `priceSourceStatus()` in `js/app/prices.js` feeds two footer lines: "🔓 Upstox token locked: tap to open it" when a token is saved but not unlocked, and "⚠️ Upstox gave no prices: <reason> · tap to retry" when it ran and priced nothing (the reason passes through `Upstox.redact()`, so no token can appear there).
+
+### Also in 6.19
 - **Upstox price source** (`js/app/upstox.js`): the free, read-only Upstox **Analytics Token** (generated once at account.upstox.com/developer/apps, valid for a year) prices the whole portfolio in one request per refresh, with the public Yahoo route kept as the fallback. Upstox keys a quote by **ISIN** (`NSE_EQ|INE002A01018`), so a renamed or demerged stock keeps its price; the Yahoo symbol route breaks on both (TATAMOTORS.NS returns nothing since the demerger). The order lives in one place: `PRICE_SOURCE_ORDER` in `js/app/prices.js`, with Auto / Upstox only / Yahoo only in Settings › API keys & live data.
-- **The token never leaves the device**: it is pasted into the app, stored as an encrypted vault *side secret* (`Secure.vault.sidePut`, its own `fp_side_upstox` entry keyed to the vault's data key) so it is **not** part of the vault record, a backup, an export or a sync file. It is sent only to `api.upstox.com` in an `Authorization` header (never in a URL), never logged, and every message passes through `Upstox.redact()`.
+- **The token never leaves the device**: it is pasted into the app and encrypted with a passcode he sets (PBKDF2-SHA256, 310 000 rounds, random per-install salt, AES-GCM-256 with a fresh IV) into its **own storage key** `fp_upstox_lock_v1`, which holds only `{v, kdf, iter, salt, iv, ct}`. It is outside the settings blob and the backup object, so it is **not** part of the vault record, a backup, an export or a sync file; the passcode itself is never stored. It is sent only to `api.upstox.com` in an `Authorization` header (never in a URL), never logged, and every message passes through `Upstox.redact()`.
 - **Honest price lines**: under each price the app shows the source and the time the price arrived, in the app's language (`अपडेट 3:29 pm` / `updated 3:29 pm`). A price from an earlier session is labelled `not today` with its own date, and a stock that got no price says `No price today` / `आज भाव नहीं आया` with the reason in its tooltip — an old number is never shown as today's, and a fallback source is always named.
 - Tests: `tests/mv619.test.js` (source order in one place, ISIN keys, token never in a backup/log/URL, redaction, bilingual price line, version sync).
 

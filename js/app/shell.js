@@ -690,19 +690,24 @@ function priceStatusHtml(t, compact) {
   if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">🕘 ${t.stale} at last known price (latest refresh failed)</button>`;
   if (EX.running || LIVE.running) x += `<div class="pstat">⚡ Fetching live NSE / BSE prices${(LIVE.running ? ' with your API keys' : '')}…</div>`;
   else if (window.Secure && Secure.vault.exists() && !Secure.vault.isUnlocked() && S.settings.liveKeysHint !== false) x += '<button class="pstat" data-act="unlockkeys" type="button">🔑 API keys locked: tap to unlock for live prices</button>';
+  // 6.20: a saved Upstox token that is locked, or that came back with no prices, is said out loud here
+  const upxS = (typeof priceSourceStatus === 'function') ? priceSourceStatus() : null;
+  if (upxS && upxS.locked) x += '<button class="pstat" data-act="unlockupstox" type="button">🔓 Upstox token locked: tap to open it for Upstox prices</button>';
+  else if (upxS && upxS.err) x += `<button class="pstat warn" data-act="upstoxretry" type="button">⚠️ Upstox gave no prices: ${esc(upxS.err)} · tap to retry</button>`;
   if (!compact) x += `<div class="pstat muted">${priceMixText()}${(CACHE.lastRefresh ? ` · updated ${fmtTime(CACHE.lastRefresh)}` : '')}</div>`;
   return x;
 }
 function priceMixText() {
-  const n = { nse: 0, bse: 0, yahoo: 0 };
+  const n = { nse: 0, bse: 0, yahoo: 0, upstox: 0 };   // 6.20: Upstox used to be counted as Yahoo here
   const seen = {};
   let keyed = 0;
   S.holdings.forEach(h => {
     if (h.type !== 'stock' || !h.symbol) return;
     const ys = C.yahooSymbol(h.symbol, h.exchange); if (seen[ys]) return; seen[ys] = 1;
-    const q = CACHE.quotes[ys]; if (q && isFinite(q.price)) { n[q.src === 'nse' || q.src === 'bse' ? q.src : 'yahoo']++; if (q.via && (q.src === 'nse' || q.src === 'bse')) keyed++; }
+    const q = CACHE.quotes[ys]; if (q && isFinite(q.price)) { n[q.src === 'upstox' ? 'upstox' : (q.src === 'nse' || q.src === 'bse' ? q.src : 'yahoo')]++; if (q.via && (q.src === 'nse' || q.src === 'bse')) keyed++; }
   });
   const parts = [];
+  if (n.upstox) parts.push(n.upstox + ' Upstox');   // 6.20: the footer must name the source the rows show
   if (n.nse) parts.push(n.nse + ' NSE live');
   if (n.bse) parts.push(n.bse + ' BSE live');
   if (n.yahoo) parts.push(n.yahoo + ' Yahoo (~15 min delayed)');
