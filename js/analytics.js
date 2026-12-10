@@ -374,34 +374,65 @@
     const out = [];
     const val = t.value || 1;
     const fmt = C.fmtShort;
+    // 6.26: every row that shows a count also carries the list behind it, built once here, so a number and the list
+    // under it can never disagree. Each list is ordered the way its summary reads: worst first for the down rows,
+    // biggest first for the value rows. Rajiv (10 Dec): "Yeh sab extend kyo nahi hote".
+    const push = (key, level, icon, title, rows, detail) => { out.push({ key: key, level: level, icon: icon, title: title, detail: detail, rows: rows }); };
+    const nameOf = a => { return (a.name || a.label || a.symbol || ''); };   // 6.26: the list shows the stock by name, as he asked
     // concentration
     R.biggest.forEach(a => { const w = a.value / val * 100; if (w > 15) out.push({ level: 'warn', icon: '⚖️', title: `Concentration: ${(a.label || a.symbol)} is ${w.toFixed(1)}% of ${(opts.memberId || opts.memberIds ? 'this portfolio' : 'the family portfolio')}`, detail: 'A single stock above 15% adds concentration risk.', sym: a.ys }); });
-    // big losers vs cost
+    // big losers vs cost: nonPerformers is sorted by pnlPct ascending, so the worst is first
     const deep = R.nonPerformers.filter(a => { return a.pnlPct <= -30; });
-    if (deep.length) out.push({ level: 'warn', icon: '📉', title: deep.length + ' stock' + (deep.length > 1 ? 's are' : ' is') + ' down more than 30% from cost', detail: deep.slice(0, 8).map(a => { return (a.label || a.symbol) + ' ' + C.fmtPct(a.pnlPct); }).join(', ') + (deep.length > 8 ? '…' : ''), list: deep.map(a => { return a.ys; }) });
-    if (R.near52l.length) out.push({ level: 'info', icon: '🔻', title: R.near52l.length + ' near their 52-week low (within 5%)', detail: R.near52l.slice(0, 8).map(a => { return (a.label || a.symbol); }).join(', ') });
-    if (R.near52h.length) out.push({ level: 'good', icon: '🚀', title: R.near52h.length + ' near their 52-week high (within 5%)', detail: R.near52h.slice(0, 8).map(a => { return (a.label || a.symbol); }).join(', ') });
+    if (deep.length) {
+      const rows = deep.map(a => { return { label: nameOf(a), num: C.fmtPct(a.pnlPct), ys: a.ys }; });
+      push('deep', 'warn', '📉', rows.length + ' stock' + (rows.length > 1 ? 's are' : ' is') + ' down more than 30% from cost', rows, rows.slice(0, 8).map(r => { return r.label + ' ' + r.num; }).join(', ') + (rows.length > 8 ? '…' : ''));
+    }
+    // 52-week rows: near52l is sorted closest to the low first, near52h closest to the high first
+    if (R.near52l.length) {
+      const rows = R.near52l.map(a => { return { label: nameOf(a), num: C.fmtPct(a.from52l) + ' above the low', ys: a.ys }; });
+      push('near52l', 'info', '🔻', rows.length + ' near their 52-week low (within 5%)', rows, rows.slice(0, 8).map(r => { return r.label; }).join(', '));
+    }
+    if (R.near52h.length) {
+      const rows = R.near52h.map(a => { return { label: nameOf(a), num: C.fmtPct(a.from52h) + ' below the high', ys: a.ys }; });
+      push('near52h', 'good', '🚀', rows.length + ' near their 52-week high (within 5%)', rows, rows.slice(0, 8).map(r => { return r.label; }).join(', '));
+    }
     // duplicates across portfolios
     if (!opts.memberId && !opts.memberIds) {
       const dup = R.stocks.filter(a => { return a.memberIds.length > 1; }).sort((a, b) => { return b.memberIds.length - a.memberIds.length; });
-      if (dup.length) out.push({ level: 'info', icon: '🔁', title: dup.length + ' stocks are held in more than one portfolio', detail: dup.slice(0, 8).map(a => { return (a.label || a.symbol) + ' (' + a.memberIds.length + ')'; }).join(', ') + (dup.length > 8 ? '…' : '') });
+      if (dup.length) {
+        const rows = dup.map(a => { return { label: nameOf(a), num: a.memberIds.length + ' portfolios', ys: a.ys }; });
+        push('dup', 'info', '🔁', rows.length + ' stocks are held in more than one portfolio', rows, rows.slice(0, 8).map(r => { return r.label + ' (' + r.num.split(' ')[0] + ')'; }).join(', ') + (rows.length > 8 ? '…' : ''));
+      }
     }
-    // tiny positions
+    // tiny positions: biggest first, and the total comes from the same list the rows are built from
     const tiny = t.rows.filter(r => { return r.type === 'stock' && r.value > 0 && r.value < 5000 && r.h.position !== 'short'; });
-    if (tiny.length) out.push({ level: 'info', icon: '🧩', title: tiny.length + ' tiny positions worth under ₹5,000 each', detail: `Together ${fmt(tiny.reduce((s, r) => { return s + r.value; }, 0))}. Small positions add tracking effort without moving the portfolio.` });
+    if (tiny.length) {
+      const rows = tiny.slice().sort((a, b) => { return b.value - a.value; }).map(r => { return { label: (r.name || (r.h && r.h.name) || (r.h && r.h.symbol) || ''), num: fmt(r.value), id: r.id }; });
+      const total = tiny.reduce((s, r) => { return s + r.value; }, 0);
+      push('tiny', 'info', '🧩', rows.length + ' tiny positions worth under ₹5,000 each', rows, 'Together ' + fmt(total) + '. Small positions add tracking effort without moving the portfolio.');
+    }
     const ev = (opts.events || []);
     const now = opts.now || Date.now();
     const syms = {};t.rows.forEach(r => { if (r.type === 'stock') syms[String(r.h.symbol).toUpperCase()] = 1; });
     const res = ev.filter(e => { return e.type === 'results' && syms[e.sym] && e.date >= now - DAY && e.date <= now + 30 * DAY; });
-    if (res.length) out.push({ level: 'info', icon: '📅', title: res.length + ' holding' + (res.length > 1 ? 's announce' : ' announces') + ' results in the next 30 days', detail: res.slice(0, 8).map(e => { return e.sym + ' ' + new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }); }).join(', ') });
+    if (res.length) {
+      const rows = res.map(e => { return { label: e.sym, num: new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }), ys: e.sym }; });
+      push('results', 'info', '📅', rows.length + ' holding' + (rows.length > 1 ? 's announce' : ' announces') + ' results in the next 30 days', rows, rows.slice(0, 8).map(r => { return r.label + ' ' + r.num; }).join(', '));
+    }
     const acts = ev.filter(e => { return (e.type === 'bonus' || e.type === 'split' || e.type === 'demerger') && syms[e.sym] && e.date >= now - DAY && e.date <= now + 60 * DAY; });
     acts.forEach(e => { out.push({ level: 'warn', icon: '✂️', title: e.sym + ': ' + e.text, detail: `Ex-date ${new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}. Update the quantity and average price after the ex-date so P&L stays right.` }); });
     if (opts.dividends && opts.dividends.total > 0) {
       const payers = {}; opts.dividends.items.forEach(i => { if ((!opts.memberId || i.memberId === opts.memberId) && (!opts.memberIds || opts.memberIds.indexOf(i.memberId) >= 0)) payers[i.sym] = (payers[i.sym] || 0) + i.amount; });
       const top = Object.keys(payers).sort((a, b) => { return payers[b] - payers[a]; });
-      if (top.length) out.push({ level: 'good', icon: '💰', title: top.length + ' dividend payers in the last 12 months', detail: `Top: ${top.slice(0, 6).map(s => { return s + ' ' + fmt(payers[s]); }).join(', ')}` });
+      if (top.length) {
+        const rows = top.map(s => { return { label: s, num: fmt(payers[s]), ys: s }; });   // biggest payer first
+        push('div', 'good', '💰', rows.length + ' dividend payers in the last 12 months', rows, 'Top: ' + rows.slice(0, 6).map(r => { return r.label + ' ' + r.num; }).join(', '));
+      }
     }
-    if (t.unpriced) out.push({ level: 'warn', icon: '⏳', title: t.unpriced + ' holdings have no live price', detail: 'They are counted at cost until a price loads.' });
+    if (t.unpriced) {
+      const rows = t.rows.filter(r => { return r.m && r.m.priceSource === 'cost'; }).map(r => { return { label: (r.name || (r.h && r.h.name) || (r.h && r.h.symbol) || ''), num: fmt(r.value) + ' at cost', id: r.id }; });
+      if (rows.length) push('unpriced', 'warn', '⏳', rows.length + ' holdings have no live price', rows, 'They are counted at cost until a price loads.');
+    }
     return out;
   }
 

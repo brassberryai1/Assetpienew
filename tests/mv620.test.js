@@ -74,15 +74,15 @@ check('the footer buttons exist and are wired', function () {
 
 check('version 6.24 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.25');
-  assert.strictEqual(v.history[0].version, '6.25');
+  assert.strictEqual(v.version, '6.28');
+  assert.strictEqual(v.history[0].version, '6.28');
   assert.ok(JSON.stringify(v.history).indexOf('pull tab') > 0, 'the release notes describe the fix');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.25'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.25'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0);
   assert.ok(rd('README.md').indexOf('## New in 6.24') > 0 && rd('README.md').indexOf('### Also in 6.19') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0);
+  assert.ok(g.indexOf('MarketView 6.28') === 0 && g.indexOf('market-view-6.28') > 0 && g.indexOf('"version": "6.28"') > 0);
   assert.ok(g.indexOf('6.19') > 0, 'the guide still explains what 6.19 brought');
 });
 

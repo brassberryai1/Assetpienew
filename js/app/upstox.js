@@ -352,6 +352,65 @@
     return out;
   }
 
+  // ---------- 6.26: the Live feed test ----------
+  // One websocket to Upstox's market data feed with the token already on this device, one stock subscribed, and the
+  // first binary frame is the proof. There is deliberately NO Protobuf decoding here: the question this answers is
+  // "does the feed accept this token and deliver bytes", nothing more. Nothing is stored, the socket is closed before
+  // the reply is shown, and every message goes through redact() like the rest of this file.
+  function bx(en, hi) { return (typeof bi === 'function') ? bi(en, hi) : en; }
+  function marketOpenNow() { try { return !!(typeof C !== 'undefined' && C && C.isMarketOpen && C.isMarketOpen()); } catch (e) { return false; } }
+  function feedTest() {
+    if (!TOK) return Promise.reject(new Error(hasLock() ? bx('Enter the Upstox passcode first', 'पहले Upstox पासकोड डालें') : bx('Add the Upstox Analytics Token first', 'पहले Upstox एनालिटिक्स टोकन जोड़ें')));
+    if (typeof WebSocket === 'undefined') return Promise.reject(new Error(bx('This browser cannot open a websocket', 'यह ब्राउज़र websocket नहीं खोल सकता')));
+    return request('/v3/feed/market-data-feed/authorize').then(txt => {
+      let j = null; try { j = JSON.parse(String(txt || '')); } catch (e) { j = null; }
+      const d = (j && j.data) || {};
+      const uri = d.authorized_redirect_uri || d.authorizedRedirectUri || '';
+      if (!/^wss:\/\//.test(uri)) throw new Error(bx('Upstox did not send a feed address', 'Upstox ने फ़ीड का पता नहीं भेजा') + apiMsg(txt));
+      return feedOpen(uri);
+    }, e => { const err = new Error(redact((e && e.message) || e)); err.kind = (e && e.kind) || 'net'; throw err; });
+  }
+  function feedOpen(uri) {
+    const KEY = 'NSE_EQ|INE002A01018';   // Reliance Industries: one stock is enough to prove delivery
+    return new Promise((resolve, reject) => {
+      let ws = null, opened = false, frames = 0, bytes = 0, firstMs = 0, done = false;
+      const t0 = Date.now();
+      const live = () => { return { state: 'live', opened: true, frames: frames, bytes: bytes, ms: firstMs, text: bx('Connected and receiving · ' + frames + ' frames, ' + bytes + ' bytes, first in ' + (firstMs / 1000).toFixed(1) + ' s', 'कनेक्ट हुआ और डेटा आ रहा है · ' + frames + ' फ़्रेम, ' + bytes + ' बाइट, पहला ' + (firstMs / 1000).toFixed(1) + ' सेकंड में') }; };
+      const finish = (fn, v) => { if (done) return; done = true; clearTimeout(tm); try { if (ws) ws.close(); } catch (e) { } fn(v); };
+      const tm = setTimeout(() => {
+        if (frames) { finish(resolve, live()); return; }
+        finish(resolve, opened
+          ? { state: 'silent', opened: true, frames: 0, bytes: 0, ms: Date.now() - t0, text: bx('Connected, but no data arrived in 12 seconds', 'कनेक्ट हुआ, पर 12 सेकंड में कोई डेटा नहीं आया') + (marketOpenNow() ? '' : bx(' · the market is closed, so this is expected', ' · बाज़ार बंद है, इसलिए यह अपेक्षित है')) }
+          : { state: 'noopen', opened: false, frames: 0, bytes: 0, ms: Date.now() - t0, text: bx('The feed did not open in 12 seconds', 'फ़ीड 12 सेकंड में नहीं खुली') });
+      }, 12000);
+      try { ws = new WebSocket(uri); } catch (e) { finish(reject, new Error(bx('The browser refused the connection', 'ब्राउज़र ने कनेक्शन नहीं खोला') + ': ' + ((e && e.message) || e))); return; }
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => {
+        opened = true;
+        try { ws.send(JSON.stringify({ guid: 'mv' + Date.now().toString(36), method: 'sub', data: { mode: 'ltpc', instrumentKeys: [KEY] } })); } catch (e) { }
+      };
+      ws.onmessage = ev => {
+        const d = ev && ev.data;
+        if (!d || typeof d === 'string') return;   // a text frame is a notice, not market data
+        if (!frames) firstMs = Date.now() - t0;
+        frames++;
+        bytes += (d.byteLength || d.size || 0);
+        if (frames >= 3) finish(resolve, live());
+      };
+      ws.onerror = () => { };   // the browser hides the reason; onclose carries the code
+      ws.onclose = ev => {
+        const code = (ev && ev.code) || 0, why = (ev && ev.reason) || '';
+        if (frames) { finish(resolve, live()); return; }
+        finish(resolve, {
+          state: opened ? 'silent' : 'refused', opened: opened, frames: 0, bytes: 0, ms: Date.now() - t0,
+          text: opened
+            ? bx('Connected, then closed before any data · code ' + code + (why ? ' (' + why + ')' : ''), 'कनेक्ट हुआ, फिर कोई डेटा आने से पहले बंद हो गया · कोड ' + code + (why ? ' (' + why + ')' : ''))
+            : bx('Upstox refused the feed connection · code ' + code + (why ? ' (' + why + ')' : ' (no reason given)'), 'Upstox ने फ़ीड कनेक्शन अस्वीकार किया · कोड ' + code + (why ? ' (' + why + ')' : ' (कारण नहीं दिया)'))
+        });
+      };
+    });
+  }
+
   function request(path) {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const to = setTimeout(() => { if (ctl) ctl.abort(); }, 15000);
@@ -614,6 +673,7 @@
     whyNoKey: whyNoKey,
     quotes: quotes,
     test: test,
+    feedTest: feedTest,
     bioSupported: bioSupported,
     bioAvailable: bioAvailable,
     bioOn: bioOn,

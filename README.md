@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.25
+# Dugar MarketView (web app) v6.28
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,23 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.28
+- **The indices come from Upstox** (`UPX_IDX` + `upxIndexSync()` in `js/app/prices.js`, `Market.setQuote` and the `store()` guard in `js/market.js`, the merge in `loadIndices()` and the source line in `indicesInner()` in `js/app/home.js`): NSE indices through `NSE_INDEX|...` and SENSEX through `BSE_INDEX|SENSEX`, every key taken from Upstox's published instrument master. The Home strip, the ticker and the hero cube read one price per index. A tile older than the chosen interval is marked `idx-old`; an index with no Upstox key keeps Yahoo and is named in the line under the strip.
+- Tests: `tests/mv628.test.js`.
+
+## New in 6.27
+- **Upcoming events rows open in place** (`eventHtml()` / `eventExtra()` / `eventCompany()` in `js/app/home.js`, his 8:48am message): same state map and same delegated handler as the Insights rows (`INS_OPEN`, keys namespaced `ev:`), panel built only from fields the feed carries (company from his own holding, event type, full date, record date, dividend per share, the full `text`, and which NSE feed it came from). A row with nothing beyond its own line renders flat with no chevron and no handler, so nothing opens onto a repeat of itself. Past events still leave the list (`upcomingEvents()` unchanged).
+- Tests: `tests/mv627.test.js`.
+
+## New in 6.26
+- **The refresh intervals are his four: 1, 3, 5 and 30 minutes** (`RF_CHOICES` / `refreshMinutes()` in `js/app.js`, his instruction of 10 Dec 8:19am). Default is 1 minute during market hours; any stored value that is not one of the four (the old `normal`/`fast`/`fastest`) reads as 1 minute. `quoteTtl()` = the chosen interval in market hours, 15 min when closed, and the installed app keeps its own 60 s, which is now the web default too, so phone and laptop match. A closed market never polls: the automatic tick in `js/app/boot.js` only runs while the exchange is open. The tick runs every 15 s (was 30 s) and each fetch is still gated on the chosen interval. The 1-day chart keeps its own 60 s cache (`webTtl`) whatever the setting.
+- **Every price states its own age, and the Old line follows his interval** (`priceStamp()` / `pxAge()` / `pxOldMs()` / `pxSlow()` in `js/app/prices.js`): `Upstox · 8:11 AM · 5 min old` in both languages; past the chosen interval the stamp is prefixed `Old price ·` in the warning colour (`.px-stamp.old`), and at 5/30 minutes the age is set in the heavy weight (`.px-stamp.slow`) so a slow choice cannot read as live.
+- **Insights rows open in place** (`insights()` in `js/analytics.js` now returns `key` + `rows` per insight, `insightHtml()` / `insWire()` / `INS_OPEN` / `INS_CAP` in `js/app/home.js`): each row's count is built from the same array the list renders, ordered worst-first for the down rows and biggest-first for the value rows, eight rows then "See all N" with the rest scrolling inside the card, the summary line unchanged while closed, and the open state kept per row for the session.
+- **Every price states its own age** (`priceStamp()` and `pxAge()` in `js/app/prices.js`): the stamp under a price is now `Upstox · 3:41 PM · 4 min old`, in both languages, and a price older than `PX_OLD_MS` (60 s) while the market is open is prefixed `Old price ·` in the warning colour (`.px-stamp.old`). Shown on the holding row, the holdings table LTP column and the stock detail. A previous-day price still keeps its own date instead of passing for today's.
+- **The footer says the same thing** (`priceFresh()` in `js/app/shell.js`): `ageText()` delegates to `pxAge()`, so the row and the card cannot disagree, and the card warns when the newest price is older than a minute during market hours (tap to refresh).
+- **Live feed test** (`feedTest()` in `js/app/upstox.js`, button in `js/app/settings.js`): one websocket to Upstox's market data feed with the stored token, one stock subscribed, first binary frame is the proof. No Protobuf decoding. Reports connected and receiving / connected but silent (12 s, noting a closed market) / refused, with the close code. Nothing stored, socket closed before the reply, all text through `redact()`.
+- Tests: `tests/mv626.test.js`.
 
 ## New in 6.25
 - **Scroll position is kept, everywhere.** Rajiv (10 Dec, 7:54am): coming back from a page jumped to the top.

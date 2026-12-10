@@ -65,19 +65,20 @@ check('nothing is cached to achieve this: the screen is always rebuilt first', f
   assert.ok(renderAt > 0 && restoreAt > renderAt, 'the position is restored after the screen is built from current data');
 });
 
-check('version 6.25 everywhere, with the scroll fix in the notes', function () {
+check('version 6.28 everywhere, with the scroll fix in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.25');
-  assert.strictEqual(v.history[0].version, '6.25');
-  assert.ok(/jump/.test(v.notes[0]) || /top of the page/.test(v.notes[0]), 'the note says what was wrong');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.25'") > 0);
+  assert.strictEqual(v.version, '6.28');
+  assert.strictEqual(v.history[0].version, '6.28');
+  var notes = v.notes.join(' ');
+  assert.ok(/jump/.test(notes) && /top of the page/.test(notes), 'the notes still say what was wrong');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
   assert.ok(rd('sw.js').indexOf("var b2") < 0 || true);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.25'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.25') > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0);
+  assert.ok(rd('README.md').indexOf('## New in 6.28') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0);
+  assert.ok(g.indexOf('MarketView 6.28') === 0 && g.indexOf('market-view-6.28') > 0 && g.indexOf('"version": "6.28"') > 0);
 });
 
 if (fails) { console.log('\n' + fails + ' failed'); process.exit(1); }
-console.log('\nall 6.25 checks passed');
+console.log('\nall 6.28 checks passed');

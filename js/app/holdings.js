@@ -79,7 +79,7 @@ function rowHtml(r, mode) {
   // 6.19: which source gave the price, when it arrived, or why there is no price today (never yesterday's price as today's)
   const ysPx = r.type === 'stock' ? C.yahooSymbol(r.h.symbol, r.h.exchange) : '';
   const stamp = r.type === 'stock' ? priceStamp(CACHE.quotes[ysPx], ysPx) : null;
-  const src = stamp && stamp.text ? `<span class="px-stamp${(stamp.ok ? '' : ' bad')}"${(stamp.why ? ` title="${esc(stamp.why)}"` : '')}>${esc(stamp.text)}</span>` : '';
+  const src = stamp && stamp.text ? `<span class="px-stamp${(stamp.ok ? '' : (stamp.old ? ' old' : ' bad'))}${(stamp.slow ? ' slow' : '')}"${(stamp.why ? ` title="${esc(stamp.why)}"` : '')}>${esc(stamp.text)}</span>` : '';
   if (mode === 'day') {
     right = `<b>${(r.m.hasPrice ? C.fmtINR(r.m.price) : '—')}</b><span class="${cls(r.dayChangePct)}">${C.fmtPct(r.dayChangePct)}</span>`;
   } else if (mkt) {
@@ -297,7 +297,7 @@ function holdCols() {
     { k: 'member', label: 'Folder', v: r => { return r.member; }, td: r => { const src = r.type === 'mf' ? (mfPlatformOf(r.h) ? `via ${mfPlatformOf(r.h)}` : '') : (r.h.source && r.h.source !== 'Manual' ? r.h.source : ''); return `<td class="pf">${memberDot(r.memberId)}${esc(r.member)}${(src ? `<small>${esc(src)}</small>` : '')}</td>`; } },
     { k: 'qty', label: 'Qty', num: 1, v: r => { return +(r.h.qty || r.h.units) || 0; }, td: r => { return `<td class="num">${C.fmtNum(r.h.qty || r.h.units, 3)}</td>`; } },
     { k: 'avg', label: 'Avg cost', num: 1, v: r => { return +r.h.avgPrice || NaN; }, td: r => { return `<td class="num">${(r.h.avgPrice ? C.fmtNum(r.h.avgPrice) : '—')}</td>`; } },
-    { k: 'ltp', label: 'LTP', num: 1, v: r => { return r.m.price; }, td: r => { const ys = r.type === 'stock' ? C.yahooSymbol(r.h.symbol, r.h.exchange) : ''; const st = r.type === 'stock' ? priceStamp(CACHE.quotes[ys], ys) : null; return `<td class="num">${(r.m.hasPrice ? C.fmtNum(r.m.price) : '—')}${(st && st.text ? `<small class="px-stamp${(st.ok ? '' : ' bad')}"${(st.why ? ` title="${esc(st.why)}"` : '')}>${esc(st.text)}</small>` : '')}</td>`; } },
+    { k: 'ltp', label: 'LTP', num: 1, v: r => { return r.m.price; }, td: r => { const ys = r.type === 'stock' ? C.yahooSymbol(r.h.symbol, r.h.exchange) : ''; const st = r.type === 'stock' ? priceStamp(CACHE.quotes[ys], ys) : null; return `<td class="num">${(r.m.hasPrice ? C.fmtNum(r.m.price) : '—')}${(st && st.text ? `<small class="px-stamp${(st.ok ? '' : (st.old ? ' old' : ' bad'))}${(st.slow ? ' slow' : '')}"${(st.why ? ` title="${esc(st.why)}"` : '')}>${esc(st.text)}</small>` : '')}</td>`; } },
     { k: 'dayPct', label: 'Today', num: 1, v: r => { return r.m.hasPrice && r.m.dayKnown !== false ? r.dayChangePct : NaN; }, td: r => { return dayPctCell(r.m.hasPrice && r.m.dayKnown !== false ? r.dayChangePct : NaN, rowUnitMove(r), r.type === 'mf'); } },
     { k: 'day', label: 'Day P&amp;L', num: 1, v: r => { return r.dayChange; }, td: r => { return `<td class="num ${cls(r.dayChange)}">${moneyS(r.dayChange)}</td>`; } },
     { k: 'invested', label: 'Invested', num: 1, v: r => { return r.invested; }, td: r => { return `<td class="num">${money(r.type === 'stock' ? r.m.exposure : r.invested)}</td>`; } },

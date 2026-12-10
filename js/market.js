@@ -94,11 +94,24 @@
   function fetchChart(sym) {
     return DP.yahoo(`/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=5m`).then(t => C.parseYahooChart(t));
   }
+  // 6.28: an index Upstox answered for keeps that price until its own interval passes; the Yahoo route
+  // must not overwrite it on the next tick, or the ticker would quietly go back to another source.
+  function setQuote(sym, rec) {
+    if (!sym || !rec || !isNum(rec.price)) return;
+    const o = Q[sym] || {};
+    const prev = (isNum(rec.prevClose) && rec.prevClose > 0) ? rec.prevClose : o.prev;
+    const n = { price: rec.price, prev: prev, chg: isNum(prev) ? rec.price - prev : NaN, pct: isNum(prev) ? (rec.price - prev) / prev * 100 : NaN,
+      time: rec.time || Date.now(), at: Date.now(), src: 'upstox', name: o.name, label: o.label, series: o.series };
+    if (isNum(o.price) && o.price !== rec.price) { n.dir = rec.price > o.price ? 1 : -1; n.fl = Date.now(); }
+    Q[sym] = n;
+    try { paint(); } catch (e) { }
+  }
   function store(m) {
     const at = Date.now();
     Object.keys(m).forEach(s => {
       const q = m[s]; if (!q || !isNum(q.price)) return;
       const o = Q[s];
+      if (o && o.src === 'upstox' && at - (+o.at || 0) < 120000) return;
       const prev = isNum(q.prevClose) && q.prevClose > 0 ? q.prevClose : (o ? o.prev : NaN);
       const n = { price: q.price, prev, chg: isNum(prev) ? q.price - prev : NaN, pct: isNum(prev) ? (q.price - prev) / prev * 100 : NaN, series: (q.series && q.series.length > 1) ? q.series.map(p => p[1]) : (o ? o.series : []), time: q.time, name: q.name || (o && o.name), hi: q.dayHigh, lo: q.dayLow, vol: q.volume, h52: q.high52, l52: q.low52, cur: q.currency, exch: q.exchange, at, dir: o ? o.dir : 0, fl: o ? o.fl : 0 };
       if (o && isNum(o.price) && n.price !== o.price) { n.dir = n.price > o.price ? 1 : -1; n.fl = at; }
@@ -125,6 +138,7 @@
     if (busy || !DP) return Promise.resolve();
     if (!force && (document.hidden || cfg.paused)) return Promise.resolve();
     busy = true; setStatus();
+    if (typeof upxIndexSync === 'function') { try { upxIndexSync(force); } catch (e) { } }   // 6.28: indices from Upstox
     cxTick(force);
     const core = coreSyms();
     const jobs = [];
@@ -685,6 +699,6 @@
   }
   function onTab(t) { if (t === 'market') { /* the tab renders itself */ } }
 
-  window.Market = { init, renderTab, search, openQuote, openMf, paint, ENGINES, WEB, links, onTab, tick, state: () => ({ cfg, Q, lastOk, lastErr, CX, MQ }), pin,
+  window.Market = { init, renderTab, search, openQuote, openMf, paint, ENGINES, WEB, links, onTab, tick, setQuote, state: () => ({ cfg, Q, lastOk, lastErr, CX, MQ }), pin,
     openTickerSettings, applyCx, cxTick, barItems, mqStep, mqWrap, SPEEDS, CX_ITEMS, loadCfg };
 })();

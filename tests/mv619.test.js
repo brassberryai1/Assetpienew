@@ -260,24 +260,25 @@ check('a stock with no price says so, and an older price is never shown as today
   assert.ok(/noPrice\(x\.ys, reason\)/.test(px) || /noPrice\(x\.ys, why/.test(px), 'a missing price is recorded per holding with a reason');
   assert.ok(/noPrice\(s, 'Yahoo gave no price/.test(px));
   assert.ok(/function gotPrice\(ys\)/.test(px));
-  var stamp = px.slice(px.indexOf('function priceStamp('), px.indexOf('function priceStamp(') + 1400);
+  var stamp = px.slice(px.indexOf('function priceStamp('), px.indexOf('function priceStamp(') + 2400);
   assert.ok(/bi\('No price today', 'आज भाव नहीं आया'\)/.test(stamp));
   assert.ok(/bi\('not today', 'आज का नहीं'\)/.test(stamp));
   assert.ok(/istDayKey\(q\.time\) === istDayKey\(Date\.now\(\)\)/.test(stamp));
-  assert.ok(/bi\('updated', 'अपडेट'\)/.test(stamp));
+  assert.ok(/pxAge\(q\.time\)/.test(stamp), '6.26: every price carries its age');
+  assert.ok(/bi\('Old price', 'पुराना भाव'\)/.test(stamp), 'and an old one says so in both languages');
   assert.ok(rd('js/app/holdings.js').indexOf('priceStamp(CACHE.quotes[ysPx], ysPx)') > 0);
   assert.ok(rd('js/app/detail.js').indexOf('priceStamp(q, ys)') > 0);
 });
 
 check('version 6.24 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.25');
-  assert.strictEqual(v.history[0].version, '6.25');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.25'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.25'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0);
+  assert.strictEqual(v.version, '6.28');
+  assert.strictEqual(v.history[0].version, '6.28');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0);
+  assert.ok(g.indexOf('MarketView 6.28') === 0 && g.indexOf('market-view-6.28') > 0 && g.indexOf('"version": "6.28"') > 0);
 });
 
 Promise.all(pending).then(function () { return new Promise(function (r) { setTimeout(r, 50); }); }).then(function () {

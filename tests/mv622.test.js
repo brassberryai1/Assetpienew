@@ -43,7 +43,7 @@ check('the footer reports the age of the price, not the time of the refresh', fu
   assert.ok(/data-act="refreshnow"/.test(sh), 'and an old price offers a refresh on the card itself');
   // the shipped functions, run against a fixed clock
   var now = Date.parse('2026-12-09T22:54:00+05:30');
-  var code = [fnText(sh, 'istDayKey'), fnText(sh, 'fmtDay'), fnText(sh, 'priceNewest'), fnText(sh, 'fmtClock'), fnText(sh, 'ageText'), fnText(sh, 'priceFresh')].join('\n');
+  var code = [fnText(rd('js/app/prices.js'), 'pxAge'), fnText(sh, 'istDayKey'), fnText(sh, 'fmtDay'), fnText(sh, 'priceNewest'), fnText(sh, 'fmtClock'), fnText(sh, 'ageText'), fnText(sh, 'priceFresh')].join('\n');
   function build(quotes, today) {
     var RealDate = Date;
     function FakeDate(v) { return new RealDate(v === undefined ? today : v); }
@@ -52,7 +52,8 @@ check('the footer reports the age of the price, not the time of the refresh', fu
       Date: FakeDate, isFinite: isFinite, Math: Math, String: String,
       S: { holdings: [{ type: 'stock', symbol: 'X', exchange: 'NSE' }, { type: 'mf', symbol: 'Y' }] },
       CACHE: { quotes: quotes },
-      C: { yahooSymbol: function (s) { return s + '.NS'; } }
+      C: { yahooSymbol: function (s) { return s + '.NS'; }, isMarketOpen: function () { return false; } },
+      bi: function (en, hi) { return en; }
     };
     return new Function('sandbox', 'with (sandbox) { ' + code + '; return { priceFresh: priceFresh, ageText: ageText, fmtClock: fmtClock }; }')(sandbox);
   }
@@ -98,15 +99,15 @@ check('tap to retry says what it is doing and what came of it', function () {
 
 check('version 6.24 everywhere, with the price fix in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.25');
-  assert.strictEqual(v.history[0].version, '6.25');
+  assert.strictEqual(v.version, '6.28');
+  assert.strictEqual(v.history[0].version, '6.28');
   assert.ok(/Upstox warning/.test(JSON.stringify(v.history)) && /gallery/.test(JSON.stringify(v.history)), 'the 6.22 note covers both fixes');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.25'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.25'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0);
   assert.ok(rd('README.md').indexOf('## New in 6.24') > 0 && rd('README.md').indexOf('## New in 6.21') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0);
+  assert.ok(g.indexOf('MarketView 6.28') === 0 && g.indexOf('market-view-6.28') > 0 && g.indexOf('"version": "6.28"') > 0);
 });
 
 console.log(fails ? ('\n' + fails + ' failed') : '\nall passed');

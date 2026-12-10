@@ -183,15 +183,15 @@ check('the 6.21 note tells him the gallery copies stop', function () {
 
 check('version 6.24 everywhere, release notes and guide', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.25');
-  assert.strictEqual(v.history[0].version, '6.25');
+  assert.strictEqual(v.version, '6.28');
+  assert.strictEqual(v.history[0].version, '6.28');
   assert.ok(/delisted/.test(JSON.stringify(v.history.filter(h => h.version === '6.21'))), 'the 6.21 note explains the dead identifiers');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.25'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.25'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0, 'README title');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0, 'README title');
   assert.ok(rd('README.md').indexOf('## New in 6.24') > 0, 'README release notes');
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0, 'upload guide');
+  assert.ok(g.indexOf('MarketView 6.28') === 0 && g.indexOf('market-view-6.28') > 0 && g.indexOf('"version": "6.28"') > 0, 'upload guide');
 });
 
 console.log(fails ? ('\n' + fails + ' failed') : '\nall passed');

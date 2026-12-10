@@ -152,7 +152,7 @@ function boot() {
     updateHeader();
     if (Date.now() - sipLastCheckAt >= 3600000) processMfSips(false);
     if (S.settings.autoRefresh && C.isMarketOpen() && !document.hidden) refreshAll();
-  }, 30000); // 4.20: 30 s tick; refreshAll only fetches quotes older than the chosen Refresh speed
+  }, 15000); // 6.26: 15 s tick, so Fast (30 s) and Fastest (15 s) can actually be honoured; refreshAll only fetches quotes older than the chosen Refresh speed
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && CACHE.lastRefresh && Date.now() - CACHE.lastRefresh > 60000 && (C.isMarketOpen() || Date.now() - CACHE.lastRefresh > 3600000)) refreshAll();
   });

@@ -837,7 +837,7 @@ function priceStatusHtml(t, compact) {
   const upxS = (typeof priceSourceStatus === 'function') ? priceSourceStatus() : null;
   // 6.22: the age of the prices themselves, on the card, not only in the footer
   const pf = (typeof priceFresh === 'function') ? priceFresh() : null;
-  if (pf && pf.warn) x += `<button class="pstat warn" data-act="refreshnow" type="button">🕘 ${esc(pf.warn)} · tap to refresh</button>`;
+  if (pf && pf.warn) x += `<button class="pstat warn" data-act="refreshnow" type="button">🕘 ${esc(pf.warn)} · ${bi('tap to refresh', 'रीफ़्रेश करने के लिए टैप करें')}</button>`;
   if (upxS && upxS.locked) x += '<button class="pstat" data-act="unlockupstox" type="button">🔓 Upstox token locked: tap to open it for Upstox prices</button>';
   else if (upxS && upxS.err) x += `<button class="pstat warn" data-act="upstoxretry" type="button">⚠️ Upstox gave no prices: ${esc(upxS.err)} · tap to retry</button>`;
   if (!compact) {
@@ -862,20 +862,16 @@ function fmtClock(ms) {
   const hm = new Date(ms).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   return istDayKey(ms) === istDayKey(Date.now()) ? hm : fmtDay(ms).replace(/\s+\d{4}$/, '') + ', ' + hm;
 }
-function ageText(ms) {
-  const m = Math.round((Date.now() - ms) / 60000);
-  if (!isFinite(m) || m < 1) return 'just now';
-  if (m < 60) return m + ' min old';
-  const h = Math.floor(m / 60), r = m % 60;
-  if (h < 24) return h + ' h' + (r ? ' ' + r + ' min' : '') + ' old';
-  const d = Math.floor(h / 24);
-  return d + ' d' + (h % 24 ? ' ' + (h % 24) + ' h' : '') + ' old';
-}
+// 6.26: one age wording for the whole app (js/app/prices.js owns it), so the row and the footer cannot disagree
+function ageText(ms) { return (typeof pxAge === 'function') ? pxAge(ms) : 'just now'; }
 function priceFresh() {
   const t = priceNewest();
   if (!t) return null;
-  const line = 'newest price ' + fmtClock(t) + ' (' + ageText(t) + ')';
-  const warn = (istDayKey(t) !== istDayKey(Date.now())) ? ('Prices are from ' + fmtDay(t).replace(/\s+\d{4}$/, '') + ', not today: ' + line) : '';
+  const line = bi('newest price ', 'सबसे नया भाव ') + fmtClock(t) + ' (' + ageText(t) + ')';
+  const age = Date.now() - t;
+  let warn = '';
+  if (istDayKey(t) !== istDayKey(Date.now())) warn = bi('Prices are from ' + fmtDay(t).replace(/\s+\d{4}$/, '') + ', not today: ', 'भाव ' + fmtDay(t).replace(/\s+\d{4}$/, '') + ' के हैं, आज के नहीं: ') + line;
+  else if (C.isMarketOpen() && age > 60000) warn = bi('Prices are ' + ageText(t) + ', older than a minute', 'भाव ' + ageText(t) + ' है, एक मिनट से ज़्यादा');
   return { t: t, line: line, warn: warn };
 }
 function priceMixText() {

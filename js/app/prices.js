@@ -419,6 +419,50 @@ function priceSourceOrder() {
 }
 function sourceWanted(k) { return priceSourceOrder().indexOf(k) >= 0; }
 function upstoxWanted() { return sourceWanted('upstox') && !!(window.Upstox && Upstox.ready()); }
+// ---------------- 6.28: the indices, from the same Upstox feed as the holdings ----------------
+// ONE place to change a key. Every key here was read out of Upstox's own published instrument master
+// (assets.upstox.com/market-quote/instruments/exchange/complete.json.gz), not guessed from a stock key.
+// SENSEX is BSE_INDEX|SENSEX, the BSE index itself - BSE_INDEX|SNSX60 is "BSE SENSEX SIXTY", a different index.
+// An index with no key here keeps the old Yahoo route and says so on screen.
+var UPX_IDX = {
+  '^NSEI': 'NSE_INDEX|Nifty 50',
+  '^BSESN': 'BSE_INDEX|SENSEX',
+  '^NSEBANK': 'NSE_INDEX|Nifty Bank',
+  '^CNXIT': 'NSE_INDEX|Nifty IT',
+  '^CNX100': 'NSE_INDEX|Nifty 100',
+  '^NSEMDCP50': 'NSE_INDEX|NIFTY MIDCAP 50',
+  'NIFTY_MIDCAP_100.NS': 'NSE_INDEX|NIFTY MIDCAP 100',
+  '^INDIAVIX': 'NSE_INDEX|India VIX'
+};
+var UPX_IDX_LAST = { at: 0, ok: {}, miss: {} };
+function upxIndexSeg(sym) { const k = String(UPX_IDX[sym] || ''); return k.indexOf('BSE_') === 0 ? 'BSE' : 'NSE'; }
+// Ask Upstox for every mapped index in one call and write the answer into the three places the app reads
+// (the Home index strip, the ticker, the hero cube), so all of them show one price for one index.
+function upxIndexSync(force) {
+  if (!upstoxWanted() || !window.Upstox || !Upstox.quotes) return Promise.resolve({});
+  const ttl = force ? 0 : quoteTtl();
+  if (!force && UPX_IDX_LAST.at && Date.now() - UPX_IDX_LAST.at < ttl) return Promise.resolve({});
+  const syms = Object.keys(UPX_IDX);
+  if (!syms.length) return Promise.resolve({});
+  const list = syms.map(sym => { return { ys: sym, key: UPX_IDX[sym] }; });
+  return Upstox.quotes(list).then(r => {
+    const qs = (r && r.quotes) || {};
+    const out = {}; const ok = {}; const miss = {};
+    syms.forEach(sym => {
+      const q = qs[sym];
+      if (!q || !isFinite(q.price)) { miss[sym] = 1; return; }
+      const prev = (isFinite(q.prevClose) && q.prevClose > 0) ? +q.prevClose : NaN;
+      const rec = { price: +q.price, prevClose: prev, time: +q.time || Date.now(), ts: Date.now(), src: 'upstox', seg: upxIndexSeg(sym) };
+      out[sym] = rec; ok[sym] = 1;
+      if (CACHE.indices && CACHE.indices.q) CACHE.indices.q[sym] = Object.assign({}, CACHE.indices.q[sym] || {}, rec);
+      if (CACHE.hero) CACHE.hero[sym] = Object.assign({}, CACHE.hero[sym] || {}, { price: rec.price, prevClose: prev, time: rec.time, day: istDayKey() });
+      if (window.Market && Market.setQuote) { try { Market.setQuote(sym, rec); } catch (e) { } }
+    });
+    UPX_IDX_LAST = { at: Date.now(), ok: ok, miss: miss };
+    return out;
+  }).catch(() => { return {}; });
+}
+if (typeof window !== 'undefined') window.upxIndexSync = upxIndexSync;
 var UPX = { running: false, lastRun: 0, ok: 0, fail: 0, err: '', nokey: {}, reasons: {} };
 // 6.22: one price state. A failure message must not outlive the failure: it is cleared the moment the token is opened
 // (Upstox calls this) and again at the start of every attempt, so the card can never say "Upstox gave no prices"
@@ -597,19 +641,39 @@ function logMiss(ys, h, why) {
 }
 function clearMiss(ys) { if (S.pxMiss && S.pxMiss[ys]) delete S.pxMiss[ys]; }
 function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; }
-// what a row says under its price: which source gave it and when, or why there is no price today.
+// 6.26: how old a price is, in the app's language - "just now", "4 min old", "2 h 10 min old"
+function pxAge(ms) {
+  const m = Math.round((Date.now() - (+ms || 0)) / 60000);
+  if (!isFinite(m) || m < 1) return bi('just now', 'अभी');
+  if (m < 60) return bi(m + ' min old', m + ' मिनट पुराना');
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return bi(h + ' h' + (r ? ' ' + r + ' min' : '') + ' old', h + ' घं' + (r ? ' ' + r + ' मि' : '') + ' पुराना');
+  const d = Math.floor(h / 24);
+  return bi(d + ' d' + (h % 24 ? ' ' + (h % 24) + ' h' : '') + ' old', d + ' दिन' + (h % 24 ? ' ' + (h % 24) + ' घं' : '') + ' पुराना');
+}
+// 6.26: a price older than the interval he chose says so where the number is, in plain words, in both languages.
+// A rupee figure that reads as current when it is not is the worst thing this app can show. The floor is one minute.
+function pxOldMs() { return Math.max(60000, (typeof refreshMinutes === 'function' ? refreshMinutes() : 1) * 60000); }
+// at 5 and 30 minutes a price is old by design, so its age is set in the heavy weight instead of the small grey line
+function pxSlow() { return (typeof refreshMinutes === 'function' ? refreshMinutes() : 1) >= 5; }
+// what a row says under its price: which source gave it, when, and how old it is, or why there is no price today.
 // A price from an earlier session keeps its own date, so yesterday's number is never passed off as today's.
 function priceStamp(q, ys) {
   const hasP = !!(q && +q.price > 0);
   if (!hasP) {
     const np = CACHE.noprice && CACHE.noprice[ys];
-    return { ok: false, today: false, src: '', text: (np ? bi('No price today', 'आज भाव नहीं आया') : bi('No price yet', 'अभी भाव नहीं आया')), why: np ? np.why : '' };
+    return { ok: false, today: false, old: false, slow: pxSlow(), age: NaN, src: '', text: (np ? bi('No price today', 'आज भाव नहीं आया') : bi('No price yet', 'अभी भाव नहीं आया')), why: np ? np.why : '' };
   }
   const today = istDayKey(q.time) === istDayKey(Date.now());
   const src = srcName(q);
   const when = clockIST(q.time);
-  if (!today) return { ok: false, today: false, src: src, text: src + ' · ' + bi('not today', 'आज का नहीं') + ' · ' + when, why: '' };
-  return { ok: true, today: true, src: src, text: src + ' · ' + bi('updated', 'अपडेट') + ' ' + when, why: '' };
+  const age = Date.now() - (+q.time || 0);
+  if (!today) return { ok: false, today: false, old: true, slow: pxSlow(), age: age, src: src, text: src + ' · ' + bi('not today', 'आज का नहीं') + ' · ' + when, why: '' };
+  const old = !!C.isMarketOpen() && age > pxOldMs();
+  const body = src + ' · ' + when + ' · ' + pxAge(q.time);
+  return { ok: !old, today: true, old: old, slow: pxSlow(), age: age, src: src,
+    text: (old ? bi('Old price', 'पुराना भाव') + ' · ' : '') + body,
+    why: old ? bi('This price is older than the refresh interval you chose, while the market is open', 'बाज़ार खुला है और यह भाव आपके चुने अंतराल से पुराना है') : '' };
 }
 
 function refreshAll(opts) {

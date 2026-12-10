@@ -101,8 +101,8 @@ function openAppearance() {
     x += '<div class="field"><label>Back button</label><div class="card soft yn-note">🚪 Back closes popups and returns to the previous screen. On the Home dashboard or through <b>Menu › Exit app</b>, the app closes directly with no confirmation.</div></div>';
     x += '<div class="field"><label for="appLang">Language / भाषा</label><select id="appLang"><option value="hi"' + (appLang() === 'hi' ? ' selected' : '') + '>हिंदी (Devanagari)</option><option value="en"' + (appLang() === 'en' ? ' selected' : '') + '>English</option></select><div class="hint">The one-line meaning under each scan is written in proper Hindi or in English, never in Roman-script Hindi. हिंदी में: हर स्कैन के नीचे एक पंक्ति का अर्थ देवनागरी में।</div></div>';
     x += `<div class="row between toggle-row"><div><b>Show side panel</b><div class="hint">5 shortcuts on the right edge (Menu › Side panel to fill the slots)</div></div><label class="switch"><input type="checkbox" id="spOn2"${(S.settings.sidePanel ? ' checked' : '')}><span></span></label></div>`;
-    x += `<div class="row between toggle-row"><div><b>Auto-refresh prices</b><div class="hint">${(WEB ? (({ fast: 'Every 1 min', fastest: 'Every 30 s' })[S.settings.refreshSpeed] || 'Every 5 min') : 'Every 60 s')} during NSE hours (9:15–15:30 IST, Mon–Fri, not on exchange holidays)</div></div><label class="switch"><input type="checkbox" id="autoRf"${(S.settings.autoRefresh ? ' checked' : '')}><span></span></label></div>`;
-    if (WEB) x += `<div class="field"><label for="rfSpeed">Refresh speed (market hours)</label><select id="rfSpeed"><option value="normal"${((S.settings.refreshSpeed || 'normal') === 'normal' ? ' selected' : '')}>Normal · every 5 min</option><option value="fast"${(S.settings.refreshSpeed === 'fast' ? ' selected' : '')}>Fast · every 1 min</option><option value="fastest"${(S.settings.refreshSpeed === 'fastest' ? ' selected' : '')}>Fastest · every 30 s</option></select><div class="hint">Faster works best with your own relay (Menu › API keys &amp; live data). On free public relays it can hit rate limits and show Old prices.</div></div>`;
+    x += `<div class="row between toggle-row"><div><b>Auto-refresh prices</b><div class="hint">${(WEB ? bi('Every ' + refreshMinutes() + ' min', 'हर ' + refreshMinutes() + ' मिनट') : bi('Every 60 s', 'हर 60 सेकंड'))} ${bi('during NSE hours (9:15–15:30 IST, Mon–Fri, not on exchange holidays)', 'NSE के समय (9:15–15:30 IST, सोम–शुक्र, छुट्टियों को छोड़कर)')}</div></div><label class="switch"><input type="checkbox" id="autoRf"${(S.settings.autoRefresh ? ' checked' : '')}><span></span></label></div>`;
+    if (WEB) x += `<div class="field"><label for="rfSpeed">${bi('Refresh interval (market hours)', 'रिफ़्रेश अंतराल (बाज़ार खुलने के समय)')}</label><select id="rfSpeed">${RF_CHOICES.map(m => { return `<option value="${m}"${(String(refreshMinutes()) === m ? ' selected' : '')}>${bi(m + (m === '1' ? ' minute (default)' : ' minutes'), m + ' मिनट' + (m === '1' ? ' (डिफ़ॉल्ट)' : ''))}</option>`; }).join('')}</select><div class="hint">${bi('Every price shows the time it belongs to and how old it is, and a price older than this interval while the market is open is marked Old. This interval applies while the NSE is open: outside market hours the app does not poll at all, and prices are fetched when you open the app or tap refresh.', 'हर भाव के साथ उसका समय और उम्र दिखती है, और बाज़ार खुला होने पर इस अंतराल से पुराना भाव Old चिह्नित होता है। यह अंतराल NSE खुलने पर लागू है: बाज़ार बंद होने पर ऐप कोई पोलिंग नहीं करता, भाव ऐप खोलने या रीफ़्रेश दबाने पर आते हैं।')}</div></div>`;
     x += `<div class="row between toggle-row"><div><b>Show selected portfolio in market cube</b><div class="hint">When a person is selected, combines all their accounts; a selected folder shows that account. Hidden for Whole family. Respects Hide amounts.</div></div><label class="switch"><input type="checkbox" id="heroPortfolioOn"${(S.settings.heroPortfolio ? ' checked' : '')}><span></span></label></div>`;
     x += `<div class="row between toggle-row"><div><b>Compact view</b><div class="hint">Long sections fold to their heading; tap a heading to open it, so pages stay short. Off = Detail view, everything open. The Compact / Detail buttons at the top of each screen do the same.</div></div><label class="switch"><input type="checkbox" id="viewCompact"${(viewMode() === 'compact' ? ' checked' : '')}><span></span></label></div>`;
     x += `<div class="row between toggle-row"><div><b>Simple menu</b><div class="hint">Short menu with plain words. Every screen is still there: tap the small arrow beside an entry to open its sub menu. Off = the full menu in the original order.</div></div><label class="switch"><input type="checkbox" id="menuSimple"${(menuMode() === 'simple' ? ' checked' : '')}><span></span></label></div>`;
@@ -124,7 +124,7 @@ function openAppearance() {
     };
     $('#bhTheme', body).onclick = () => { while (sheetStack.length) closeTop(); setTab('themes'); };
     $('#autoRf', body).onchange = function () { S.settings.autoRefresh = this.checked; save(); };
-    if ($('#rfSpeed', body)) $('#rfSpeed', body).onchange = function () { S.settings.refreshSpeed = this.value; save(); toast('Refresh speed saved'); };
+    if ($('#rfSpeed', body)) $('#rfSpeed', body).onchange = function () { S.settings.refreshSpeed = this.value; save(); toast(bi('Refresh interval saved', 'रिफ़्रेश अंतराल सहेजा गया')); render(true); };
     $('#appLang', body).onchange = function () { setAppLang(this.value); render(true); toast(this.value === 'hi' ? 'भाषा: हिंदी' : 'Language: English'); };
     $('#spOn2', body).onchange = function () { S.settings.sidePanel = this.checked; save(); renderSidePanel(); };
     $('#viewCompact', body).onchange = function () { setViewMode(this.checked ? 'compact' : 'detail'); toast(this.checked ? 'Compact view' : 'Detail view'); };
@@ -620,7 +620,10 @@ function upstoxCardHtml() {
   x += `<button class="btn sm grow" id="upxSet" type="button">${(upSaved ? 'Replace token' : 'Add Analytics Token')}</button>`;
   if (upSaved && upLocked) x += '<button class="btn sm grow" id="upxUnlock" type="button">🔓 Open it</button>';
   if (upSaved && !upLocked) x += '<button class="btn sm ghost grow" id="upxTest" type="button">⚡ Test</button>';
+  if (upSaved && !upLocked) x += `<button class="btn sm ghost grow" id="upxFeed" type="button">${bi('📡 Live feed test', '📡 लाइव फ़ीड जाँच')}</button>`;
   x += '</div>';
+  // 6.26: the live feed test, and what it does and does not prove
+  if (upSaved && !upLocked) x += `<p class="hint">${bi("Live feed test opens one connection to Upstox's market data feed with your saved token, asks for one stock and waits for the first data. It only tells you whether the feed accepts your token; prices keep coming the way they do now.", 'लाइव फ़ीड जाँच आपके सहेजे टोकन से Upstox की मार्केट डेटा फ़ीड से एक कनेक्शन खोलती है, एक शेयर माँगती है और पहला डेटा आने का इंतज़ार करती है। यह सिर्फ़ बताती है कि फ़ीड आपका टोकन स्वीकार करती है या नहीं; भाव अब भी उसी तरह आते रहेंगे।')}</p>`;
   if (upSaved) {
     x += '<div class="row gap wrap mt">';
     if (Upstox.bioSupported()) x += `<button class="btn sm ghost grow" id="upxBio" type="button">${(upBio ? '👆 Face / fingerprint on ✓ (tap to turn off)' : '👆 Open with face / fingerprint')}</button>`;
@@ -645,6 +648,10 @@ function wireUpstox(el) {
   if ($('#upxTest', el)) $('#upxTest', el).onclick = () => {
     const out = $('#upxOut', el); out.hidden = false; out.textContent = 'Testing…';
     Upstox.test().then(r => { out.textContent = '✅ ' + Upstox.redact(r.text); refreshAll({ force: true }); }, e => { out.textContent = '❌ ' + Upstox.redact((e && e.message) || e); });
+  };
+  if ($('#upxFeed', el)) $('#upxFeed', el).onclick = () => {
+    const out = $('#upxOut', el); out.hidden = false; out.textContent = bi('Opening one connection to the Upstox feed…', 'Upstox फ़ीड से एक कनेक्शन खोल रहे हैं…');
+    Upstox.feedTest().then(r => { out.textContent = (r.state === 'live' ? '✅ ' : '⚠️ ') + Upstox.redact(r.text); }, e => { out.textContent = '❌ ' + Upstox.redact((e && e.message) || e); });
   };
   if ($('#upxMiss', el)) $('#upxMiss', el).onclick = () => { showUpstoxMisses(); };
   if ($('#upxDel', el)) $('#upxDel', el).onclick = () => {

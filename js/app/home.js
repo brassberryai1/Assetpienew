@@ -248,11 +248,88 @@ function upcomingEvents(rows, days) {
 }
 var EV_ICON = { results: '📊', board: '🏛️', dividend: '💰', bonus: '🎁', split: '✂️', rights: '📜', buyback: '🔄', demerger: '🧬', other: '📌' };
 function eventHtml(e) {
-  return `<div class="ev"><div class="ev-d"><b>${new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', timeZone: 'UTC' })}</b><span>${new Date(e.date).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })}</span></div><div class="grow"><div class="li-title">${(EV_ICON[e.type] || '📌')} ${esc(e.sym)} <span class="badge ev-${esc(e.type)}">${esc(e.type === 'results' ? 'RESULTS' : e.type.toUpperCase())}</span></div><div class="li-sub">${esc(e.text)}${(e.type !== 'results' && e.type !== 'board' ? ' · ex-date' : '')}</div></div></div>`;
+  const d = `<div class="ev-d"><b>${new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', timeZone: 'UTC' })}</b><span>${new Date(e.date).toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })}</span></div>`;
+  const main = `<div class="li-title">${(EV_ICON[e.type] || '📌')} ${esc(e.sym)} <span class="badge ev-${esc(e.type)}">${esc(e.type === 'results' ? 'RESULTS' : e.type.toUpperCase())}</span></div><div class="li-sub">${esc(e.text)}${(e.type !== 'results' && e.type !== 'board' ? ' · ex-date' : '')}</div>`;
+  const rows = eventExtra(e);
+  if (!rows) return `<div class="ev">${d}<div class="grow">${main}</div></div>`;   // nothing more than its own line: flat, no tap
+  const key = 'ev:' + e.sym + '|' + e.date + '|' + e.type + '|' + String(e.text || '').slice(0, 24);
+  const open = INS_OPEN[key] === 'open';
+  return `<div class="ev${(open ? ' ins-open' : '')}">${d}<div class="grow">${main}<button class="ev-btn" type="button" data-ins="${esc(key)}" aria-expanded="${(open ? 'true' : 'false')}">${(open ? bi('Hide details', '\u091b\u093f\u092a\u093e\u090f\u0902') : bi('Details', '\u092c\u094d\u092f\u094c\u0930\u093e'))} <span class="ins-chev" aria-hidden="true">▾</span></button><div class="ev-list">${rows.map(r => { return `<div class="ins-row${(r.wide ? ' wrap' : '')}"><span class="ins-n">${esc(r.label)}</span><b class="ins-v">${esc(r.num)}</b></div>`; }).join('')}</div></div></div>`;
+}
+// 6.26: an Insights row opens in place, so the number it shows can be checked against the stocks behind it.
+// The summary line he scans stays as it is while the row is closed. The open state is kept per row for the session,
+// because the screen re-renders on every price refresh and a row that closed itself would be worse than no row.
+var INS_OPEN = {};
+var INS_CAP = 8;
+// 6.27: an Upcoming events row opens in place, the same way an Insights row does - same state map, same handler.
+// Only a row with something real to add opens: the company name, a record date, a dividend amount, or a detail the
+// feed carries beyond the one line. A row that would only repeat itself stays flat, with no chevron and no tap.
+var EV_TYPES = { results: ['Results', '\u0928\u0924\u0940\u091c\u0947'], board: ['Board meeting', '\u092c\u094b\u0930\u094d\u0921 \u092c\u0948\u0920\u0915'], dividend: ['Dividend', '\u0932\u093e\u092d\u093e\u0902\u0936'], bonus: ['Bonus', '\u092c\u094b\u0928\u0938'], split: ['Stock split', '\u0938\u094d\u091f\u0949\u0915 \u0938\u094d\u092a\u094d\u0932\u093f\u091f'], rights: ['Rights', '\u0930\u093e\u0907\u091f\u094d\u0938'], buyback: ['Buyback', '\u092c\u093e\u092f\u092c\u0948\u0915'], demerger: ['Demerger', '\u0921\u0940\u092e\u0930\u094d\u091c\u0930'], other: ['Corporate action', '\u0915\u0949\u0930\u094d\u092a\u094b\u0930\u0947\u091f \u090f\u0915\u094d\u0936\u0928'] };
+function evTypeName(t) { const p = EV_TYPES[t] || EV_TYPES.other; return bi(p[0], p[1]); }
+function eventCompany(sym) {
+  const s = String(sym || '').toUpperCase();
+  let out = '';
+  (S.holdings || []).forEach(h => { if (!out && h.type === 'stock' && String(h.symbol || '').toUpperCase() === s) out = h.name || ''; });
+  return out;
+}
+function eventDay(ms) { return ms ? new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; }
+function eventExtra(e) {
+  const co = eventCompany(e.sym);
+  const detail = String(e.text || '').trim();
+  const hasMore = !!(co && co.toUpperCase().indexOf(String(e.sym || '').toUpperCase()) < 0) || !!e.recDate || (isFinite(e.amount) && e.amount > 0) || /\u2014|—/.test(detail);
+  if (!hasMore) return null;
+  const rows = [];
+  if (co) rows.push({ label: bi('Company', '\u0915\u0902\u092a\u0928\u0940'), num: co });
+  rows.push({ label: bi('Event', '\u0918\u091f\u0928\u093e'), num: evTypeName(e.type) });
+  rows.push({ label: bi('Date', '\u0924\u093e\u0930\u0940\u0916'), num: eventDay(e.date) });
+  if (e.recDate) rows.push({ label: bi('Record date', '\u0930\u093f\u0915\u0949\u0930\u094d\u0921 \u0924\u093e\u0930\u0940\u0916'), num: eventDay(e.recDate) });
+  if (isFinite(e.amount) && e.amount > 0) rows.push({ label: bi('Dividend', '\u0932\u093e\u092d\u093e\u0902\u0936'), num: '\u20b9' + e.amount + ' ' + bi('per share', '\u092a\u094d\u0930\u0924\u093f \u0936\u0947\u092f\u0930') });
+  if (detail) rows.push({ label: bi('Detail', '\u0935\u093f\u0935\u0930\u0923'), num: detail, wide: 1 });
+  rows.push({ label: bi('Source', '\u0938\u094d\u0930\u094b\u0924'), num: (e.src === 'nse-ca' ? bi('NSE corporate actions', 'NSE \u0915\u0949\u0930\u094d\u092a\u094b\u0930\u0947\u091f \u090f\u0915\u094d\u0936\u0928') : bi('NSE board meetings and results', 'NSE \u092c\u094b\u0930\u094d\u0921 \u092c\u0948\u0920\u0915 \u0914\u0930 \u0928\u0924\u0940\u091c\u0947')) });
+  return rows;
 }
 function insightHtml(i) {
-  return `<div class="ins ins-${esc(i.level)}"><span class="ins-i">${i.icon}</span><div class="grow"><b>${esc(i.title)}</b><div class="li-sub">${esc(i.detail || '')}</div></div></div>`;
+  const rows = (i.rows || []);
+  if (!i.key || !rows.length) return `<div class="ins ins-${esc(i.level)}"><span class="ins-i">${i.icon}</span><div class="grow"><b>${esc(i.title)}</b><div class="li-sub">${esc(i.detail || '')}</div></div></div>`;
+  const st = INS_OPEN[i.key] || '';
+  const open = st === 'open' || st === 'all';
+  const all = st === 'all';
+  const body = rows.map((r, k) => { return `<div class="ins-row${(k >= INS_CAP && !all ? ' ins-more' : '')}"><span class="ins-n">${esc(r.label)}</span><b class="ins-v">${esc(r.num)}</b></div>`; }).join('');
+  const more = rows.length > INS_CAP ? `<button class="ins-all" type="button" data-ins-all="${esc(i.key)}">${(all ? 'Show first ' + INS_CAP : 'See all ' + rows.length)}</button>` : '';
+  return `<div class="ins ins-${esc(i.level)}${(open ? ' ins-open' : '')}${(all ? ' ins-expanded' : '')}"><span class="ins-i">${i.icon}</span><div class="grow"><button class="ins-head" type="button" data-ins="${esc(i.key)}" aria-expanded="${(open ? 'true' : 'false')}"><b>${esc(i.title)}</b><span class="ins-chev" aria-hidden="true">▾</span></button><div class="li-sub">${esc(i.detail || '')}</div><div class="ins-list"${(rows.length > INS_CAP ? ' data-cap="' + INS_CAP + '"' : '')}>${body}</div>${more}</div></div>`;
 }
+// one delegated listener for every Insights row on every screen; the cards themselves are re-rendered constantly
+function insWire() {
+  if (insWire.done || typeof document === 'undefined') return;
+  insWire.done = true;
+  document.addEventListener('click', ev => {
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    const head = t.closest('[data-ins]');
+    if (head) {
+      const el = head.closest('.ins') || head.closest('.ev'); if (!el) return;
+      const key = head.getAttribute('data-ins');
+      const open = el.classList.toggle('ins-open');
+      if (!open) el.classList.remove('ins-expanded');
+      INS_OPEN[key] = open ? (el.classList.contains('ins-expanded') ? 'all' : 'open') : '';
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      // an events row carries its own label, so the label has to follow the tap as well as the chevron
+      if (head.classList.contains('ev-btn')) head.innerHTML = esc(open ? bi('Hide details', '\u091b\u093f\u092a\u093e\u090f\u0902') : bi('Details', '\u092c\u094d\u092f\u094c\u0930\u093e')) + ' <span class="ins-chev" aria-hidden="true">\u25be</span>';
+      ev.preventDefault(); return;
+    }
+    const btn = t.closest('[data-ins-all]');
+    if (btn) {
+      const el = btn.closest('.ins'); if (!el) return;
+      const key = btn.getAttribute('data-ins-all');
+      const ex = el.classList.toggle('ins-expanded');
+      INS_OPEN[key] = ex ? 'all' : 'open';
+      const n = el.querySelectorAll('.ins-row').length;
+      btn.textContent = ex ? ('Show first ' + INS_CAP) : ('See all ' + n);
+      ev.preventDefault();
+    }
+  }, true);
+}
+insWire();
 
 var evJob = null;
 function ensureEvents(force) {
@@ -367,7 +444,11 @@ function loadIndices(force) {
   if (idxJob) return idxJob;
   const c = CACHE.indices;
   if (!force && c && Date.now() - c.ts < quoteTtl()) return Promise.resolve();
+  if (typeof upxIndexSync === 'function') { try { upxIndexSync(force); } catch (e) { } }   // 6.28: Upstox first
   idxJob = sparkBatch(INDICES.map(i => { return i[0]; })).then(m => {
+    // 6.28: an index Upstox answered for keeps the Upstox price and its age; Yahoo only fills the rest.
+    const old = (CACHE.indices && CACHE.indices.q) || {};
+    Object.keys(m || {}).forEach(sym => { const u = old[sym]; if (u && u.src === 'upstox' && Date.now() - (+u.ts || 0) < 2 * 60000) m[sym] = u; });
     CACHE.indices = { ts: Date.now(), q: m }; saveCache();
   }).catch(e => { if (CACHE.indices) CACHE.indices.err = e.message; }).then(() => {
     idxJob = null;
@@ -381,15 +462,25 @@ var IDX_BENCH = { '^NSEI': 1, '^BSESN': 1, '^NSEBANK': 1, '^CNX100': 1, '^NSEMDC
 var IDX_CAP = 2; // indices move less than single stocks: full colour at ±2%
 function indexRows() {
   const c = CACHE.indices; if (!c || !c.q) return [];
+  const ttl = (typeof quoteTtl === 'function') ? quoteTtl() : 60000;
   return INDICES.map(i => {
     const q = c.q[i[0]]; if (!q || !isFinite(q.price)) return null;
-    return { sym: i[0], name: i[1], price: q.price, prevClose: q.prevClose, pct: q.prevClose ? (q.price - q.prevClose) / q.prevClose * 100 : NaN, bench: !!IDX_BENCH[i[0]], vix: i[0] === '^INDIAVIX' };
+    const age = q.time ? Date.now() - (+q.time || 0) : NaN;
+    return { sym: i[0], name: i[1], price: q.price, prevClose: q.prevClose, pct: q.prevClose ? (q.price - q.prevClose) / q.prevClose * 100 : NaN,
+      bench: !!IDX_BENCH[i[0]], vix: i[0] === '^INDIAVIX', src: q.src || 'yahoo', time: q.time || 0,
+      age: age, old: isFinite(age) ? age > ttl : false };
   }).filter(Boolean);
+}
+function idxSrcText(r) {
+  const src = (r.src === 'upstox') ? ('Upstox ' + (r.sym === '^BSESN' ? 'BSE' : 'NSE')) : 'Yahoo, may be delayed';
+  const when = r.time ? (typeof clockIST === 'function' ? clockIST(r.time) : '') : '';
+  return src + (when ? ' · ' + when : '');
 }
 function indexTile(r, dark) {
   // VIX up = more fear, so it is coloured inversely
   const colPct = r.vix ? -r.pct : r.pct;
-  return `<button type="button" class="idx-tile${(r.bench ? ' bench' : '')}" data-idx="${esc(r.sym)}" style="background:${A.heatColor(colPct, IDX_CAP, dark)}" title="${esc(r.name + ' ' + C.fmtPct(r.pct) + (r.vix ? ' (volatility: up = more fear)' : ''))}"><b>${esc(r.name)}</b><span class="lv">${C.fmtNum(r.price, 2)}</span><span class="p">${C.fmtPct(r.pct)}</span></button>`;
+  const tip = r.name + ' ' + C.fmtPct(r.pct) + (r.vix ? ' (volatility: up = more fear)' : '') + ' · ' + idxSrcText(r) + (r.old ? ' · ' + bi('old', 'पुराना') : '');
+  return `<button type="button" class="idx-tile${(r.bench ? ' bench' : '')}${(r.old ? ' idx-old' : '')}" data-idx="${esc(r.sym)}" style="background:${A.heatColor(colPct, IDX_CAP, dark)}" title="${esc(tip)}"><b>${esc(r.name)}</b><span class="lv">${C.fmtNum(r.price, 2)}</span><span class="p">${C.fmtPct(r.pct)}</span></button>`;
 }
 function indicesInner() {
   const c = CACHE.indices;
@@ -406,7 +497,12 @@ function indicesInner() {
   x += `<div class="idx-heat bench">${bench.map(r => { return indexTile(r, dark); }).join('')}</div>`;
   if (sect.length) x += `<div class="idx-sub">Sectors</div><div class="idx-heat">${sect.map(r => { return indexTile(r, dark); }).join('')}</div>`;
   x += `<div class="heat-legend"><span>-${IDX_CAP}%</span><i></i><span>+${IDX_CAP}%</span></div>`;
-  x += `<div class="hint" style="margin-top:4px">Yahoo Finance, may be delayed · ${fmtTime(c.ts)}${(c.err ? ' · last refresh failed' : '')} · India VIX coloured inversely (up = more fear)</div>`;
+  // 6.28: the footer tells the truth about which source each number came from, and names the ones Upstox does not carry
+  const upxRows = rows.filter(r => { return r.src === 'upstox'; });
+  const yhRows = rows.filter(r => { return r.src !== 'upstox'; });
+  const srcLine = (upxRows.length ? `Upstox ${(upxRows.some(r => { return r.sym === '^BSESN'; }) ? 'BSE / NSE' : 'NSE')}` : 'Yahoo Finance')
+    + (yhRows.length ? ` · Yahoo for ${yhRows.map(r => { return r.name; }).join(', ')} (no Upstox key)` : '');
+  x += `<div class="hint" style="margin-top:4px">${esc(srcLine)} · ${fmtTime(c.ts)}${(c.err ? ' · last refresh failed' : '')} · India VIX coloured inversely (up = more fear)</div>`;
   return x;
 }
 function bindIndexTiles(root) {
