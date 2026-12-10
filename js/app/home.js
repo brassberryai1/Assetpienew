@@ -125,6 +125,7 @@ function renderDashboard(el) {
   h += mvnExtrasHtml(t); // 6.10: Nifty gauge + goal ring, shown only by the 6.10 themes
 
   if (isGridLayout() || menuLayout() === 'grid') h += quickTilesHtml();
+  h += moversStripHtml();   // 6.30: movers, one row, above the indices
   h += indicesCard('span2');
   // allocation by portfolio / class (2.6: each card has its own Stocks / Mutual funds / FDs chips)
   const clsItems = Object.keys(t.byClass).map(k => { return { label: C.CLASS_LABEL[k] || k, value: t.byClass[k], color: CLASS_COLOR[k] || '#999' }; }).filter(x => { return isFinite(x.value) && x.value > 0; }).sort((a, b) => { return b.value - a.value; });
@@ -453,6 +454,7 @@ function loadIndices(force) {
   }).catch(e => { if (CACHE.indices) CACHE.indices.err = e.message; }).then(() => {
     idxJob = null;
     $$('.idx-box').forEach(b => { b.innerHTML = indicesInner(); bindIndexTiles(b); });
+    if (typeof mvWire === 'function') mvWire();   // 6.30: the movers strip's window toggle and its list
   });
   return idxJob;
 }

@@ -131,17 +131,17 @@ check('the chart ramp a screen asks for is the one on screen now, not the one at
 
 check('version 6.24 everywhere, and the notes name the five and the sixteen', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.28');
-  assert.strictEqual(v.history[0].version, '6.28');
+  assert.strictEqual(v.version, '6.30');
+  assert.strictEqual(v.history[0].version, '6.30');
   var notes = v.notes.join(' ');
   var labels = { rosecream: 'Rose & Cream', maroonglass: 'Maroon Glass', bronzepaper: 'Bronze Paper', navyteal: 'Navy Teal', tangerine: 'Tangerine' };
   NEW5.forEach(function (id) { assert.ok(notes.indexOf(labels[id]) >= 0, id + ' named in the notes'); });
   assert.ok(notes.indexOf('sixteen of the oldest flat colour-swap themes') > 0, 'the pruning is stated');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.30'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.30'") > 0);
   assert.ok(rd('sw.js').indexOf("'css/kits-6-24.css'") > 0, 'the new stylesheet is in the offline shell');
   assert.ok(rd('index.html').indexOf('css/kits-6-24.css') > 0, 'and loaded by the page');
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.30') === 0);
   assert.ok(rd('README.md').indexOf('## New in 6.24') > 0);
 });
 

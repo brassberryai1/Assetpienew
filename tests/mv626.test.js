@@ -277,19 +277,19 @@ check('the 6.25 scroll fix is untouched by this build', function () {
   assert.ok(/scrollPersist/.test(shell) && /scrollBoxesRestore/.test(shell), 'reload and inner boxes still remember');
 });
 
-check('version 6.28 everywhere, with this build in the notes', function () {
+check('version 6.30 everywhere, with this build in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.28');
-  assert.strictEqual(v.history[0].version, '6.28');
+  assert.strictEqual(v.version, '6.30');
+  assert.strictEqual(v.history[0].version, '6.30');
   assert.ok(v.notes.join(' ').indexOf('every minute while the market is open') > 0, 'the notes say what changed');
   assert.ok(v.notes.join(' ').indexOf('Live feed test') > 0, 'and mention the feed test');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.28') > 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.30'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.30'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.30') === 0);
+  assert.ok(rd('README.md').indexOf('## New in 6.30') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.28') === 0 && g.indexOf('market-view-6.28') > 0 && g.indexOf('"version": "6.28"') > 0);
+  assert.ok(g.indexOf('MarketView 6.30') === 0 && g.indexOf('market-view-6.30') > 0 && g.indexOf('"version": "6.30"') > 0);
 });
 
 if (fails) { console.log('\n' + fails + ' check(s) failed'); process.exit(1); }
-console.log('\nall 6.28 checks passed');
+console.log('\nall 6.30 checks passed');

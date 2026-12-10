@@ -640,7 +640,7 @@ function logMiss(ys, h, why) {
   }
 }
 function clearMiss(ys) { if (S.pxMiss && S.pxMiss[ys]) delete S.pxMiss[ys]; }
-function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; }
+function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; if (typeof mvTapeRecord === 'function') mvTapeRecord(); }   // 6.30: the movers tape
 // 6.26: how old a price is, in the app's language - "just now", "4 min old", "2 h 10 min old"
 function pxAge(ms) {
   const m = Math.round((Date.now() - (+ms || 0)) / 60000);

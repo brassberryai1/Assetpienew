@@ -63,7 +63,7 @@ function lazyCall(g, n, self, args) {
   return p;
 }
 // screens (tab ids) whose code is not part of the start-up scripts
-var TAB_GROUP = { stocks: 'stocks', mfs: 'stocks', fds: 'fds', sgbs: 'debt', bonds: 'debt', fundamentals: 'fundamentals', reports: 'reports', signals: 'signals', scans: 'scans', breadth: 'scans', news: 'news', import: 'import', family: 'family', analysis: 'analysis', profiles: 'profiles', docs: 'profiles', apikeys: 'settings', themes: 'themes', downloads: 'downloads', settings: 'settings' };
+var TAB_GROUP = { stocks: 'stocks', mfs: 'stocks', fds: 'fds', sgbs: 'debt', bonds: 'debt', fundamentals: 'fundamentals', reports: 'reports', signals: 'signals', scans: 'scans', breadth: 'scans', screener: 'market', news: 'news', import: 'import', family: 'family', analysis: 'analysis', profiles: 'profiles', docs: 'profiles', apikeys: 'settings', themes: 'themes', downloads: 'downloads', settings: 'settings' };
 var TAB_EAGER = { dashboard: 1, holdings: 1, market: 1, reminders: 1 };
 function lazyGroupOf(t) { return TAB_EAGER[t] ? '' : (TAB_GROUP[t] || 'settings'); } // render() shows Settings for any other id
 function lazyScreen(main, g) {

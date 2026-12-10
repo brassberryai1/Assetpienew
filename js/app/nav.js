@@ -64,7 +64,7 @@ function renderSideUser() {
 var MENU_SIMPLE = [['dashboard', 'Home'], ['holdings', 'My Portfolio'], ['market', 'Market'], ['reports', 'Analytics'], ['reminders', 'Alerts'], ['import', 'Add data'], ['settings', 'Settings']]; // 6.10: three plain groups (My Portfolio / Market / Analytics) with the detail one level down // 4.22: charts & ratios back; 4.23: sub menus (MENU_SUBS)
 // 4.23: nothing is hidden - the rest of the screens sit one level down, under the entry they belong to
 // (tap the little arrow beside an entry to open / close its sub menu; the entry itself still opens its own screen)
-var MENU_SUBS = { holdings: [['stocks', 'Stocks'], ['mfs', 'Mutual funds'], ['fds', 'Fixed deposits'], ['sgbs', 'Gold bonds (SGB)'], ['bonds', 'Bonds'], ['family', 'Family'], ['profiles', 'Profiles'], ['docs', 'Documents']], market: [['breadth', 'Market breadth'], ['scans', 'Scans'], ['signals', 'Signals · patterns'], ['fundamentals', 'Fundamentals & ratios'], ['news', 'News']], reports: [['analysis', 'Analysis · sector-wise'], ['downloads', 'Downloads']], import: [['apikeys', 'API keys & live data']] };
+var MENU_SUBS = { holdings: [['stocks', 'Stocks'], ['mfs', 'Mutual funds'], ['fds', 'Fixed deposits'], ['sgbs', 'Gold bonds (SGB)'], ['bonds', 'Bonds'], ['family', 'Family'], ['profiles', 'Profiles'], ['docs', 'Documents']], market: [['screener', 'Screener'], ['breadth', 'Market breadth'], ['scans', 'Scans'], ['signals', 'Signals · patterns'], ['fundamentals', 'Fundamentals & ratios'], ['news', 'News']], reports: [['analysis', 'Analysis · sector-wise'], ['downloads', 'Downloads']], import: [['apikeys', 'API keys & live data']] };
 var menuOpenSubs = (function () { try { return JSON.parse(localStorage.getItem('mv_menu_open') || '{}') || {}; } catch (e) { return {}; } })();
 function menuSubParent(tab) { for (const k in MENU_SUBS) { if (MENU_SUBS[k].some(r => { return r[0] === tab; })) return k; } return ''; }
 function menuToggleSub(parent, on) {
@@ -95,8 +95,8 @@ function menuSubsApply() {
     let ch = $('.nav-chev', b);
     const kids = simple && MENU_SUBS[t] ? MENU_SUBS[t].filter(c => { const cb = $('#tabbar [data-tab="' + c[0] + '"]'); return cb && !cb.hidden; }).length : 0;
     if (kids) {
-      if (!ch) { ch = document.createElement('i'); ch.className = 'nav-chev'; ch.setAttribute('data-open', '0'); ch.setAttribute('role', 'button'); ch.setAttribute('tabindex', '0'); ch.onclick = e => { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); }; ch.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); } }; b.appendChild(ch); }
-      const open = !!menuOpenSubs[t] || activeParent === t;
+      if (!ch) { ch = document.createElement('i'); ch.className = 'nav-chev'; ch.setAttribute('data-open', '0'); ch.setAttribute('role', 'button'); ch.setAttribute('tabindex', '0'); ch.onclick = e => { e.stopPropagation(); e.preventDefault(); menuToggleSub(t, ch.getAttribute('data-open') !== '1'); }; ch.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); menuToggleSub(t); } }; b.appendChild(ch); }
+      const open = Object.prototype.hasOwnProperty.call(menuOpenSubs, t) ? !!menuOpenSubs[t] : (activeParent === t);   // 6.30: an explicit close wins
       ch.textContent = ''; ch.setAttribute('data-open', open ? '1' : '0'); ch.setAttribute('aria-label', (open ? 'Hide ' : 'Show ') + kids + ' more under ' + ($('span', b) ? $('span', b).textContent : t)); ch.setAttribute('aria-expanded', String(open));
       ch.setAttribute('data-n', kids);
     } else if (ch) ch.remove();
@@ -207,16 +207,17 @@ function navSheetHtml() {
     const r = byTab[mr[0]]; if (!r) return;
     const kids = (MENU_SUBS[mr[0]] || []).filter(c => { return byTab[c[0]]; });
     if (!kids.length) { h += navRouteHtml(r, 'sheet'); return; }
-    const open = !!menuOpenSubs[mr[0]] || menuSubParent(tab) === mr[0];
-    // 6.14: the group row itself opens its own screen (it used to only expand, orphaning Holdings / Market / Reports in the sheet);
-    // the chevron alone opens / closes the sub tiles, same split as the drawer menu
-    // 6.15: an explicit tile for the group's own screen, first in its tiles, under the name people look for
-    // (Rajiv looked for "Reports" by name; the "Analytics" row opens the same screen but the word was not in the menu)
-    const SELF_TILE = { reports: 'Reports' };
+    // 6.30: the group row is a switch, not a door. Rajiv tapped "Analytics" and landed on the Reports page, because the
+    // row both toggled the group and navigated to the group's own screen. Now a row with screens under it only opens and
+    // closes them, and every door is a tile inside: the group's own screen is always the first tile, so nothing is
+    // orphaned by taking the navigation off the row (6.14's requirement) and one tap can never do two things.
+    const touched = Object.prototype.hasOwnProperty.call(menuOpenSubs, mr[0]);
+    const open = touched ? !!menuOpenSubs[mr[0]] : (menuSubParent(tab) === mr[0]);
+    const SELF_TILE = { holdings: 'All holdings', market: 'Live market', reports: 'Reports', import: 'Import' };
     const tiles = kids.map(c => { return byTab[c[0]]; });
     if (SELF_TILE[mr[0]]) tiles.unshift(Object.assign({}, r, { label: SELF_TILE[mr[0]], sub: true }));
-    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group${(open ? ' open' : '')}" data-navroute="${esc(mr[0])}">${r.icon}<span>${esc(r.label)}</span><small class="nrg-cnt">${tiles.length}</small><i class="cz-chev nav-grp-chev" data-navgrp="${esc(mr[0])}" data-open="${(open ? 1 : 0)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${(open ? 'Hide' : 'Show')} ${tiles.length} screens under ${esc(r.label)}"></i></button>`;
-    h += `<div class="nrg-subs"${(open ? '' : ' hidden')}>${tiles.map(t => { return navRouteHtml(t, 'sheet'); }).join('')}</div>`;
+    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group${(open ? ' open' : '')}" data-navgrp="${esc(mr[0])}" aria-expanded="${open}" aria-controls="nrg-${esc(mr[0])}" aria-label="${(open ? 'Hide' : 'Show')} ${tiles.length} screens under ${esc(r.label)}">${r.icon}<span>${esc(r.label)}</span><small class="nrg-cnt">${tiles.length}</small><i class="cz-chev nav-grp-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true"></i></button>`;
+    h += `<div class="nrg-subs" id="nrg-${esc(mr[0])}"${(open ? '' : ' hidden')}>${tiles.map(t => { return navRouteHtml(t, 'sheet'); }).join('')}</div>`;
   });
   return h + '</nav>';
 }
@@ -227,7 +228,8 @@ function openNavSheet() {
     paint();
     body.onclick = e => {
       const g = e.target.closest('[data-navgrp]');
-      if (g) { e.stopPropagation(); e.preventDefault(); menuToggleSub(g.getAttribute('data-navgrp')); paint(); return; }
+      // 6.30: a group the current screen sits inside starts open. Tapping it must close it, not "toggle" it open again.
+      if (g) { e.stopPropagation(); e.preventDefault(); menuToggleSub(g.getAttribute('data-navgrp'), g.getAttribute('aria-expanded') !== 'true'); paint(); return; }
       const b = e.target.closest('[data-navroute]'); if (!b) return;
       const destination = b.getAttribute('data-navroute');
       closeTop(); setTab(destination);
@@ -235,7 +237,7 @@ function openNavSheet() {
     body.onkeydown = e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const g = e.target.closest('[data-navgrp]'); if (!g) return;
-      e.stopPropagation(); e.preventDefault(); menuToggleSub(g.getAttribute('data-navgrp')); paint();
+      e.stopPropagation(); e.preventDefault(); menuToggleSub(g.getAttribute('data-navgrp'), g.getAttribute('aria-expanded') !== 'true'); paint();
     };
   }, '', { size: 'form' });
 }
@@ -678,6 +680,7 @@ function spClose() {
   clearTimeout(spCloseT);
   spCloseT = setTimeout(() => { document.body.classList.remove('sp-open', 'sp-closing'); renderSidePanel(); }, 560);
 }
+function spPulseOn() { return S.settings.spPulse !== false; }
 function spOpen() { clearTimeout(spCloseT); document.body.classList.remove('sp-closing'); document.body.classList.add('sp-open'); spAnimNext = true; renderSidePanel(); }
 var SP_DEFAULTS = ['tab:dashboard', 'tab:holdings', 'tab:signals', 'tab:reports', 'tab:settings'];
 function renderSidePanel() {
@@ -693,15 +696,16 @@ function renderSidePanel() {
   const items = spItems();
   const anim = spAnimNext && document.body.classList.contains('sp-open'); spAnimNext = false; // stagger only on the render that opens the panel
   const panim = spPageAnim; spPageAnim = '';
-  let x = `<button type="button" class="sp-tab" id="spTab" aria-label="Shortcuts" aria-expanded="${document.body.classList.contains('sp-open')}"><span>⋮</span></button><div class="sp-rail${(anim ? ' sp-anim' : '')}"><div class="sp-pages">`;
+  // 6.29: one gate for the pulse, so turning it off (or removing it for good) is one line
+  document.body.classList.toggle('sp-pulse', spPulseOn());
+  let x = `<button type="button" class="sp-tab" id="spTab" aria-label="Shortcuts" aria-expanded="${document.body.classList.contains('sp-open')}"><span></span></button><div class="sp-rail${(anim ? ' sp-anim' : '')}"><div class="sp-pages">`;
   // 4.27: swipeable pages - Shortcuts, Top 5 with mini charts, Today, Alerts
   const pages = [spPageShortcuts(items), spPageTop(), spPageToday(), spPageAlerts()];
   x += pages.map((pg, i) => { return `<div class="sp-page${(i === spPage ? ' on' + (panim ? ' sp-in-' + panim : '') : '')}" data-spp="${i}" role="group" aria-label="${SP_PAGE_TITLES[i]}">${pg}</div>`; }).join('');
   x += `</div><div class="sp-dots">${SP_PAGE_TITLES.map((t, i) => { return `<button type="button" class="sp-dot${(i === spPage ? ' on' : '')}" data-spdot="${i}" aria-label="${t} page" aria-pressed="${(i === spPage)}"></button>`; }).join('')}</div></div>`;
   box.innerHTML = x;
   $('#spTab', box).onclick = () => { if (spSwiped) return; if (document.body.classList.contains('sp-open')) return spClose(); spOpen(); };
-  // 4.26: swipe the handle toward the screen (left) to open, swipe right to close, like an edge panel
-  (function () { const tb = $('#spTab', box); let sx = 0, sy = 0, sw = false; tb.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; sw = true; }, { passive: true }); tb.addEventListener('touchend', e => { if (!sw) return; sw = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.2) { e.preventDefault(); if (dx < 0) { if (!document.body.classList.contains('sp-open')) spOpen(); } else spClose(); } }); })();
+  // 6.29: the star is a tap target only. The old edge-swipe gesture is gone, so a swipe near it belongs to the page.
   // 4.27: a horizontal swipe on the open rail flips between its pages
   (function () {
     const rail = $('.sp-rail', box); if (!rail) return;
@@ -819,6 +823,13 @@ function initSidePanel() {
   // 4.26: the edge panel is on by default (first run only; a later Off is kept) with five ready shortcuts
   if (S.settings.sidePanel === undefined) { S.settings.sidePanel = true; if (!Array.isArray(S.settings.sidePanelItems) || !S.settings.sidePanelItems.some(Boolean)) S.settings.sidePanelItems = SP_DEFAULTS.slice(); save(); }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('sp-open')) spClose(); });
+  // 6.29: the dot fades while he is scrolling and comes back when the screen is still
+  let spStillT = null;
+  document.addEventListener('scroll', () => {
+    if (!document.body.classList.contains('sp-scrolling')) document.body.classList.add('sp-scrolling');
+    clearTimeout(spStillT);
+    spStillT = setTimeout(() => { document.body.classList.remove('sp-scrolling'); }, 520);
+  }, true);
   // a pin on every drawer menu item (shown only while the side panel is on)
   $$('#tabbar button[data-tab]').forEach(b => { if (!b.querySelector('.pin-btn')) b.insertAdjacentHTML('beforeend', pinHtml(`tab:${b.getAttribute('data-tab')}`)); });
   bindPins($('#tabbar'));
@@ -830,12 +841,14 @@ function openSidePanelSettings() {
   openSheet('Side panel (shortcuts)', (body, entry) => {
     function draw() {
       const items = spItems();
-      let x = `<div class="row between toggle-row"><div><b>Show side panel</b><div class="hint">A slim rail with 5 shortcuts on the right edge: a small pull tab on phones, docked on wide screens.</div></div><label class="switch"><input type="checkbox" id="spOn"${(S.settings.sidePanel ? ' checked' : '')}><span></span></label></div>`;
+      let x = `<div class="row between toggle-row"><div><b>Show side panel</b><div class="hint">A rail of 5 shortcuts on the right edge, opened by the star. On a wide screen the rail stays docked.</div></div><label class="switch"><input type="checkbox" id="spOn"${(S.settings.sidePanel ? ' checked' : '')}><span></span></label></div>`;
+      x += `<div class="row between toggle-row"><div><b>${bi('Breathing star', 'साँस लेता सितारा')}</b><div class="hint">${bi('The star on the right edge grows and shrinks slowly so it is easy to find, and sits still while you scroll or while the panel is open. Off = it stays one size. Turning "Show side panel" off removes the star entirely.', 'दाईं ओर का सितारा धीरे-धीरे बड़ा-छोटा होता है ताकि वह आसानी से मिल जाए, और स्क्रॉल करते समय या पैनल खुला होने पर स्थिर रहता है। बंद = वह एक ही आकार में रहेगा। "Show side panel" बंद करने पर सितारा पूरी तरह हट जाता है।')}</div></div><label class="switch"><input type="checkbox" id="spPulse"${(spPulseOn() ? ' checked' : '')}><span></span></label></div>`;
       x += `<div class="section-title">Slots</div><div class="mh-list">${items.map((id, i) => { const d = id && destById(id); return '<div class="mh-row"><span class="grow"><b>' + (i + 1) + '. ' + (d ? d.icon + ' ' + esc(d.label) : '<span class="muted">Empty</span>') + '</b></span><button type="button" class="btn sm ghost" data-sps="' + i + '">' + (d ? 'Change' : '+ Add') + '</button>' + (d ? `<button type="button" class="btn sm ghost" data-spd="${i}">Remove</button>` : '') + '</div>'; }).join('')}</div>`;
       x += '<p class="hint">Also: tap 📌 next to a menu item or a report (side menu › All reports, or the 📌 button on each report) to put it in the first empty slot; long-press a slot (or tap ✎ on the panel) to replace or remove it. 🔍 at the top of the panel searches everything.</p>';
       x += '<p class="hint">4.27: swipe the open panel left / right (or tap the dots) for more pages: <b>Top 5</b> (your biggest stocks with a small chart), <b>Today</b> (value and profit) and <b>Alerts</b> (price alerts and new patterns).</p>';
       body.innerHTML = x;
       $('#spOn', body).onchange = function () { S.settings.sidePanel = this.checked; save(); renderSidePanel(); render(true); };
+      $('#spPulse', body).onchange = function () { S.settings.spPulse = this.checked; save(); renderSidePanel(); };
       $$('[data-sps]', body).forEach(b => { b.onclick = () => { spPick(+b.getAttribute('data-sps')); }; });
       $$('[data-spd]', body).forEach(b => { b.onclick = () => { spSet(+b.getAttribute('data-spd'), null); draw(); }; });
     }

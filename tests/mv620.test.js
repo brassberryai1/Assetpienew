@@ -8,16 +8,22 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-check('the pull tab is a visible handle inside the viewport, not a hairline at the edge', function () {
+check('the side-panel handle is a real control inside the viewport (6.20 intent, 6.30 star)', function () {
   var css = rd('css/layout-dial.css');
   var i = css.indexOf('6.20 fix: on a phone the side-panel pull tab');
   assert.ok(i > 0, 'the fix block is there');
   var block = css.slice(i);
   assert.ok(/@media \(max-width: 999px\)/.test(block), 'phones only');
   assert.ok(/html body \.side-panel \{ padding-right: 7px; \}/.test(block), 'a gap from the edge, so the whole shape is on screen');
-  assert.ok(/\.sp-tab \{ width: 14px; height: 76px; border-radius: 999px;/.test(block), 'a pill, not a 6 px strip');
-  assert.ok(/\.sp-tab::after \{ left: -34px; \}/.test(block), 'the 48 px touch target is kept');
+  assert.ok(/\.sp-tab::after \{ left: -34px; \}/.test(block), 'the touch target is kept');
   assert.ok(!/width: 6px/.test(block), 'no hairline left behind');
+  // 6.30 replaced the pill with the breathing star. The 6.20 intent still holds - a real handle, inside the viewport,
+  // with a finger-sized target - but the shape is now pinned for every theme in the block that follows this one.
+  assert.ok(/6\.29: one place that pins the side-panel control in every theme/.test(block), 'the 6.30 pin block is there');
+  assert.ok(/width: 22px !important; height: 22px !important/.test(block), 'the star is a 22 px square');
+  assert.ok(/border-radius: 0 !important/.test(block), 'no pill, no circle behind it');
+  assert.ok(/background: none !important/.test(block), 'nothing drawn behind the star');
+  assert.ok(/\{ content: ''; position: absolute; inset: -12px !important; \}/.test(block), 'the finger target stays');
 });
 
 check('the handle fix is in the last stylesheet, so it wins over the theme kit', function () {
@@ -74,15 +80,15 @@ check('the footer buttons exist and are wired', function () {
 
 check('version 6.24 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.28');
-  assert.strictEqual(v.history[0].version, '6.28');
+  assert.strictEqual(v.version, '6.30');
+  assert.strictEqual(v.history[0].version, '6.30');
   assert.ok(JSON.stringify(v.history).indexOf('pull tab') > 0, 'the release notes describe the fix');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.30'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.30'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.30') === 0);
   assert.ok(rd('README.md').indexOf('## New in 6.24') > 0 && rd('README.md').indexOf('### Also in 6.19') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.28') === 0 && g.indexOf('market-view-6.28') > 0 && g.indexOf('"version": "6.28"') > 0);
+  assert.ok(g.indexOf('MarketView 6.30') === 0 && g.indexOf('market-view-6.30') > 0 && g.indexOf('"version": "6.30"') > 0);
   assert.ok(g.indexOf('6.19') > 0, 'the guide still explains what 6.19 brought');
 });
 

@@ -367,7 +367,7 @@ var CLASS_COLOR = { stock: '#3d6bff', mf: '#00b894', fd: '#fdcb6e', ppf: '#e1705
 var CLASS_ICON = { stock: '📈', mf: '🧺', fd: '🏦', ppf: '🛡️', epf: '🏢', nps: '👴', gold: '🪙', sgb: '🪙', bond: '📜', realestate: '🏠', crypto: '₿', other: '💼' };
 
 function updateHeader() {
-  const titles = { dashboard: APP_NAME, stocks: 'Stocks', fundamentals: 'Fundamental & stock analysis', mfs: 'Mutual funds', fds: 'Fixed deposits', sgbs: 'Sovereign Gold Bonds', bonds: 'Bonds', holdings: 'Holdings', reports: 'Reports', signals: 'Signals', news: 'News', import: 'Import', settings: 'Settings', family: 'Family', analysis: 'Analysis', profiles: 'Profiles', docs: 'Documents', apikeys: 'API keys & live data', themes: 'Theme', market: 'Live market', downloads: 'Downloads', reminders: 'Reminders', breadth: 'Market breadth', scans: 'Scans' }; // 6.14: breadth and scans were missing, so the top bar fell back to the app name on those screens
+  const titles = { dashboard: APP_NAME, stocks: 'Stocks', fundamentals: 'Fundamental & stock analysis', mfs: 'Mutual funds', fds: 'Fixed deposits', sgbs: 'Sovereign Gold Bonds', bonds: 'Bonds', holdings: 'Holdings', reports: 'Reports', signals: 'Signals', news: 'News', import: 'Import', settings: 'Settings', family: 'Family', analysis: 'Analysis', profiles: 'Profiles', docs: 'Documents', apikeys: 'API keys & live data', themes: 'Theme', market: 'Live market', downloads: 'Downloads', reminders: 'Reminders', breadth: 'Market breadth', scans: 'Scans', screener: 'Screener' }; // 6.14: breadth and scans were missing, so the top bar fell back to the app name on those screens
   $('#tbTitle').textContent = titles[tab] || APP_NAME;
   const tbs = $('#tbSub'); if (tbs) tbs.hidden = tab !== 'dashboard';
   document.body.classList.toggle('on-home', tab === 'dashboard');
@@ -549,6 +549,7 @@ function renderContent(keepScroll) {
   else if (tab === 'holdings') renderHoldings(main);
   else if (tab === 'stocks') renderStocks(main);
   else if (tab === 'fundamentals') renderFundamentalAnalysis(main);
+  else if (tab === 'screener') renderScreener(main);
   else if (tab === 'mfs') renderMfs(main);
   else if (tab === 'fds') renderFds(main);
   else if (tab === 'sgbs') renderDebt(main, 'sgb');

@@ -194,7 +194,11 @@ check('the source order lives in one place, Upstox first with the public route a
 
 check('Upstox is called on the v3 market-quote APIs, never the retired v2 ones', function () {
   assert.ok(src.indexOf("'/v3/market-quote/quotes?") > 0 && src.indexOf("'/v3/market-quote/ltp?") > 0);
-  assert.strictEqual(src.indexOf('/v2/'), -1);
+  // 6.30: Upstox publishes the company-fundamentals suite only under /v2/fundamentals/..., so the rule is about the
+  // retired v2 MARKET-QUOTE paths, not every /v2/ path.
+  assert.strictEqual(src.indexOf('/v2/market-quote'), -1, 'no retired v2 market-quote call');
+  assert.strictEqual(src.indexOf('/v2/quote'), -1, 'no retired v2 quote call');
+  assert.strictEqual(src.indexOf('/v2/'), src.indexOf('/v2/fundamentals/'), 'the only v2 path is the fundamentals suite');
   assert.ok(/'Authorization': 'Bearer ' \+ TOK/.test(src));
 });
 
@@ -272,13 +276,13 @@ check('a stock with no price says so, and an older price is never shown as today
 
 check('version 6.24 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.28');
-  assert.strictEqual(v.history[0].version, '6.28');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.28'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0);
+  assert.strictEqual(v.version, '6.30');
+  assert.strictEqual(v.history[0].version, '6.30');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.30'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.30'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.30') === 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.28') === 0 && g.indexOf('market-view-6.28') > 0 && g.indexOf('"version": "6.28"') > 0);
+  assert.ok(g.indexOf('MarketView 6.30') === 0 && g.indexOf('market-view-6.30') > 0 && g.indexOf('"version": "6.30"') > 0);
 });
 
 Promise.all(pending).then(function () { return new Promise(function (r) { setTimeout(r, 50); }); }).then(function () {

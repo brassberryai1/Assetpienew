@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.28
+# Dugar MarketView (web app) v6.30
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,16 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.30
+- **Screener screen** (`js/app/screener.js`, `Upstox.fundamentals()` in `js/app/upstox.js`, menu entry under Market): his two screener.in formulas (14 and 19 conditions) plus one of ours ("MarketView pick", ranked), run over his own holdings from the free Upstox company fundamentals suite (income statement yearly and quarterly, balance sheet, cash flow, key ratios, share holdings) with the same Analytics Token. Three states per condition - `pass`, `fail`, `na` - and `na` is a dash that never counts as a pass and is never hidden, with the reason in words. `approx` marks the two conditions that use our own arithmetic (market cap from net profit / EPS, debt/equity from all liabilities) so they are never shown as screener.in's number. The header line `scrCoverageLine()` is derived from the condition table, not typed: 22 of 33 checks ran, 4 approximate, 7 not available. Nothing is scraped and no paid feed is used.
+- **Navigate sheet group rows are switches, not doors** (`navSheetHtml()` / `openNavSheet()` / `menuSubsApply()` in `js/app/nav.js`, his 9:31am screenshot): a row with screens under it only opens and closes them, and the group's own screen is the first tile inside it (`SELF_TILE` for all four groups). One tap, one action; an explicit close now also wins over "the current screen is inside this group".
+- **Movers strip** (`js/app/movers.js`, `mvTapeRecord()` called from `gotPrice()`, strip above `indicesCard()` in `js/app/home.js`): the biggest move among his holdings over the last 5 minutes, or 10 with a tap, with the from-price, the to-price and the percentage. The tape is the app's own collected prices in `localStorage` (`mv_px_tape_v1`, 75 minutes, 240 points per stock, written at most every 30 s). A window with no point near its start shows nothing for that stock and says so in words; it is never filled with zero.
+- Tests: `tests/mv630.test.js`.
+
+## New in 6.29
+- **The round pull tab is a breathing star** (`css/app.css` `.sp-tab` + `spBreathe`, `spPulseOn()` / `body.sp-pulse` / the `sp-scrolling` fade in `js/app/nav.js`): drawn with `clip-path`, no emoji and no round background, so the size can animate smoothly on every phone. Stops breathing while the panel is open, sits still under `prefers-reduced-motion`, fades while scrolling. Settings > Side panel gets a **Breathing star** switch; **Show side panel** off removes it entirely. The edge-swipe gesture on the tab is gone, so a swipe near the star belongs to the page.
+- Tests: `tests/mv629.test.js`.
 
 ## New in 6.28
 - **The indices come from Upstox** (`UPX_IDX` + `upxIndexSync()` in `js/app/prices.js`, `Market.setQuote` and the `store()` guard in `js/market.js`, the merge in `loadIndices()` and the source line in `indicesInner()` in `js/app/home.js`): NSE indices through `NSE_INDEX|...` and SENSEX through `BSE_INDEX|SENSEX`, every key taken from Upstox's published instrument master. The Home strip, the ticker and the hero cube read one price per index. A tile older than the chosen interval is marked `idx-old`; an index with no Upstox key keeps Yahoo and is named in the line under the strip.

@@ -134,18 +134,18 @@ check('the stylesheet gives the open row its panel and turns the chevron', funct
 });
 
 // ---- the build itself ----
-check('version 6.28 everywhere, with this build in the notes', function () {
+check('version 6.30 everywhere, with this build in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert(v.version === '6.28', 'version.json');
-  assert(v.history[0].version === '6.28', 'history carries it first');
+  assert(v.version === '6.30', 'version.json');
+  assert(v.history[0].version === '6.30', 'history carries it first');
   var notes = v.notes.join(' ');
   assert(notes.indexOf('Upcoming events') >= 0, 'the notes say what changed');
   assert(notes.indexOf('stays flat') > 0, 'including the flat-row rule');
-  assert(app.indexOf("var APP_VERSION = '6.28'") > 0, 'APP_VERSION');
-  assert(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.28'") > 0, 'sw.js VERSION');
-  assert(rd('README.md').indexOf('# Dugar MarketView (web app) v6.28') === 0, 'README title');
-  assert(rd('README.md').indexOf('## New in 6.28') > 0, 'README section');
+  assert(app.indexOf("var APP_VERSION = '6.30'") > 0, 'APP_VERSION');
+  assert(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.30'") > 0, 'sw.js VERSION');
+  assert(rd('README.md').indexOf('# Dugar MarketView (web app) v6.30') === 0, 'README title');
+  assert(rd('README.md').indexOf('## New in 6.30') > 0, 'README section');
 });
 
 if (fails) { console.log('\n' + fails + ' check(s) failed'); process.exit(1); }
-console.log('\nall 6.28 checks passed');
+console.log('\nall 6.30 checks passed');

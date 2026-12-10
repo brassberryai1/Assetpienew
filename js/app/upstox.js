@@ -653,6 +653,21 @@
   // a locked app forgets the token at once when the vault locks (it is only ever held in memory)
   try { if (window.Secure && window.Secure.vault && window.Secure.vault.onChange) window.Secure.vault.onChange(open => { if (!open) TOK = null; }); } catch (e) { }
 
+  // 6.30: Company Fundamentals, free with the same Analytics Token. GET only, same redaction, same error kinds.
+  // ISIN in the path, never a token in a URL. Used by the Screener screen.
+  function fundamentals(isin, what) {
+    const id = String(isin || '').toUpperCase();
+    if (!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(id)) return Promise.reject(Object.assign(new Error('Not an ISIN'), { kind: 'isin' }));
+    if (!TOK) return Promise.reject(Object.assign(new Error('No token in this app open'), { kind: 'token' }));
+    const WHAT = { 'income-statement': '/income-statement?type=consolidated&time_period=yearly&fs=true', 'income-statement-q': '/income-statement?type=consolidated&time_period=quarterly', 'balance-sheet': '/balance-sheet?type=consolidated&fs=true', 'cash-flow': '/cash-flow?type=consolidated', 'key-ratios': '/key-ratios', 'share-holdings': '/share-holdings', 'profile': '/profile' };
+    if (!WHAT[what]) return Promise.reject(Object.assign(new Error('Unknown fundamentals endpoint'), { kind: 'arg' }));
+    return request('/v2/fundamentals/' + encodeURIComponent(id) + WHAT[what]).then(t => {
+      let j = null; try { j = JSON.parse(t); } catch (e) { j = null; }
+      if (!j || j.status !== 'success' || !j.data) { const e = new Error('Upstox returned no fundamentals for this ISIN'); e.kind = 'empty'; throw e; }
+      return j.data;
+    });
+  }
+
   window.Upstox = {
     host: HOST,
     hasToken: hasToken,
@@ -672,6 +687,7 @@
     keysFor: keysFor,
     whyNoKey: whyNoKey,
     quotes: quotes,
+    fundamentals: fundamentals,
     test: test,
     feedTest: feedTest,
     bioSupported: bioSupported,
