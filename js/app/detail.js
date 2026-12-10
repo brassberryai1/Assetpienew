@@ -60,23 +60,34 @@ function holdersHtml(g, useScope) {
   const q = g.quote || {};
   let x = `<div class="card gs-head"><div class="muted small">${(isMf ? `Scheme ${esc(g.rep.h.schemeCode || '—')}${(g.rep.h.msId ? ` · broker code ${esc(g.rep.h.msId)}` : '')}` : esc(g.label || g.symbol) + ' · ' + esc(g.exchanges.join(' + ')))}${(g.isin ? ` · ISIN ${esc(g.isin)}` : '')} · ${esc(useScope ? scopeName() : 'Whole family')}</div>`;
   if (!isMf && g.rep && g.rep.h) x += stockCodesHtml(g.rep.h, true);
-  x += `<div class="gs-total"><b>${C.fmtNum(g.longQty, dec)}</b> <span>${unit}${(g.shortQty ? ' long' : '')}</span>`;
-  if (g.shortQty) x += ` <span class="badge short">SHORT ${C.fmtNum(g.shortQty, dec)}</span> <span class="muted small">net ${C.fmtNum(g.longQty - g.shortQty, dec)}</span>`;
+  // 6.31: a short-only holding is not "0 shares long"; the badge and the net are the whole quantity line
+  x += `<div class="gs-total">${(g.longQty || !g.shortQty ? `<b>${C.fmtNum(g.longQty, dec)}</b> <span>${unit}${(g.shortQty ? ' long' : '')}</span>` : '')}`;
+  if (g.shortQty) x += ` <span class="badge short">SHORT ${C.fmtNum(g.shortQty, dec)}</span> <span class="muted small">net ${C.fmtNum(g.longQty - g.shortQty, dec)}${(g.longQty ? '' : ' ' + unit)}</span>`;
   x += `</div><div class="gs-held"><span class="pdots">${personDots(g)}</span>held by ${holdersText(g)}</div>`;
   // price line with source
   if (isMf) x += `<div class="gs-price"><b>NAV ${(g.hasPrice ? C.fmtNum(g.price, 4) : '—')}</b>${(q.date ? ` <span class="muted">as of ${esc(q.date)}</span>` : '')} <span class="src">AMFI</span>${mfStarBadge(g.rep.h)}</div>`;
   else {
     x += `<div class="gs-price"><b>${(g.hasPrice ? C.fmtINR(g.price) : '—')}</b>`;
-    if (q && isFinite(q.price) && isFinite(q.prevClose) && q.prevClose) x += ` <span class="${cls(q.price - q.prevClose)}">${sgn(q.price - q.prevClose, v => { return C.fmtNum(v, 2); })} (${C.fmtPct((q.price - q.prevClose) / q.prevClose * 100)}) today</span>`;
+    // 6.31: today's move comes from the previous close or it says why it cannot be shown (never the entry price)
+    const dmv = dayMoveHtml(g.rep.m) || dayWhyHtml(g.rep.m);
+    if (dmv) x += ` ${dmv}`;
     x += ` ${(g.quote ? srcTag(g.quote) : '<span class="warn-t">No price yet: valued at cost</span>')}${(g.quote && (g.quote.src === 'yahoo' || !g.quote.src) ? ' <span class="muted small">may be ~15 min delayed</span>' : '')}${(g.quote && g.quote.stale ? ' <span class="warn-t small">last known (refresh failed)</span>' : '')}</div>`;
   }
   x += '<div class="stats gs-stats">';
-  x += `<div><small>Total value</small><b>${C.fmtINR(g.value, 0)}</b></div>`;
+  // 6.31: "Total value" is what the shares are worth now. A short row's contribution to net worth is its P&L, not its
+  // market value, so for a group with a short the card shows the market value under its own name and the net-worth
+  // figure beside it. A short holding's market value is never printed as a loss.
+  const mvAll = (g.mv || 0) + (g.shortMv || 0);
+  const hasLong = isFinite(g.avg), hasShort = isFinite(g.shortAvg);
+  // 6.31: no row with a known day move means today's P&L is unknown, not ₹0
+  const dayAny = g.rows.some(r => { return r.m && r.m.dayKnown; });
+  x += `<div><small>${(g.shortQty ? 'Market value' : 'Total value')}</small><b>${C.fmtINR(mvAll, 0)}</b></div>`;
   x += `<div><small>${(g.shortQty && !g.longQty ? 'Exposure at entry' : 'Invested')}</small><b>${C.fmtINR(g.exposure, 0)}</b></div>`;
   x += `<div><small>Unrealised P&amp;L</small><b class="${cls(g.pnl)}">${sgn(g.pnl, v => { return C.fmtINR(v, 0); })} (${C.fmtPct(g.pnlPct)})</b></div>`;
-  x += `<div><small>${dayWord()} P&amp;L</small><b class="${cls(g.day)}">${sgn(g.day, v => { return C.fmtINR(v, 0); })}</b></div>`;
-  x += `<div><small>Avg cost (weighted)</small><b>${(isFinite(g.avg) ? C.fmtINR(g.avg, isMf ? 4 : 2) : '—')}</b></div>`;
-  x += `<div><small>${(g.shortQty ? 'Avg sell price (short)' : 'Holders')}</small><b>${(g.shortQty ? C.fmtINR(g.shortAvg) : holdersText(g))}</b></div>`;
+  x += `<div><small>${dayWord()} P&amp;L</small><b class="${(dayAny ? cls(g.day) : 'muted')}">${(dayAny ? sgn(g.day, v => { return C.fmtINR(v, 0); }) : '—')}</b></div>`;
+  x += `<div><small>${(hasLong ? 'Avg cost (weighted)' : (hasShort ? 'Avg sell price (weighted)' : 'Avg cost (weighted)'))}</small><b>${(hasLong ? C.fmtINR(g.avg, isMf ? 4 : 2) : (hasShort ? C.fmtINR(g.shortAvg, isMf ? 4 : 2) : '—'))}</b></div>`;
+  x += `<div><small>${(g.shortQty && hasLong ? 'Avg sell price (short)' : 'Holders')}</small><b>${(g.shortQty && hasLong ? C.fmtINR(g.shortAvg) : holdersText(g))}</b></div>`;
+  if (g.shortQty && g.longQty) x += `<div><small>Counts in net worth</small><b class="${cls(g.value)}">${sgn(g.value, v => { return C.fmtINR(v, 0); })}</b></div>`;
   x += '</div>';
   const byP = {};
   const order = [];
@@ -116,11 +127,11 @@ function holdersHtml(g, useScope) {
       const srcBits = [isMf ? (mfPlatformOf(r.h) ? `via ${mfPlatformOf(r.h)}` : 'Broker not set') : (m.broker || r.h.source || '')].filter(s => { return s && s !== 'Manual'; });
       if (isMf) srcBits.unshift(r.h.folio ? `Folio ${r.h.folio}` : 'Folio not added');
       if (!isMf) srcBits.push((r.h.exchange || 'NSE') + (/^\d{6}$/.test(C.cleanSymbol(r.h.symbol)) ? ` ${C.cleanSymbol(r.h.symbol)}` : ''));
-      x += `<div class="bk-row${(short ? ' short' : '')}" data-hid="${esc(r.id)}"><div class="bk-f"><b>${esc(m.name || 'Unassigned')}</b>${(short ? ' <span class="badge short">SHORT</span>' : '')}${priceTag(r.type === 'stock' ? r.m.priceSource : '')}<small>${esc(srcBits.join(' · '))}</small></div><div class="bk-c" data-l="Qty">${(short ? '−' : '')}${C.fmtNum(qy, dec)}</div><div class="bk-c" data-l="${(short ? 'Avg sell' : 'Avg price')}">${(isFinite(avg) ? C.fmtNum(avg, isMf ? 4 : 2) : '—')}</div><div class="bk-c" data-l="${(short ? 'Exposure' : 'Invested')}">${money(inv)}</div><div class="bk-c" data-l="Value">${money(val)}${(short ? '<small>exposure</small>' : '')}</div><div class="bk-c ${cls(r.pnl)}" data-l="P&amp;L">${moneyS(r.pnl)}<small>${C.fmtPct(r.pnlPct)}</small></div><div class="bk-c" data-l="% of total">${(isFinite(rp) ? rp.toFixed(1) + '%' : '—')}${(short ? '<small>of short</small>' : '')}</div></div>`;
+      x += `<div class="bk-row${(short ? ' short' : '')}" data-hid="${esc(r.id)}"><div class="bk-f"><b>${esc(m.name || 'Unassigned')}</b>${(short ? ' <span class="badge short">SHORT</span>' : '')}${priceTag(r.type === 'stock' ? r.m.priceSource : '')}<small>${esc(srcBits.join(' · '))}</small></div><div class="bk-c" data-l="Qty">${(short ? '−' : '')}${C.fmtNum(qy, dec)}</div><div class="bk-c" data-l="${(short ? 'Avg sell' : 'Avg price')}">${(isFinite(avg) ? C.fmtNum(avg, isMf ? 4 : 2) : '—')}</div><div class="bk-c" data-l="${(short ? 'Exposure' : 'Invested')}">${money(inv)}</div><div class="bk-c" data-l="Value">${money(val)}${(short ? '<small>short</small>' : '')}</div><div class="bk-c ${cls(r.pnl)}" data-l="P&amp;L">${moneyS(r.pnl)}<small>${C.fmtPct(r.pnlPct)}</small></div><div class="bk-c" data-l="% of total">${(isFinite(rp) ? rp.toFixed(1) + '%' : '—')}${(short ? '<small>of short</small>' : '')}</div></div>`;
     });
     x += '</div>';
   });
-  x += `<div class="bk-row bk-tot"><div class="bk-f"><b>Total</b><small>${esc(useScope ? scopeName() : 'Whole family')}</small></div><div class="bk-c" data-l="Qty">${C.fmtNum(g.longQty, dec)}${(g.shortQty ? `<small>−${C.fmtNum(g.shortQty, dec)} short</small>` : '')}</div><div class="bk-c" data-l="Avg price">${(isFinite(g.avg) ? C.fmtNum(g.avg, isMf ? 4 : 2) : '—')}</div><div class="bk-c" data-l="Invested">${money(g.exposure)}</div><div class="bk-c" data-l="Value">${money(g.value)}${(g.shortQty ? '<small>net of short</small>' : '')}</div><div class="bk-c ${cls(g.pnl)}" data-l="P&amp;L">${moneyS(g.pnl)}<small>${C.fmtPct(g.pnlPct)}</small></div><div class="bk-c" data-l="% of total">100%</div></div>`;
+  x += `<div class="bk-row bk-tot"><div class="bk-f"><b>Total</b><small>${esc(useScope ? scopeName() : 'Whole family')}</small></div><div class="bk-c" data-l="Qty">${C.fmtNum(g.longQty, dec)}${(g.shortQty ? `<small>−${C.fmtNum(g.shortQty, dec)} short</small>` : '')}</div><div class="bk-c" data-l="Avg price">${(isFinite(g.avg) ? C.fmtNum(g.avg, isMf ? 4 : 2) : (isFinite(g.shortAvg) ? C.fmtNum(g.shortAvg, isMf ? 4 : 2) + '<small>sell</small>' : '—'))}</div><div class="bk-c" data-l="Invested">${money(g.exposure)}</div><div class="bk-c" data-l="Value">${money((g.mv || 0) + (g.shortMv || 0))}${(g.shortQty ? '<small>at market</small>' : '')}</div><div class="bk-c ${cls(g.pnl)}" data-l="P&amp;L">${moneyS(g.pnl)}<small>${C.fmtPct(g.pnlPct)}</small></div><div class="bk-c" data-l="% of total">100%</div></div>`;
   x += `<p class="hint">Each folder is valued at its own exchange price; the headline price is ${(isMf ? 'the latest NAV.' : esc(srcLabel(g.quote) || 'the best available quote') + '.')}${(g.shortQty ? ' Short positions add only their unrealised P&amp;L to total value; a short row\'s Value is its market exposure.' : '')}</p>`;
   x += `<button class="btn ghost block" type="button" data-gtab-go="1">📊 Chart, news, corporate events${(isMf ? '' : ', 52-week &amp; ATH')} ›</button>`;
   x += '</div>';
@@ -176,7 +187,9 @@ function stockDetailInto(body, entry, h, o) {
       const m = r.m;
       let x = `<div class="card"><div class="row between"><div><div class="muted small">${esc(ys)} · ${esc(h.exchange || 'NSE')}${(h.isin ? ` · ISIN ${esc(h.isin)}` : '')}${(h.bseCode ? ` · BSE ${esc(h.bseCode)}` : '')}${(h.position === 'short' ? ' · <span class="badge short">SHORT</span>' : '')}</div>`;
       x += `<div style="font-size:28px;font-weight:800;margin-top:4px">${(m.hasPrice ? C.fmtINR(m.price) : '—')}</div>`;
-      if (q && q.prevClose > 0 && q.price > 0) x += `<div class="${cls(q.price - q.prevClose)}" style="font-weight:600">${sgn(q.price - q.prevClose, v => { return C.fmtNum(v, 2); })} (${C.fmtPct((q.price - q.prevClose) / q.prevClose * 100)}) today</div>`;
+      const dl = dayMoveHtml(m);
+      if (dl) x += `<div style="font-weight:600">${dl}</div>`;
+      else { const dw = dayWhyHtml(m); if (dw) x += `<div>${dw}</div>`; }
       // 6.19: source + when the price arrived, in the app's language; an older price keeps its own date
       const stamp = priceStamp(q, ys);
       x += `<div class="psrc"><span class="px-stamp${(stamp.ok ? '' : (stamp.old ? ' old' : ' bad'))}${(stamp.slow ? ' slow' : '')}"${(stamp.why ? ` title="${esc(stamp.why)}"` : '')}>${esc(stamp.text)}</span>${(q && (q.src === 'yahoo' || !q.src) ? ' <span class="muted">· Yahoo Finance may be delayed ~15 min</span>' : '')}</div>`;

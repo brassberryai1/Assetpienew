@@ -668,8 +668,24 @@
     });
   }
 
+  // 6.34: the exchange's own minute bars for today (Intraday Candle V3). One instrument per request, so the movers
+  // strip asks only for the holdings on the screen, once per app open, and never on a refresh cycle.
+  // [[timeMs, close], ...] oldest first. The close is index 4 of [ts, o, h, l, c, v, oi].
+  function candles(key) {
+    if (!TOK) { const e = new Error(hasLock() ? 'The Upstox passcode has not been entered yet' : 'No Upstox token is saved on this device'); e.kind = 'token'; return Promise.reject(e); }
+    if (!key) { const e = new Error('No instrument key for this stock'); e.kind = 'key'; return Promise.reject(e); }
+    return request('/v3/historical-candle/intraday/' + encodeURIComponent(key) + '/minutes/1').then(t => {
+      let j = null; try { j = JSON.parse(t); } catch (e) { j = null; }
+      const rows = (j && j.data && j.data.candles) || [];
+      return rows.map(r => { return [+new Date(r[0]).getTime(), +r[4]]; })
+        .filter(x => { return x[0] > 0 && x[1] > 0; })
+        .sort((a, b) => { return a[0] - b[0]; });
+    });
+  }
+
   window.Upstox = {
     host: HOST,
+    candles: candles,
     hasToken: hasToken,
     saved: hasLock,
     locked: locked,

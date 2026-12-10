@@ -751,6 +751,27 @@ function fmtUnitMove(d, nav) {
   const u = unitMoveRound(d, nav);
   return (u.v > 0 ? '+' : '') + C.fmtINR(u.v, u.dec);
 }
+// 6.31: the one "today" line for a stock. The number is (price - previous close) of the same session and nothing else.
+// When that cannot be known the line says why, in the app's language, instead of leaving a gap or borrowing the entry
+// price. 'big' shows the real move and says it is not counted in today's total.
+function dayMoveHtml(m) {
+  if (!m || !m.dayKnown || !(m.price > 0) || !(m.prevClose > 0)) return '';
+  const d = m.price - m.prevClose, p = d / m.prevClose * 100;
+  return `<span class="${cls(d)}">${sgn(d, v => { return C.fmtNum(v, 2); })} (${C.fmtPct(p)}) ${bi('today', 'आज')}</span>`;
+}
+function dayWhyHtml(m) {
+  if (!m) return '';
+  if (m.dayKnown) return '';
+  const why = m.dayWhy || '';
+  let t = '';
+  if (why === 'big') t = bi('today ' + C.fmtPct(m.dayRawPct) + ' is too large to count as one day, so it is left out of today\u2019s total', 'आज ' + C.fmtPct(m.dayRawPct) + ': एक दिन के लिए बहुत बड़ी, इसलिए आज के कुल में नहीं');
+  else if (why === 'notToday') t = bi('this price is not from today, so there is no today\u2019s move', 'यह भाव आज का नहीं है, इसलिए आज की चाल नहीं');
+  else if (why === 'noPrev') t = bi('no previous close, so there is no today\u2019s move', 'पिछला बंद भाव नहीं मिला, इसलिए आज की चाल नहीं');
+  else if (why === 'noQuote') t = bi('no market price, so there is no today\u2019s move', 'बाज़ार का भाव नहीं है, इसलिए आज की चाल नहीं');
+  else if (why === 'noPrice') t = bi('no price yet', 'अभी भाव नहीं आया');
+  else if (why === 'noQty') t = bi('no shares held, so there is no today\u2019s move', 'कोई शेयर नहीं हैं, इसलिए आज की चाल नहीं');
+  return t ? `<span class="muted small">${esc(t)}</span>` : '';
+}
 function unitMoveHtml(d, nav, wrap) {
   if (!isFinite(d)) return '';
   const t = fmtUnitMove(d, nav);

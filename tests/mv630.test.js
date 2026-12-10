@@ -255,16 +255,16 @@ check('no bridged gap and no overnight move', function () {
 // ---------------- version ----------------
 check('version 6.30 everywhere, with this build in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.30');
-  assert.strictEqual(v.history[0].version, '6.30');
+  assert.strictEqual(v.version, '6.34');
+  assert.strictEqual(v.history[0].version, '6.34');
   var notes = v.notes.join(' ');
   assert.ok(notes.indexOf('Screener screen') > 0, 'the notes say what changed');
   assert.ok(notes.indexOf('never counts as a pass') > 0, 'including the dash rule');
   assert.ok(notes.indexOf('movers strip') > 0, 'and the movers strip');
   assert.ok(notes.indexOf('only open and close') > 0, 'and the Navigate sheet fix');
-  assert.ok(/APP_VERSION = '6\.30'/.test(rd('js/app.js')), 'APP_VERSION');
-  assert.ok(/b2-web-v6\.30/.test(rd('sw.js')), 'service worker version');
-  assert.ok(/v6\.30/.test(rd('README.md')), 'README');
+  assert.ok(/APP_VERSION = '6\.34'/.test(rd('js/app.js')), 'APP_VERSION');
+  assert.ok(/b2-web-v6\.34/.test(rd('sw.js')), 'service worker version');
+  assert.ok(/v6\.34/.test(rd('README.md')), 'README');
 });
 
 process.exit(fails ? 1 : 0);

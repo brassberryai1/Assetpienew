@@ -197,6 +197,9 @@ function renderDashboard(el) {
   }
   h += '</div>';
   el.innerHTML = h;
+  // 6.34: the movers strip is wired here, on every render that draws it, not inside the indices refresh - that is
+  // why its 5 / 10 min chips did nothing on a cold open
+  if (typeof mvWire === 'function') mvWire();
   if ($('#plusSlot')) homePlus(t.rows);
   if ($('#v5Slot')) homeV5(t.rows);
   if ($('#dClass')) Charts.donut($('#dClass'), clsItems, { size: 120 });

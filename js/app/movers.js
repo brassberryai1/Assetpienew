@@ -15,8 +15,10 @@ var MV_KEEP_MS = 75 * 60000;    // keep a little over an hour of prices
 var MV_MAX_POINTS = 240;        // per stock; at one a minute that is four hours, and the age cap bites first
 var MV_MIN_GAP_MS = 25000;      // a second identical price inside 25 s is not a new point
 var MV_NEAR_MS = 90000;         // a point has to be within 90 s of the moment a window asks for
-var MV_WIN = 5;                 // the window on screen: 5 or 10 minutes
+// 6.34: the chosen window is remembered, so a reload does not silently put him back on 5 min
+var MV_WIN = (function () { try { return +localStorage.getItem('mv_win') === 10 ? 10 : 5; } catch (e) { return 5; } })();
 var MV_TAPE = null, MV_SAVE_AT = 0;
+var MV_WARMED = false, MV_WARM_ERR = null;   // the candle warm-up runs at most once per app open
 
 function mvSyms() {
   var out = [];
@@ -83,6 +85,69 @@ function mvPointNear(sym, msAgo, src) {
   if (!best || bestD > MV_NEAR_MS) return null;
   return best;
 }
+// ---------- 6.34: seed the tape from the exchange's own minutes ----------
+// A closed app collects nothing, so a cold open used to show the empty sentence. On open, for the holdings on the
+// screen only, one Intraday Candle V3 request per stock fills the last minutes from the exchange itself.
+function mvDelay(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+function mvIstDay(ms) { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); }
+// a candle at the same minute replaces what this app recorded inside that minute: the exchange's own bar is the
+// better evidence, and dropping the recorded point first is what stops the same minute being counted twice.
+function mvSeedFromCandles(ys, bars) {
+  if (!ys || !bars || !bars.length) return 0;
+  var T = mvTapeLoad(), now = Date.now(), today = mvIstDay(now);
+  var a = (T[ys] || []).filter(function (p) { return mvIstDay(p[0]) === today; });   // never across the overnight break
+  var added = 0;
+  bars.forEach(function (b) {
+    var ts = +b[0], px = +b[1];
+    if (!(ts > 0) || !(px > 0)) return;
+    if (mvIstDay(ts) !== today) return;
+    if (ts < now - MV_KEEP_MS || ts > now + 60000) return;
+    a = a.filter(function (p) { return Math.abs(p[0] - ts) >= 60000; });
+    a.push([ts, px, 'upstox']);
+    added++;
+  });
+  if (!added) return 0;
+  a.sort(function (x, y) { return x[0] - y[0]; });
+  T[ys] = a.slice(-MV_MAX_POINTS);
+  return added;
+}
+function mvStripOnScreen() {
+  var el = document.getElementById('mvStrip');
+  if (!el) return false;                                   // not on this screen at all
+  var r = el.getBoundingClientRect();
+  return r.width > 0 && r.top < (window.innerHeight || 800) * 2;
+}
+function mvWarmUp() {
+  if (MV_WARMED) return Promise.resolve(0);
+  if (!window.Upstox || !Upstox.candles) return Promise.resolve(0);
+  if (!mvStripOnScreen()) return Promise.resolve(0);
+  if (!(C.isMarketOpen && C.isMarketOpen())) return Promise.resolve(0);   // no minutes to fetch when the market is shut
+  if (!Upstox.hasToken()) { MV_WARM_ERR = { kind: 'token' }; return Promise.resolve(0); }
+  var hs = (S.holdings || []).filter(function (h) { return h.type === 'stock' && h.symbol; }).slice(0, 12);
+  if (!hs.length) return Promise.resolve(0);
+  MV_WARMED = true;
+  var added = 0, stop = false, i = 0;
+  function step() {
+    if (stop || i >= hs.length) return Promise.resolve(added);
+    var h = hs[i++];
+    var ys = C.yahooSymbol(h.symbol, h.exchange || 'NSE');
+    var ks = (Upstox.keysFor ? Upstox.keysFor(h) : []) || [];
+    if (!ys || !ks.length) return mvDelay(60).then(step);
+    return Upstox.candles(ks[0]).then(function (bars) {
+      added += mvSeedFromCandles(ys, bars);
+      return mvDelay(150).then(step);           // at most ~7 requests a second: far under 50/s and 500/min
+    }, function (e) {
+      // a refused token or a rate limit stops the warm-up there and then: no retry, no hammering
+      if (e && (e.kind === 'token' || e.kind === 'rate')) { MV_WARM_ERR = { kind: e.kind }; stop = true; }
+      return mvDelay(120).then(step);
+    });
+  }
+  return step().then(function (n) {
+    if (n) { mvTapeSave(true); render(true); }
+    return n;
+  }).catch(function () { return 0; });
+}
+
 // every holding that has a price now AND a point near the start of this window
 function mvRows(win) {
   var rows = [];
@@ -98,8 +163,28 @@ function mvRows(win) {
   return rows;
 }
 function mvThinText(win) {
-  return bi('No price from ' + win + ' min ago is on this phone yet, so nothing is shown for the last ' + win + ' minutes. The app keeps a price each time it refreshes while it is open.',
-    win + ' मिनट पुराना कोई भाव इस फ़ोन पर अभी नहीं है, इसलिए पिछले ' + win + ' मिनट के लिए कुछ नहीं दिखाया गया। ऐप खुला रहने पर हर रीफ़्रेश पर एक भाव सहेजता है।');
+  var other = win === 5 ? 10 : 5;
+  var otherHas = mvRows(other).length > 0;
+  // 6.34: a tap has to change what he reads. The sentence always names the window on screen, and when both windows
+  // are empty it says that in so many words instead of repeating the same line twice.
+  if (!otherHas) {
+    return bi('Both windows are empty: this phone has no price from 5 or 10 minutes ago yet. Showing the ' + win + ' min window. The app keeps a price each time it refreshes while it is open.',
+      'दोनों अवधि खाली हैं: इस फ़ोन पर 5 या 10 मिनट पुराना कोई भाव अभी नहीं है। अभी ' + win + ' मिनट की अवधि दिख रही है। ऐप खुला रहने पर हर रीफ़्रेश पर एक भाव सहेजता है।');
+  }
+  return bi('No price from ' + win + ' min ago is on this phone yet, so the last ' + win + ' minutes show nothing. The ' + other + ' min window has data.',
+    win + ' मिनट पुराना कोई भाव इस फ़ोन पर अभी नहीं है, इसलिए पिछले ' + win + ' मिनट के लिए कुछ नहीं दिखाया गया। ' + other + ' मिनट की अवधि में भाव हैं।');
+}
+// why a window is empty: the token is a reason the card can name, and it is not the phone's fault
+function mvEmptyText(win) {
+  if (MV_WARM_ERR && MV_WARM_ERR.kind === 'token') {
+    return bi('The Upstox token on this device is missing or was not accepted, so the last ' + win + ' minutes cannot be filled in. Enter or renew it in Settings > Upstox prices.',
+      'इस डिवाइस पर Upstox टोकन नहीं है या स्वीकार नहीं हुआ, इसलिए पिछले ' + win + ' मिनट नहीं भरे जा सके। सेटिंग्स > Upstox भाव में टोकन डालें या नया बनाएं।');
+  }
+  if (MV_WARM_ERR && MV_WARM_ERR.kind === 'rate') {
+    return bi('Upstox asked this app to slow down, so the last ' + win + ' minutes were not filled in this time. It will try again the next time the app opens.',
+      'Upstox ने इस ऐप को धीमा करने को कहा, इसलिए इस बार पिछले ' + win + ' मिनट नहीं भरे गए। अगली बार ऐप खुलने पर फिर कोशिश होगी।');
+  }
+  return mvThinText(win);
 }
 function mvWhen(ms) {
   return new Date(ms).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
@@ -119,28 +204,39 @@ function moversStripHtml() {
     [5, 10].map(function (w) { return '<button type="button" data-mvwin="' + w + '" class="' + (w === MV_WIN ? 'on' : '') + '" aria-pressed="' + (w === MV_WIN) + '">' + esc(bi(w + ' min', w + ' मिनट')) + '</button>'; }).join('') + '</span>';
   var body;
   if (!held) body = '<div class="hint">' + esc(bi('No shares in your holdings yet.', 'आपकी होल्डिंग्स में अभी कोई शेयर नहीं है।')) + '</div>';
-  else if (!rows.length) body = '<div class="hint mv-thin">' + esc(mvThinText(MV_WIN)) + '</div>';
+  else if (!rows.length) body = '<div class="hint mv-thin">' + esc(mvEmptyText(MV_WIN)) + '</div>';
   else {
     // the biggest mover carries the detail; the row itself opens the full list for this window
     // no "and N more" chip in the row: at 369 px it took the room the stock's name needed. The row opens the full list.
     body = mvRowHtml(rows[0], MV_WIN);
   }
   return '<div class="card mv-strip" id="mvStrip"><div class="row between mv-top"><b>' + esc(bi('Movers · last ' + MV_WIN + ' min', 'मूवर · पिछले ' + MV_WIN + ' मिनट')) + '</b>' + seg + '</div>' + body +
-    '<div class="hint mv-src">' + esc(bi('From the prices this app collected · not a signal to trade', 'इस ऐप ने जो भाव जुटाए उनसे · खरीद-बेचने का संकेत नहीं')) + '</div></div>';
+    '<div class="hint mv-src">' + esc(bi('Last ' + MV_WIN + ' min · from the prices this app collected · not a signal to trade', 'पिछले ' + MV_WIN + ' मिनट · इस ऐप ने जो भाव जुटाए उनसे · खरीद-बेचने का संकेत नहीं')) + '</div></div>';
 }
+// 6.34: the window chips are handled on the document, not on the buttons a render just made. Until 6.33 the handler
+// was attached inside the indices refresh, so on a cold open the chips had no handler at all and a tap did nothing.
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest ? e.target.closest('[data-mvwin]') : null;
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  var w = +b.getAttribute('data-mvwin') === 10 ? 10 : 5;
+  MV_WIN = w;
+  try { localStorage.setItem('mv_win', String(w)); } catch (er) { }
+  render(true);
+}, true);
 function mvWire() {
   var strip = document.getElementById('mvStrip');
   if (!strip) return;
-  Array.prototype.forEach.call(strip.querySelectorAll('[data-mvwin]'), function (b) {
-    b.onclick = function (e) { e.stopPropagation(); MV_WIN = +b.getAttribute('data-mvwin') || 5; render(true); };
-  });
   var open = document.getElementById('mvOpen');
   if (open) open.onclick = function (e) { e.stopPropagation(); mvOpenList(); };
+  // the warm-up is asked for here because this only runs when the strip is actually on the screen
+  if (typeof mvWarmUp === 'function') setTimeout(function () { mvWarmUp(); }, 900);
 }
 function mvOpenList() {
   var rows = mvRows(MV_WIN);
   openSheet(bi('Movers · last ' + MV_WIN + ' min', 'मूवर · पिछले ' + MV_WIN + ' मिनट'), function (body) {
-    if (!rows.length) { body.innerHTML = '<div class="hint">' + esc(mvThinText(MV_WIN)) + '</div>'; return; }
+    if (!rows.length) { body.innerHTML = '<div class="hint">' + esc(mvEmptyText(MV_WIN)) + '</div>'; return; }
     body.innerHTML = '<div class="mv-list">' + rows.map(function (r) { return mvRowHtml(r, MV_WIN).replace('<button type="button" class="mv-row" id="mvOpen">', '<div class="mv-row">').replace('</button>', '</div>'); }).join('') + '</div>' +
       '<div class="hint mt">' + esc(bi('Each move compares the price this app collected ' + MV_WIN + ' minutes ago with the price now. From the prices this app collected, not a signal to trade.',
         'हर बदलाव ' + MV_WIN + ' मिनट पहले इस ऐप ने जो भाव जुटाया था और अब के भाव की तुलना है। इस ऐप ने जो भाव जुटाए उनसे, खरीद-बेचने का संकेत नहीं।')) + '</div>';

@@ -343,7 +343,9 @@
     if (isNaN(price) || isNaN(prev) || !qty) return { change: 0, pct: 0, known: false };
     const raw = (price - prev) / prev * 100;
     const lim = maxPct > 0 ? maxPct : DAY_PCT_MAX;
-    if (Math.abs(raw) > lim) return { change: 0, pct: 0, known: false, flag: 'Day move of ' + (Math.round(raw * 10) / 10) + '% (price ' + price + ' vs previous ' + prev + ') looks wrong: left out of today\'s total' };
+    // 6.31: a move past the limit stays out of the day total, but the move itself is kept so the card can show it and
+    // say why it is not counted. A newly listed scrip on its first session moves far more than any real one-day move.
+    if (Math.abs(raw) > lim) return { change: 0, pct: 0, known: false, why: 'big', rawPct: raw, flag: 'Day move of ' + (Math.round(raw * 10) / 10) + '% (price ' + price + ' vs previous ' + prev + ') looks wrong: left out of today\'s total' };
     return { change: qty * (price - prev) * sign, pct: raw * sign, known: true };
   }
 
@@ -364,8 +366,22 @@
     const pnl = hasPrice ? (short ? cost - mv : mv - cost) : 0;
     // today's change: only a market price from a current (today's session, not stale) quote with a real previous close
     const dm = (hasPrice && !manual && !fromFile && quoteIsCurrent(q, now)) ? dayMove(qty, price, prev, short ? -1 : 1, DAY_PCT_MAX) : { change: 0, pct: 0, known: false };
+    // 6.31: why today's move is unknown, so a card can say it in words instead of leaving a silent gap. The entry
+    // price is never a stand-in for the previous close: 'noPrev' means there is no previous close, full stop.
+    let dayWhy = '';
+    if (!dm.known) {
+      if (!hasPrice) dayWhy = 'noPrice';
+      else if (!(qty > 0)) dayWhy = 'noQty';
+      else if (manual || fromFile) dayWhy = 'noQuote';
+      else if (!quoteIsCurrent(q, now)) dayWhy = 'notToday';
+      else if (!(prev > 0)) dayWhy = 'noPrev';
+      else if (dm.why === 'big') dayWhy = 'big';
+      else dayWhy = 'noPrev';
+    }
     // priceSource: 'live' (fresh quote), 'stale' (last known price; latest refresh failed), 'cost' (no price ever -> valued at cost)
-    const src = manual ? 'manual' : (fromFile ? 'file' : (hasPrice ? (q.stale ? 'stale' : 'live') : 'cost'));
+    // 6.31: 'live' means the price belongs to today's session. A price from an earlier session is 'stale' even when the
+    // last refresh succeeded: the source label and the date must agree, or a screen can call a six-day-old price live.
+    const src = manual ? 'manual' : (fromFile ? 'file' : (hasPrice ? ((q.stale || !quoteIsCurrent(q, now)) ? 'stale' : 'live') : 'cost'));
     return {
       price: price, prevClose: prev, hasPrice: hasPrice, priceSource: src, priceTime: q && q.time,
       exposure: cost, marketValue: mv,
@@ -376,6 +392,8 @@
       dayChange: dm.change,
       dayChangePct: dm.pct,
       dayKnown: !!dm.known,
+      dayWhy: dayWhy,
+      dayRawPct: isFinite(dm.rawPct) ? dm.rawPct : NaN,
       dayFlag: dm.flag || ''
     };
   }
@@ -773,7 +791,7 @@
       prev = m.regularMarketPrice / (1 + m.regularMarketChangePercent / 100);
     }
     return {
-      symbol: m.symbol, name: m.longName || m.shortName || m.symbol, currency: m.currency,
+      symbol: m.symbol, name: cleanCoName(m.longName || m.shortName, m.symbol), currency: m.currency,
       exchange: m.fullExchangeName || m.exchangeName,
       price: m.regularMarketPrice, prevClose: prev,
       dayHigh: m.regularMarketDayHigh, dayLow: m.regularMarketDayLow, volume: m.regularMarketVolume,
@@ -791,7 +809,7 @@
     }).map(q => {
       const sym = q.symbol;
       const exch = /\.BO$/.test(sym) ? 'BSE' : (/\.NS$/.test(sym) ? 'NSE' : (q.exchDisp || q.exchange));
-      return { yahoo: sym, symbol: sym.replace(/\.(NS|BO)$/, ''), exchange: exch, name: q.longname || q.shortname || sym, type: q.quoteType };
+      return { yahoo: sym, symbol: sym.replace(/\.(NS|BO)$/, ''), exchange: exch, name: cleanCoName(q.longname || q.shortname, sym), type: q.quoteType };
     });
   }
 
@@ -1298,6 +1316,16 @@
   function cleanSymbol(s) {
     s = String(s || '').trim().toUpperCase();
     s = s.replace(/^(NSE|BSE):/, '').replace(/-(EQ|BE|BZ|SM)$/, '').replace(/\.(NS|BO)$/, '');
+    return s;
+  }
+  // 6.31: a company name never carries the ticker. A search reply that has no real name falls back to the Yahoo
+  // symbol ('ENCUBE.NS'), which was landing in the Company name box; here that becomes an empty name instead.
+  function cleanCoName(n, sym) {
+    let s = String(n || '').trim();
+    s = s.replace(/\s*\.(NS|BO)$/i, '').trim();
+    const sy = String(sym || '').trim().toUpperCase().replace(/\.(NS|BO)$/i, '');
+    if (!s) return '';
+    if (sy && s.toUpperCase() === sy) return '';
     return s;
   }
 
@@ -2610,7 +2638,7 @@
     parseRss: parseRss, newsUrl: newsUrl, parseYahooSpark: parseYahooSpark, parseNewsJson: parseNewsJson, groupNewsUrl: groupNewsUrl, matchNewsSymbol: matchNewsSymbol, newsShortName: newsShortName, newsQuery: newsQuery, decodeEntities: decodeEntities,
     detectDelimiter: detectDelimiter, parseCSV: parseCSV, unwrapQuotedLines: unwrapQuotedLines, decodeText: decodeText, sniffFormat: sniffFormat, readImportBytes: readImportBytes, bestSheet: bestSheet, mapHeader: mapHeader, findHeaderRow: findHeaderRow, autoMapping: autoMapping,
     tableToDrafts: tableToDrafts, tableAuto: tableAuto, parsePlainText: parsePlainText, pdfItemsToLines: pdfItemsToLines,
-    cleanSymbol: cleanSymbol, guessType: guessType, FIELD_ALIASES: FIELD_ALIASES,
+    cleanSymbol: cleanSymbol, cleanCoName: cleanCoName, guessType: guessType, FIELD_ALIASES: FIELD_ALIASES,
     isSgb: isSgb, isBond: isBond, isDebt: isDebt, debtRedeemed: debtRedeemed, holdingInactive: holdingInactive, soldOut: soldOut, avgCost: avgCost, buyMore: buyMore, sellUnits: sellUnits, fdCloseEarly: fdCloseEarly, debtKind: debtKind, sgbSeriesInfo: sgbSeriesInfo, sgbInterest: sgbInterest, sgbMaturityDate: sgbMaturityDate, bondCoupon: bondCoupon, sgbMetrics: sgbMetrics, bondMetrics: bondMetrics, toDebt: toDebt, undoDebt: undoDebt, reclassifyDebt: reclassifyDebt, hasDebt: hasDebt, couponText: couponText, SGB_RATE: SGB_RATE, SGB_NAME: SGB_NAME, BOND_FREQ: BOND_FREQ,
     uid: uid, viewClass: viewClass, emptyState: emptyState, validateBackup: validateBackup, migrate: migrate, STATE_VERSION: STATE_VERSION, suggestOrganise: suggestOrganise, orgBase: orgBase, brokerCanon: brokerCanon, sameSource: sameSource,
     detectSource: detectSource, brokerLabels: brokerLabels, setCustomBrokers: setCustomBrokers, brokerKind: brokerKind, sheetMeta: sheetMeta, textMeta: textMeta, parseHoldingReport: parseHoldingReport, parseClientHoldingReport: parseClientHoldingReport, pickByPrice: pickByPrice, looksLikeClientHoldingReport: looksLikeClientHoldingReport, parseDematStatement: parseDematStatement, looksLikeHoldingStatement: looksLikeHoldingStatement, isinCheck: isinCheck, cleanSecName: cleanSecName, personNameGuess: personNameGuess, folderKindGuess: folderKindGuess, folderBrokerGuess: folderBrokerGuess,

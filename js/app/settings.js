@@ -343,6 +343,52 @@ function finishDropboxAuth() {
   });
 }
 // 4.03: 'Delete all data' moved from the Settings page into Privacy, backup & restore (Danger zone)
+// 6.31: run the re-index over the real portfolio and say what it filled, in counts and in words
+function reindexNow(body) {
+  const HI = appLang() === 'hi';
+  const fld = (k) => ({ isin: 'ISIN', bseCode: 'BSE ' + (HI ? '\u0915\u094b\u0921' : 'code'), bseSymbol: 'BSE ' + (HI ? '\u0938\u093f\u0902\u092c\u0932' : 'symbol'), sector: (HI ? '\u0938\u0947\u0915\u094d\u091f\u0930' : 'sector'), exchange: (HI ? '\u090f\u0915\u094d\u0938\u091a\u0947\u0902\u091c' : 'exchange'), symbol: (HI ? '\u0938\u093f\u0902\u092c\u0932' : 'symbol'), name: (HI ? '\u0928\u093e\u092e' : 'name') }[k] || k);
+  if (!window.DataCheck || !DataCheck.reindexHoldings) return toast(bi('Re-index is not available in this build', '\u0907\u0938 \u092c\u093f\u0932\u094d\u0921 \u092e\u0947\u0902 \u0926\u094b\u092c\u093e\u0930\u093e \u091c\u094b\u0921\u093c\u0928\u093e \u0909\u092a\u0932\u092c\u094d\u0927 \u0928\u0939\u0940\u0902 \u0939\u0948'));
+  const before = JSON.stringify(S.holdings);
+  const r = DataCheck.reindexHoldings(S, {
+    // 6.33: the shipped NSE / BSE list answers first, so a recent listing is found and its blank fields fill
+    listedInfo: (v) => {
+      const s = (window.StockList && StockList.info) ? StockList.info(v) : null;
+      if (s) return { isin: s.isin, nse: s.exchange === 'NSE' ? s.symbol : '', bseCode: s.bseCode || '', bseTicker: s.bseTicker || '', name: s.name || '', yahoo: s.yahoo };
+      return C.listedInfo(v);
+    },
+    search: (q, n) => { const a = (window.StockList && StockList.ready()) ? StockList.search(q, n) : []; return a.length ? a : C.localStockSearch(q, n); },
+    // Sectors.lookup gives { sector, industry }; only the sector name goes into the holding
+    sector: (sym, names) => { try { const r = (window.Sectors && Sectors.lookup) ? Sectors.lookup(sym, names) : null; return !r ? '' : (typeof r === 'string' ? r : (r.sector || '')); } catch (e) { return ''; } },
+    codeLike: C.isCodeLike,
+    isDebt: C.isDebt
+  });
+  const changed = JSON.stringify(S.holdings) !== before;
+  if (changed) { save(); render(true); }
+  const info = $('#reindexInfo', body);
+  if (!info) return;
+  // the same counts, in the app's language: no English left standing in the Hindi card
+  const why = {};
+  r.blank.forEach(b => { const k = b.field || '-'; why[k] = (why[k] || 0) + 1; });
+  const fields = {};
+  r.changed.forEach(c => { fields[c.field] = (fields[c.field] || 0) + 1; });
+  const unknown = r.blank.filter(b => !b.field).length;
+  const nTotal = `<b>${r.total}</b> ` + bi('stock' + (r.total === 1 ? '' : 's') + ' checked', '\u0936\u0947\u092f\u0930 ' + (r.total === 1 ? '\u091c\u093e\u0901\u091a\u093e' : '\u091c\u093e\u0901\u091a\u0947'));
+  let t = nTotal + ' · <b>' + r.touched + '</b> ' + bi('updated', '\u0905\u092a\u0921\u0947\u091f') + ' · <b>' + r.already + '</b> ' + bi('already complete', '\u092a\u0939\u0932\u0947 \u0938\u0947 \u092a\u0942\u0930\u0947') + (unknown ? (' · ' + unknown + ' ' + bi('not in the list', '\u0938\u0942\u091a\u0940 \u092e\u0947\u0902 \u0928\u0939\u0940\u0902')) : '') + '.';
+  if (Object.keys(fields).length) t += ' ' + bi('Filled', '\u092d\u0930\u093e') + ': ' + Object.keys(fields).map(k => { return fields[k] + ' ' + fld(k); }).join(', ') + '.';
+  if (r.names.length) t += ' ' + bi('Company names filled from the list', '\u0938\u0942\u091a\u0940 \u0938\u0947 \u0915\u0902\u092a\u0928\u0940 \u0915\u0947 \u0928\u093e\u092e \u092d\u0930\u0947') + ': ' + r.names.length + '.';
+  const bkeys = Object.keys(why);
+  if (bkeys.length) {
+    const parts = bkeys.map(k => {
+      const f = (k === '-' ? '' : k);
+      const reason = f ? bi('no ' + f + ' in the app\u2019s list', '\u0910\u092a \u0915\u0940 \u0938\u0942\u091a\u0940 \u092e\u0947\u0902 ' + fld(f) + ' \u0928\u0939\u0940\u0902') : bi('not in the app\u2019s NSE / BSE list', '\u0910\u092a \u0915\u0940 NSE / BSE \u0938\u0942\u091a\u0940 \u092e\u0947\u0902 \u0928\u0939\u0940\u0902');
+      return why[k] + ' \u00d7 ' + (f ? fld(f) + ': ' + reason : reason);
+    });
+    t += ' ' + bi('Still blank', '\u0905\u092d\u0940 \u092d\u0940 \u0916\u093e\u0932\u0940') + ': ' + parts.join('; ') + '.';
+  }
+  if (!changed) t += ' ' + bi('Nothing on this device changed.', '\u0907\u0938 \u0921\u093f\u0935\u093e\u0907\u0938 \u092a\u0930 \u0915\u0941\u091b \u0928\u0939\u0940\u0902 \u092c\u0926\u0932\u093e\u0964');
+  info.innerHTML = t;
+  toast(changed ? (HI ? ('\u0926\u094b\u092c\u093e\u0930\u093e \u091c\u094b\u0921\u093c\u093e: ' + r.touched + ' \u0939\u094b\u0932\u094d\u0921\u093f\u0902\u0917 \u0905\u092a\u0921\u0947\u091f') : `Re-index: ${r.touched} holding${(r.touched === 1 ? '' : 's')} updated`) : bi('Re-index: nothing to fill', '\u0926\u094b\u092c\u093e\u0930\u093e \u091c\u094b\u0921\u093c\u093e: \u092d\u0930\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0915\u0941\u091b \u0928\u0939\u0940\u0902'));
+}
 function wipeAllData() {
     confirmBox(`Delete ALL persons, folders, holdings, profiles, documents and saved API keys from this ${(WEB ? 'browser' : 'phone')}?`, () => {
     confirmBox('This permanently deletes the data on this device, including documents and the automatic local backup. It cannot be undone. Delete everything now?', () => {
@@ -368,12 +414,16 @@ function openBackup() {
     x += '<div class="card soft"><b>Export backup (plain JSON)</b><div class="hint">The selected portfolio and settings, plus optional documents, in one JSON file.</div>';
     x += '<label class="row check-row"><input type="checkbox" id="bkDocs"> <span>Include documents <small class="muted" id="bkDocInfo">(checking…)</small></span></label>';
     x += '<button class="btn block" id="exportBtn">' + bi('Download backup (JSON)', 'बैकअप सहेजें (JSON)') + '</button><button class="btn ghost block mt" id="shareBtn">' + bi('Share / save to Drive or WhatsApp', 'Drive या WhatsApp पर भेजें') + '</button><button class="btn ghost block mt" id="copyBtn">Copy backup as text</button><button class="btn ghost block mt" id="exportCsv">' + bi('Export holdings (CSV)', 'होल्डिंग्स CSV सहेजें') + '</button><div class="hint mt">If download does nothing (common inside in-app browsers), use Share or Copy.</div></div>';
+    // 6.31: re-index against the app's own NSE / BSE list. Fills blanks only, never overwrites what he typed.
+    x += '<div class="card soft"><b>' + bi('Re-index holdings', '\u0939\u094b\u0932\u094d\u0921\u093f\u0902\u0917\u094d\u0938 \u0926\u094b\u092c\u093e\u0930\u093e \u091c\u094b\u0921\u093c\u0947\u0902') + '</b><div class="hint">' + bi('Fills a blank NSE symbol, exchange, company name, ISIN, BSE code or sector from the app\u2019s own NSE / BSE list. Anything already filled is left exactly as it is, and a field the list does not know stays empty.', '\u0910\u092a \u0915\u0940 \u0905\u092a\u0928\u0940 NSE / BSE \u0938\u0942\u091a\u0940 \u0938\u0947 \u0916\u093e\u0932\u0940 NSE \u0938\u093f\u0902\u092c\u0932, \u090f\u0915\u094d\u0938\u091a\u0947\u0902\u091c, \u0915\u0902\u092a\u0928\u0940 \u0915\u093e \u0928\u093e\u092e, ISIN, BSE \u0915\u094b\u0921 \u092f\u093e \u0938\u0947\u0915\u094d\u091f\u0930 \u092d\u0930\u0924\u093e \u0939\u0948\u0964 \u091c\u094b \u092a\u0939\u0932\u0947 \u0938\u0947 \u092d\u0930\u093e \u0939\u0948 \u0935\u0939 \u091c\u0948\u0938\u093e \u0939\u0948 \u0935\u0948\u0938\u093e \u0939\u0940 \u0930\u0939\u0924\u093e \u0939\u0948, \u0914\u0930 \u091c\u094b \u0938\u0942\u091a\u0940 \u092e\u0947\u0902 \u0928\u0939\u0940\u0902 \u0939\u0948 \u0935\u0939 \u0916\u093e\u0932\u0940 \u0939\u0940 \u0930\u0939\u0924\u093e \u0939\u0948\u0964') + '</div><button class="btn block mt" id="reindexBtn" type="button">' + bi('Re-index now', '\u0905\u092d\u0940 \u0926\u094b\u092c\u093e\u0930\u093e \u091c\u094b\u0921\u093c\u0947\u0902') + '</button><div class="hint" id="reindexInfo" aria-live="polite"></div></div>';
     x += `<div class="card soft"><b>Automatic local safety snapshot</b><div class="hint">One rolling snapshot of portfolio data and settings in this browser only. It does not include documents or API keys, is not uploaded, and is lost if browser/site data is cleared. Runs when the app opens or saves data. Dropbox backups remain manual and encrypted.</div><label class="row check-row"><input type="checkbox" id="autoBk"${(prefs.enabled ? ' checked' : '')}> <span>Enable local snapshot</span></label><label class="field">Frequency<select id="autoBkFreq" class="input"><option value="daily"${(prefs.frequency === 'daily' ? ' selected' : '')}>Daily</option><option value="weekly"${(prefs.frequency === 'weekly' ? ' selected' : '')}>Weekly</option></select></label><div class="hint" id="autoBkStatus">Last snapshot: ${esc(autoWhen)}</div><button class="btn ghost block mt" id="restoreAuto" type="button"${(autoRaw ? '' : ' disabled')}>Restore local snapshot</button></div>`;
     x += '<div class="card soft"><b>Restore</b><div class="hint">Works with backups from this app and the older Family Portfolio app (they are upgraded automatically). Choose which sections to replace; unchecked sections stay as they are.</div><label class="row check-row"><input type="checkbox" id="rsPortfolio" checked> <span>People, profiles, folders and holdings</span></label><label class="row check-row"><input type="checkbox" id="rsSettings" checked> <span>App settings</span></label><label class="row check-row"><input type="checkbox" id="rsDocs" checked> <span>Documents (when included in the backup)</span></label><label class="row check-row"><input type="checkbox" id="rsKeys" checked> <span>API-key vault (when included in the encrypted backup)</span></label><label class="row check-row"><input type="checkbox" id="rsSafety" checked> <span>Download an encrypted safety copy before restoring</span></label><button class="btn ghost block mt" id="restoreBtn">Restore from backup file</button><input type="file" id="restoreIn" accept=".json,.txt,.dpbk,application/json,application/octet-stream,text/*" hidden><button class="btn ghost block mt" id="pasteBtn">Paste backup text</button><textarea id="pasteIn" rows="5" placeholder="Paste the copied backup text here" style="display:none;width:100%;margin-top:8px"></textarea><button class="btn block mt" id="pasteGo" style="display:none">Restore pasted backup</button></div>';
     x += '<p class="hint">⚠️ The plain JSON backup contains profile details (PAN, Aadhaar, bank accounts) in readable form; prefer the encrypted backup. Restore accepts both (.dpbk and .json).</p>';
     x += `<div class="card soft"><b>⚠️ Danger zone</b><div class="hint">Take an encrypted backup first. This removes every person, folder, holding, profile, document and saved API key from this ${(WEB ? 'browser' : 'phone')}.</div><button class="btn danger block mt" id="wipe" type="button">Delete all data on this device</button></div>`;
     body.innerHTML = x;
     $('#wipe', body).onclick = wipeAllData;
+    const rib = $('#reindexBtn', body);
+    if (rib) rib.onclick = () => { reindexNow(body); };
     if (window.Vault) Vault.listDocs().then(l => { const sz = l.reduce((a, d) => { return a + (d.size || 0); }, 0); $('#bkDocInfo', body).textContent = `(${l.length} file${(l.length === 1 ? '' : 's')}, ${fmtSize(sz)}${(sz > 20 * 1048576 ? ', large' : '')})`; if (!l.length) $('#bkDocs', body).disabled = true; }).catch(() => { $('#bkDocInfo', body).textContent = '(unavailable)'; });
     function backupSelection() {
       const sections = [];

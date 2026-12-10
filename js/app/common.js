@@ -65,19 +65,32 @@ function bindSearch(body, searchFn, pickFn) {
   const out = $('#f_results', body);
   var t;
   let seq = 0;
+  let lastNote = '';
+  let lastKeep = false;
+  // 6.31: searchFn may paint twice - push(items, note) shows what one source already has while a slower source is
+  // still answering, and the promise's own result replaces it. A slow source never holds back a fast one.
+  function paint(items, note, keepEmpty) {
+    // 6.33: a source note never sits on top of "No results", but a status note ("refreshing the list now") may:
+    // the caller says which it is with keepEmpty, so the two can never be confused
+    if (!items || !items.length) { out.innerHTML = ((note && keepEmpty) ? `<div class="hint" style="padding:4px 8px">${esc(note)}</div>` : '') + '<div class="hint" style="padding:8px">No results</div>'; return; }
+    out.innerHTML = (note ? `<div class="hint" style="padding:4px 8px">${esc(note)}</div>` : '') +
+      `<div class="results">${items.map((it, i) => { return `<button type="button" data-i="${i}">${esc(it.title)}<small>${esc(it.sub)}</small></button>`; }).join('')}</div>`;
+    $$('button', out).forEach(b => { b.onclick = () => { pickFn(items[+b.getAttribute('data-i')].data); out.innerHTML = ''; input.value = ''; }; });
+  }
   input.oninput = () => {
     clearTimeout(t);
     const q = input.value.trim();
     if (q.length < 2) { out.innerHTML = ''; return; }
     t = setTimeout(() => {
       const my = ++seq;
+      lastNote = ''; // 6.31: a note belongs to one search, never to the next one
+      lastKeep = false;
       out.innerHTML = '<div class="hint" style="padding:8px">Searching…</div>';
-      searchFn(q).then(items => {
-        if (my !== seq) return;
-        if (!items.length) { out.innerHTML = '<div class="hint" style="padding:8px">No results</div>'; return; }
-        out.innerHTML = `<div class="results">${items.map((it, i) => { return `<button type="button" data-i="${i}">${esc(it.title)}<small>${esc(it.sub)}</small></button>`; }).join('')}</div>`;
-        $$('button', out).forEach(b => { b.onclick = () => { pickFn(items[+b.getAttribute('data-i')].data); out.innerHTML = ''; input.value = ''; }; });
-      }).catch(e => { if (my === seq) out.innerHTML = `<div class="hint loss" style="padding:8px">Search failed: ${esc(e.message)}</div>`; });
+      const push = (items, note, keepEmpty) => { if (my !== seq) return; if (note) { lastNote = note; lastKeep = !!keepEmpty; } paint(items, lastNote, lastKeep); };
+      let r;
+      try { r = searchFn(q, push); } catch (e) { if (my === seq) out.innerHTML = `<div class="hint loss" style="padding:8px">Search failed: ${esc(e.message)}</div>`; return; }
+      if (!r || !r.then) return;
+      r.then(items => { push(items); }).catch(e => { if (my === seq) out.innerHTML = `<div class="hint loss" style="padding:8px">Search failed: ${esc(e.message)}</div>`; });
     }, 350);
   };
 }

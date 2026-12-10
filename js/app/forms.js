@@ -81,6 +81,15 @@ function openForm(type, h, fopts) {
     body.innerHTML = x;
     const g = id => { const e = $(`#${id}`, body); return e ? e.value.trim() : ''; };
     let pos = h.position || 'long';
+    let sepLot = false; // 6.31: "Keep as a separate lot" for a second buy of the same stock in the same folder
+    // 6.31: the holding a new lot of the same stock would join (same folder, symbol, exchange and side)
+    function blendTarget(sym, exch, memberId, position) {
+      if (!sym || !isNew) return null;
+      return S.holdings.filter(x => {
+        return x.type === 'stock' && !C.isDebt(x) && x.id !== h.id && x.memberId === memberId &&
+          (x.position || 'long') === position && C.cleanSymbol(x.symbol) === sym && (x.exchange || 'NSE') === exch;
+      })[0] || null;
+    }
     const scanSt = { files: [] };
     let sipCalc = null;
     if (type === 'fd') { bindFdHolder(body, h, scanSt); bindFdScan(body, h, scanSt); bindFdActs(body); if (fopts.scanFile && scanSt.handle) scanSt.handle(fopts.scanFile); }
@@ -113,8 +122,27 @@ function openForm(type, h, fopts) {
       } else if (type === 'stock') {
         const ys = C.yahooSymbol(g('f_symbol'), g('f_exch'));
         const q = CACHE.quotes[ys];
-        const m = C.stockMetrics({ qty: +g('f_qty'), avgPrice: +g('f_avg'), position: pos }, q);
-        p.innerHTML = (g('f_symbol') ? `Yahoo symbol: <b>${esc(ys)}</b>${(q ? ` · LTP <b>${C.fmtINR(q.price)}</b>` : '')}<br>` : '') + (pos === 'short' ? 'Exposure ' : 'Invested ') + '<b>' + C.fmtINR(m.exposure) + '</b>' + (q ? ` · P&amp;L <b class="${cls(m.pnl)}">${C.fmtINR(m.pnl)}</b>` : '');
+        const qty = +g('f_qty'), avgP = +g('f_avg');
+        const m = C.stockMetrics({ qty: qty, avgPrice: avgP, position: pos }, q);
+        let t = (g('f_symbol') ? `Yahoo symbol: <b>${esc(ys)}</b>${(q ? ` · LTP <b>${C.fmtINR(q.price)}</b>` : '')}` : '');
+        // 6.31: no average price means no invested figure and no P&L. An empty box is not a cost of zero.
+        if (qty > 0 && avgP > 0) t += (t ? '<br>' : '') + (pos === 'short' ? 'Exposure ' : 'Invested ') + '<b>' + C.fmtINR(m.exposure) + '</b>' + (q ? ` · P&amp;L <b class="${cls(m.pnl)}">${C.fmtINR(m.pnl)}</b>` : '');
+        else if (qty > 0) t += (t ? '<br>' : '') + `<span class="muted">${esc(bi('Enter the average price to see the invested amount and the P&L.', 'निवेश और मुनाफ़ा देखने के लिए औसत भाव भरें।'))}</span>`;
+        // 6.31: a second buy of the same stock blends into the holding you already have, and says so before it saves
+        const ex = blendTarget(C.cleanSymbol(g('f_symbol')), g('f_exch'), g('f_member'), pos);
+        if (ex && qty > 0 && avgP > 0) {
+          const q1 = +ex.qty || 0, p1 = +ex.avgPrice || 0;
+          if (q1 > 0 && p1 > 0) {
+            const nq = q1 + qty, na = (q1 * p1 + qty * avgP) / nq;
+            t += `<br><span class="muted">${esc(bi('Adds to your existing ' + C.fmtNum(q1, 4) + ' sh at ' + C.fmtINR(p1) + ' → ' + C.fmtNum(nq, 4) + ' sh at ' + C.fmtINR(na), 'आपके मौजूदा ' + C.fmtNum(q1, 4) + ' शेयर (औसत ' + C.fmtINR(p1) + ') में जुड़ेगा → ' + C.fmtNum(nq, 4) + ' शेयर, औसत ' + C.fmtINR(na)))}</span>`;
+            t += `<br><label style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="f_seplot"${(sepLot ? ' checked' : '')}><span>${esc(bi('Keep as a separate lot', 'अलग लॉट के रूप में रखें'))}</span></label>`;
+          } else {
+            t += `<br><span class="muted">${esc(bi('Your existing holding has no average price, so this is kept as a separate lot.', 'मौजूदा होल्डिंग का औसत भाव नहीं है, इसलिए यह अलग लॉट रहेगा।'))}</span>`;
+          }
+        }
+        p.innerHTML = t;
+        const sp = $('#f_seplot', body);
+        if (sp) sp.onchange = function () { sepLot = this.checked; };
       } else if (type === 'mf') {
         const n = CACHE.navs[g('f_code')];
         p.innerHTML = n ? (`Latest NAV <b>${C.fmtNum(n.nav, 4)}</b> (${esc(n.date)}) · Value <b>${C.fmtINR((+g('f_units')) * n.nav)}</b>`) : 'Pick a scheme to fetch the latest NAV.';
@@ -126,19 +154,40 @@ function openForm(type, h, fopts) {
       var lookupT;
       $('#f_symbol', body).addEventListener('change', () => {
         const ys = C.yahooSymbol(g('f_symbol'), g('f_exch'));
-        clearTimeout(lookupT); lookupT = setTimeout(() => { fetchQuote(ys).then(q => { saveCache(); if (!g('f_name')) $('#f_name', body).value = q.name || ''; preview(); }).catch(() => { $('#f_prev', body).innerHTML += `<br><span class="loss">Could not find ${esc(ys)} on Yahoo Finance.</span>`; }); }, 200);
+        clearTimeout(lookupT); lookupT = setTimeout(() => { fetchQuote(ys).then(q => { saveCache(); if (!g('f_name')) $('#f_name', body).value = C.cleanCoName(q.name, g('f_symbol')); preview(); }).catch(() => { $('#f_prev', body).innerHTML += `<br><span class="loss">Could not find ${esc(ys)} on Yahoo Finance.</span>`; }); }, 200);
       });
-      bindSearch(body, q => {
-        // 2.19.12: instant search in the built-in BSE / NSE list; Yahoo only when nothing matches there
-        const loc = C.localStockSearch(q, 12);
-        if (loc.length) return Promise.resolve(loc.map(x => { return { title: x.name, sub: x.yahoo + (x.bseCode ? ` · BSE ${x.bseCode}` : '') + ' · ' + x.isin, data: x }; }));
+      bindSearch(body, (q, push) => {
+        // 6.31: the app's own NSE / BSE list answers at once (it is also the list that gives Upstox its instrument
+        // keys), and Yahoo fills in behind it. Whatever answers first is on screen; neither waits for the other.
+        // 6.33: the shipped list answers first and needs no network; the older bundled map fills any gap, and a
+        // search that finds nothing asks for a fresh copy of the list (rate limited) instead of waiting for a week
+        const row = x => { return { title: x.name || x.symbol, sub: x.yahoo + (x.bseCode ? ` · BSE ${x.bseCode}` : '') + ' · ' + x.isin, data: x }; };
+        let loc = (window.StockList && StockList.ready()) ? StockList.search(q, 12).map(row) : [];
+        const seenI = {}; loc.forEach(m => { seenI[m.data.isin] = 1; });
+        C.localStockSearch(q, 12).forEach(x => { if (!seenI[x.isin]) loc.push(row(x)); });
+        if (loc.length) push(loc, bi('From the app’s NSE / BSE list', 'ऐप की NSE / BSE सूची से'));
+        else if (window.StockList) {
+          push([], bi('Nothing in the stored list - refreshing it now…', 'सूची में कुछ नहीं मिला - सूची अभी दोबारा लाई जा रही है…'), true);
+          StockList.refresh({}).then(r => {
+            if (!r || !r.ok) return;
+            const again = StockList.search(q, 12).map(row);
+            if (again.length) push(again, bi('Found after refreshing the list', 'सूची दोबारा लाने पर मिला'), true);
+          }).catch(() => { });
+        }
         return yahoo(`/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=12&newsCount=0&lang=en-IN&region=IN`).then(t => {
           const r = C.parseYahooSearch(t);
           const ind = r.filter(x => { return /\.(NS|BO)$/.test(x.yahoo); });
-          return (ind.length ? ind : r).map(x => { return { title: x.name, sub: x.yahoo + ' · ' + x.exchange, data: x }; });
-        });
+          const more = (ind.length ? ind : r).map(x => { return { title: x.name || x.symbol, sub: x.yahoo + ' · ' + x.exchange, data: x }; });
+          // 6.33: the same company from both sources is one row, whether it came back as .NS or .BO
+          const seen = {};loc.forEach(m => { seen[m.data.yahoo] = 1; seen[String(m.data.symbol || '').toUpperCase()] = 1; });
+          const merged = loc.concat(more.filter(m => { return !seen[m.data.yahoo] && !seen[String(m.data.symbol || '').toUpperCase()]; }));
+          if (merged.length) push(merged, loc.length ? bi('NSE / BSE list and Yahoo Finance', 'NSE / BSE सूची और Yahoo Finance') : bi('From Yahoo Finance', 'Yahoo Finance से'));
+          return merged;
+        }).catch(() => { return loc; });
       }, x => {
-        $('#f_symbol', body).value = x.symbol; $('#f_exch', body).value = /\.BO$/.test(x.yahoo) ? 'BSE' : 'NSE'; $('#f_name', body).value = x.name;
+        $('#f_symbol', body).value = x.symbol; $('#f_exch', body).value = /\.BO$/.test(x.yahoo) ? 'BSE' : 'NSE';
+        // 6.31: a company name is never the ticker (no "ENCUBE.NS"); with no real name the box stays empty
+        $('#f_name', body).value = C.cleanCoName(x.name, x.symbol);
         if (x.bseCode && $('#f_bse', body)) $('#f_bse', body).value = x.bseCode;
         if (x.isin && $('#f_isin2', body)) $('#f_isin2', body).value = x.isin;
         const li = C.listedInfo(x.isin); if (li && $('#f_bsesym', body)) $('#f_bsesym', body).value = li.bseTicker || '';
@@ -273,11 +322,27 @@ function openForm(type, h, fopts) {
         h.subtype = g('f_sub'); h.name = g('f_name'); h.invested = +g('f_inv') || 0; h.currentValue = g('f_cur') === '' ? '' : +g('f_cur'); h.date = g('f_date'); h.qty = g('f_qty') === '' ? '' : +g('f_qty'); h.notes = g('f_notes');
         if (!h.name && !h.invested) return toast('Add a name and amount');
       }
+      // 6.31: a second buy of the same stock joins the holding already there, at the weighted average, unless "keep as a
+      // separate lot" is ticked. Otherwise the list would show one lot's average while the app knew about two.
+      let mergedInto = null;
+      if (type === 'stock' && isNew && !sepLot && h.qty > 0 && h.avgPrice > 0) {
+        const ex = blendTarget(C.cleanSymbol(h.symbol), h.exchange, h.memberId, h.position);
+        if (ex && +ex.qty > 0 && +ex.avgPrice > 0) {
+          const q1 = +ex.qty, p1 = +ex.avgPrice, nq = q1 + h.qty;
+          ex.avgPrice = Math.round((q1 * p1 + h.qty * h.avgPrice) / nq * 10000) / 10000;
+          ex.qty = nq;
+          if (+ex.invested > 0) ex.invested = Math.round(ex.qty * ex.avgPrice * 100) / 100;
+          if (h.buyDate && (!ex.buyDate || h.buyDate < ex.buyDate)) ex.buyDate = h.buyDate;
+          ['isin', 'bseCode', 'bseSymbol'].forEach(k => { if (!ex[k] && h[k]) ex[k] = h[k]; });
+          if (!ex.name && h.name) ex.name = h.name;
+          mergedInto = ex;
+        }
+      }
       const i = S.holdings.findIndex(x => { return x.id === h.id; });
-      if (i >= 0) S.holdings[i] = h; else S.holdings.push(h);
+      if (i >= 0) S.holdings[i] = h; else if (!mergedInto) S.holdings.push(h);
       save();
       while (sheetStack.length) closeTop();
-      toast(isNew ? 'Added' : 'Saved');
+      toast(mergedInto ? bi('Added · now ' + C.fmtNum(mergedInto.qty, 4) + ' sh at average ' + C.fmtINR(mergedInto.avgPrice), 'जोड़ा गया · अब ' + C.fmtNum(mergedInto.qty, 4) + ' शेयर, औसत ' + C.fmtINR(mergedInto.avgPrice)) : (isNew ? 'Added' : 'Saved'));
       render(true);
       if (type === 'mf' && h.sipActive) processMfSips(true);
       if (type === 'stock' || type === 'mf') refreshAll();

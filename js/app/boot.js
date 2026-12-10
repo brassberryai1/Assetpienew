@@ -148,6 +148,14 @@ function boot() {
 
   setTimeout(() => { need('market').then(() => { window.Market.init(window.DP); }, () => { }); }, 1200);
   setTimeout(() => { resolveStockNames().catch(() => { }); }, 3000);
+  // 6.33: the full NSE / BSE share list loads after the first screen is up (never in front of it), and refreshes
+  // itself once a week from Upstox's instrument master. A failed refresh keeps the copy that already works.
+  setTimeout(() => {
+    if (!window.StockList) return;
+    StockList.load().then(() => StockList.maybeWeekly()).then(r => {
+      if (r && r.ok) console.log('share list refreshed:', r.count);
+    }).catch(() => { });
+  }, 2500);
   setInterval(() => {
     updateHeader();
     if (Date.now() - sipLastCheckAt >= 3600000) processMfSips(false);

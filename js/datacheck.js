@@ -166,6 +166,57 @@
     return out;
   }
 
-  const api = { holdingKey: holdingKey, holdingKeys: holdingKeys, findDuplicates: findDuplicates, groupSig: groupSig, mergeHoldings: mergeHoldings, strayNames: strayNames, isOpen: isOpen, dateKey: dateKey };
+  // ---------------- 6.31: re-index a portfolio against the app's own lists ----------------
+  // Fills what is BLANK (symbol, exchange, name, ISIN, BSE code, BSE symbol, sector) from the NSE / BSE list the app
+  // already carries, and never touches a value the user typed: a field with anything in it stays exactly as it is,
+  // except a company name that is only the ticker ('ENCUBE.NS'), which is a name the app put there by mistake.
+  // A field that cannot be resolved stays empty and is listed with the reason; a guess is worse than a blank.
+  function reindexHoldings(state, opts) {
+    opts = opts || {};
+    const listed = opts.listedInfo || function () { return null; };
+    const search = opts.search || function () { return []; };
+    const sectorOf = opts.sector || function () { return ''; };
+    const codeLike = opts.codeLike || function () { return false; };
+    const out = { total: 0, touched: 0, already: 0, changed: [], blank: [], names: [] };
+    (state.holdings || []).forEach(function (h) {
+      if (!h || h.type !== 'stock') return;
+      if (opts.isDebt && opts.isDebt(h)) return;
+      out.total++;
+      let li = listed(h.isin) || listed(h.symbol) || null;
+      if (!li && h.name && !codeLike(h.name)) {
+        const hit = (search(h.name, 1) || [])[0];
+        if (hit) li = listed(hit.isin || hit.symbol) || { isin: hit.isin || '', nse: /^\d{6}$/.test(String(hit.symbol || '')) ? '' : (hit.symbol || ''), bseCode: hit.bseCode || '', bseTicker: '', name: hit.name || '' };
+      }
+      if (!li) { out.blank.push({ id: h.id, label: (h.symbol || h.name || h.id), why: 'not in the app\u2019s NSE / BSE list' }); return; }
+      let n = 0;
+      const fill = function (k, v) {
+        if (!v) return;
+        const cur = String(h[k] === undefined || h[k] === null ? '' : h[k]).trim();
+        if (cur) return;
+        h[k] = v; n++; out.changed.push({ id: h.id, field: k, to: v, label: (h.symbol || h.name || h.id) });
+      };
+      if (!h.symbolManual) fill('symbol', li.nse || '');
+      fill('exchange', li.nse ? 'NSE' : (li.bseCode ? 'BSE' : ''));
+      // a name that is only the ticker is the app's own mistake, not something he typed
+      const nm = String(h.name || '').trim();
+      const bare = nm.toUpperCase().replace(/\.(NS|BO)$/, '');
+      const tick = [String(h.symbol || '').toUpperCase(), String(li.nse || '').toUpperCase(), String(li.bseTicker || '').toUpperCase()].filter(Boolean);
+      if (li.name && (!nm || tick.indexOf(bare) >= 0) && nm !== li.name) { out.names.push({ id: h.id, from: nm, to: li.name }); h.name = li.name; n++; }
+      fill('isin', li.isin);
+      fill('bseCode', li.bseCode);
+      fill('bseSymbol', li.bseTicker);
+      // A sector lookup can hand back a record rather than a name; only a plain name is stored.
+      const rawSec = sectorOf(h.symbol, [h.name, li.name]);
+      const sec = !rawSec ? '' : (typeof rawSec === 'string' ? rawSec : (rawSec.sector || rawSec.name || ''));
+      if (typeof sec === 'string' && sec && sec !== '[object Object]') fill('sector', sec);
+      if (n) out.touched++; else out.already++;
+      ['isin', 'bseCode', 'sector'].forEach(function (k) {
+        if (!String(h[k] || '').trim()) out.blank.push({ id: h.id, field: k, label: (h.symbol || h.name || h.id), why: 'no ' + (k === 'sector' ? 'sector' : k === 'isin' ? 'ISIN' : 'BSE code') + ' in the app\u2019s list for this stock' });
+      });
+    });
+    return out;
+  }
+
+  const api = { holdingKey: holdingKey, holdingKeys: holdingKeys, findDuplicates: findDuplicates, groupSig: groupSig, mergeHoldings: mergeHoldings, strayNames: strayNames, isOpen: isOpen, dateKey: dateKey, reindexHoldings: reindexHoldings };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.DataCheck = api;
 }))(typeof window !== 'undefined' ? window : this);
