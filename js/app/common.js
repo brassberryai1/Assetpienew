@@ -2,9 +2,11 @@
  * Split from the old single js/app.js in 3.13. Classic script: its top-level functions and variables are globals shared with
  * the other js/app/*.js files (load order is in index.html; screens marked "on demand" are loaded by js/app/lazy.js). */
 'use strict';
-// 6.17: the language for the few lines the app writes in Hindi or English (the one-line meaning under each scan).
-// 'hi' = proper Hindi in Devanagari, 'en' = English. Never Roman-script Hindi (Hinglish). Settings > Behaviour > Language.
-function appLang() { return S && S.settings && S.settings.lang === 'en' ? 'en' : 'hi'; }
+// 6.17: the language for the lines the app writes in Hindi or English (the one-line meaning under each scan, the
+// price-age words, the movers strip). 'hi' = proper Hindi in Devanagari, 'en' = English. Never Roman-script Hindi.
+// 6.35: English unless he has actually chosen Hindi. Until 6.34 an unset value counted as Hindi, so every device that
+// never opened Settings > Language rendered those lines in Devanagari inside an otherwise English app.
+function appLang() { return S && S.settings && S.settings.lang === 'hi' ? 'hi' : 'en'; }
 // 6.19: two-word strings for the price lines, in the app's own language setting (never Roman-script Hindi)
 function bi(en, hi) { return appLang() === 'hi' ? hi : en; }
 function setAppLang(l) { S.settings.lang = (l === 'en' ? 'en' : 'hi'); saveUi(); }

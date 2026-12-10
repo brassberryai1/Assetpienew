@@ -1786,7 +1786,9 @@
       persons: seedPersons(),
       members: [{ id: 'self', name: 'Rajiv Dugar · Main', relation: 'Self', color: '#4f7cff', personId: 'p_rajiv', kind: 'demat', broker: '' }],
       holdings: [],
-      settings: { theme: 'auto', autoRefresh: true, sort: 'value', sortDir: 'desc', liveExchange: true, dataStyle: 'heat', priceSource: 'auto' }
+      // 6.35: lang is part of the default settings, in English: the app's own wording is English, so a device that
+      // never opened Settings > Language must not have the setting silently sitting at Hindi. See appLang().
+      settings: { theme: 'auto', autoRefresh: true, sort: 'value', sortDir: 'desc', liveExchange: true, dataStyle: 'heat', priceSource: 'auto', lang: 'en' }
     };
   }
 
@@ -2268,6 +2270,9 @@
     if (!Array.isArray(s.holdings)) s.holdings = [];
     if (!Array.isArray(s.persons) || !s.persons.length) s.persons = seedPersons();
     s.settings = Object.assign(emptyState().settings, s.settings || {});
+    // 6.35: an older state has no lang at all, which used to read as Hindi. Store the real choice instead, so the
+    // Settings control shows what the app is actually doing.
+    s.settings.lang = s.settings.lang === 'hi' ? 'hi' : 'en';
     const byId = {};
     const byKey = {};
     s.persons.forEach(p => { if (!p.id) p.id = `p_${uid()}`; p.profile = p.profile || {}; if (!p.entity) p.entity = entityGuess(p.name); byId[p.id] = p; byKey[normKey(p.name)] = p; });

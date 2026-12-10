@@ -213,7 +213,8 @@ check('the strip carries detail: name, from-price, to-price, percentage and the 
   assert.ok(/C\.fmtNum\(r\.to, 2\)/.test(row), 'the price now');
   assert.ok(/r\.pct\.toFixed\(2\)/.test(row), 'the percentage');
   assert.ok(/last ' \+ MV_WIN \+ ' min/.test(mv), 'the window is named in the strip title');
-  assert.ok(/mvRowHtml\(rows\[0\], MV_WIN\);/.test(mv), 'the strip row carries no extra chip: the name gets the room');
+  // 6.35: the strip draws the rows mvTopRows() picked (the biggest move and the other sign), still with no extra chip
+  assert.ok(/shown\.map\(function \(r\) \{ return mvRowHtml\(r\); \}\)\.join\(''\)/.test(mv), 'the strip row carries no extra chip: the name gets the room');
 });
 
 check('the strip sits above Market indices and says it is not a signal to trade', function () {
@@ -255,16 +256,16 @@ check('no bridged gap and no overnight move', function () {
 // ---------------- version ----------------
 check('version 6.30 everywhere, with this build in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.34');
-  assert.strictEqual(v.history[0].version, '6.34');
+  assert.strictEqual(v.version, '6.35');
+  assert.strictEqual(v.history[0].version, '6.35');
   var notes = v.notes.join(' ');
   assert.ok(notes.indexOf('Screener screen') > 0, 'the notes say what changed');
   assert.ok(notes.indexOf('never counts as a pass') > 0, 'including the dash rule');
   assert.ok(notes.indexOf('movers strip') > 0, 'and the movers strip');
   assert.ok(notes.indexOf('only open and close') > 0, 'and the Navigate sheet fix');
-  assert.ok(/APP_VERSION = '6\.34'/.test(rd('js/app.js')), 'APP_VERSION');
-  assert.ok(/b2-web-v6\.34/.test(rd('sw.js')), 'service worker version');
-  assert.ok(/v6\.34/.test(rd('README.md')), 'README');
+  assert.ok(/APP_VERSION = '6\.35'/.test(rd('js/app.js')), 'APP_VERSION');
+  assert.ok(/b2-web-v6\.35/.test(rd('sw.js')), 'service worker version');
+  assert.ok(/v6\.35/.test(rd('README.md')), 'README');
 });
 
 process.exit(fails ? 1 : 0);

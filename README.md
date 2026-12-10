@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.34
+# Dugar MarketView (web app) v6.35
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,12 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.35
+- **The app's language has one default and one owner** (`appLang()` in `js/app/common.js`, the default settings and `migrate()` in `js/core.js`): `lang` was never part of the app's default settings, and `appLang()` treated "no choice" as Hindi. Every device that had never opened Settings > Language therefore rendered the lines that follow the setting (the movers strip, the price-age words, the scan meaning lines, the re-index messages) in Devanagari inside an English app, and the control showed Hindi as the chosen language. The default is now `'en'`, `migrate()` stores the real choice (`'hi'` only when it was explicitly chosen), and `appLang()` returns `'hi'` only for an explicit `'hi'`.
+- **The Language control names its own scope** (`js/app/settings.js`): the hint lists the lines that follow the setting and says English is the app's own language, so the control can no longer read as if the whole app is translated.
+- **The movers strip shows fallers** (`mvTopRows()` / `mvRowHtml()` in `js/app/movers.js`): the top row is the biggest move of either sign, and when the other sign moved too the biggest of those is shown under it. Every row opens the full list. The list is headed by a count built from the list itself (up / down) and lists biggest move first, signed.
+- Tests: `tests/mv635.test.js` (the default and the migration, `appLang()` in both directions, no Devanagari anywhere in English mode, the Hindi lines still rendering in Hindi mode, no `bi()` call with its arguments swapped, the two rows in the strip, the other sign picked, the list count).
 
 ## New in 6.34
 - **The movers strip fills itself on a cold open** (`mvWarmUp()` / `mvSeedFromCandles()` in `js/app/movers.js`, `candles()` in `js/app/upstox.js`): for the holdings on the screen only, one request per stock to Upstox Intraday Candle V3 (`/v3/historical-candle/intraday/{key}/minutes/1`), once per app open, never on a refresh cycle, and not at all when the strip is off screen or the market is shut. The exchange's own bar at a minute the app had recorded replaces that point rather than joining it, so nothing is counted twice; yesterday's bars are dropped so the tape never crosses the overnight break; and a candle is never compared with a Yahoo sample inside one window, because a window only ever compares two points from the same source. A refused token or a rate limit stops the warm-up at once (no retry loop) and the card names which it was.

@@ -277,18 +277,18 @@ check('the module is wired where the app needs it', function () {
 
 check('version 6.33 everywhere, with the list in the notes', function () {
   const v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.34');
-  assert.strictEqual(v.history[0].version, '6.34');
+  assert.strictEqual(v.version, '6.35');
+  assert.strictEqual(v.history[0].version, '6.35');
   const notes = v.notes.join(' ');
   assert.ok(/NSE and BSE share list/.test(notes));
   assert.ok(/refreshes itself once a week/.test(notes));
   assert.ok(/sixteen of the oldest flat colour-swap themes/.test(notes), 'older notes are carried forward');
   assert.ok(/stops breathing/.test(notes) && /Screener screen/.test(notes) && /movers strip/.test(notes));
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.34'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.34'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.34') === 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.35'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.35'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.35') === 0);
   const g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.34') === 0 && g.indexOf('market-view-6.34') > 0 && g.indexOf('"version": "6.34"') > 0);
+  assert.ok(g.indexOf('MarketView 6.35') === 0 && g.indexOf('market-view-6.35') > 0 && g.indexOf('"version": "6.35"') > 0);
 });
 
 check('the build tool regenerates the same shape', function () {

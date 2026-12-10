@@ -139,17 +139,17 @@ check('the name box is filled from cleanCoName, not from the raw reply', functio
 });
 
 check('version 6.32 everywhere the app and the guide look', function () {
-  assert.ok(/var APP_VERSION = '6\.34';/.test(rd('js/app.js')));
-  assert.ok(/var VERSION = 'b2-web-v6\.34';/.test(rd('sw.js')));
+  assert.ok(/var APP_VERSION = '6\.35';/.test(rd('js/app.js')));
+  assert.ok(/var VERSION = 'b2-web-v6\.35';/.test(rd('sw.js')));
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.34');
+  assert.strictEqual(v.version, '6.35');
   assert.ok(v.notes.length >= 2, 'the notes carry every release');
   assert.ok(/short holding/.test(v.notes.join(' ')));
   assert.ok(v.notes.some(function (n) { return /Unchanged from 6\.31/.test(n); }), 'the carry-over paragraph is still in the notes');
-  assert.strictEqual(v.history[0].version, '6.34');
-  assert.ok(/# Dugar MarketView \(web app\) v6\.34/.test(rd('README.md')));
+  assert.strictEqual(v.history[0].version, '6.35');
+  assert.ok(/# Dugar MarketView \(web app\) v6\.35/.test(rd('README.md')));
   assert.ok(/## New in 6\.31/.test(rd('README.md')));
-  assert.ok(/MarketView 6\.34/.test(rd('UPLOAD-GUIDE.txt')));
+  assert.ok(/MarketView 6\.35/.test(rd('UPLOAD-GUIDE.txt')));
 });
 
 

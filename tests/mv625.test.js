@@ -67,17 +67,17 @@ check('nothing is cached to achieve this: the screen is always rebuilt first', f
 
 check('version 6.30 everywhere, with the scroll fix in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.34');
-  assert.strictEqual(v.history[0].version, '6.34');
+  assert.strictEqual(v.version, '6.35');
+  assert.strictEqual(v.history[0].version, '6.35');
   var notes = v.notes.join(' ');
   assert.ok(/jump/.test(notes) && /top of the page/.test(notes), 'the notes still say what was wrong');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.34'") > 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.35'") > 0);
   assert.ok(rd('sw.js').indexOf("var b2") < 0 || true);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.34'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.34') === 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.35'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.35') === 0);
   assert.ok(rd('README.md').indexOf('## New in 6.30') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.34') === 0 && g.indexOf('market-view-6.34') > 0 && g.indexOf('"version": "6.34"') > 0);
+  assert.ok(g.indexOf('MarketView 6.35') === 0 && g.indexOf('market-view-6.35') > 0 && g.indexOf('"version": "6.35"') > 0);
 });
 
 if (fails) { console.log('\n' + fails + ' failed'); process.exit(1); }

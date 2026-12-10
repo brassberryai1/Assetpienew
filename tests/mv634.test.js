@@ -1,4 +1,4 @@
-/* node tests/mv634.test.js - 6.34: the movers strip's window chips, and the candle warm-up on a cold open.
+/* node tests/mv634.test.js - 6.35: the movers strip's window chips, and the candle warm-up on a cold open.
  *
  * js/app/movers.js is a plain script, so it is loaded here against a small fake window: real code, fake page.
  */
@@ -19,7 +19,7 @@ async function runAll() {
     catch (e) { bad++; console.log('FAIL ' + c.name + ': ' + (e && e.message)); }
   }
   if (bad) { console.log('\n' + bad + ' check(s) failed'); process.exit(1); }
-  console.log('\nall ' + n + ' 6.34 checks passed');
+  console.log('\nall ' + n + ' 6.35 checks passed');
 }
 
 const NOW = Date.now();
@@ -243,16 +243,16 @@ check('the strip is wired on every render, and the candle call is one instrument
   assert.ok(!/intraday\/[^']*token/.test(up), 'no token in a candle URL');
 });
 
-check('version 6.34 everywhere, with the warm-up in the notes', function () {
+check('version 6.35 everywhere, with the warm-up in the notes', function () {
   const v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.34');
-  assert.strictEqual(v.history[0].version, '6.34');
+  assert.strictEqual(v.version, '6.35');
+  assert.strictEqual(v.history[0].version, '6.35');
   const notes = v.notes.join(' ');
   assert.ok(/movers strip/.test(notes) && /candle/.test(notes));
   assert.ok(/sixteen of the oldest flat colour-swap themes/.test(notes), 'older notes are carried forward');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.34'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.34'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.34') === 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.35'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.35'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.35') === 0);
 });
 
 runAll();

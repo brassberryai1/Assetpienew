@@ -189,16 +189,28 @@ function mvEmptyText(win) {
 function mvWhen(ms) {
   return new Date(ms).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
 }
-// one row of detail: name, the price it came from, the price now, and the move
-function mvRowHtml(r, win, more) {
+// one row of detail: name, the price it came from, the price now, and the move (signed: a faller is shown, not hidden)
+function mvRowHtml(r, asDiv) {
   var up = r.pct >= 0;
-  return '<button type="button" class="mv-row" id="mvOpen"><span class="mv-nm">' + esc(r.name) + '</span>' +
-    '<span class="mv-px">' + C.fmtNum(r.from, 2) + ' → <b>' + C.fmtNum(r.to, 2) + '</b></span>' +
-    '<span class="mv-pct ' + (up ? 'up' : 'down') + '">' + (up ? '+' : '') + r.pct.toFixed(2) + '%</span>' +
-    (more ? '<span class="mv-more-n">' + esc(more) + '</span>' : '') + '</button>';   // the window is named in the strip's title, so the row gives its room to the stock's name
+  var inner = '<span class="mv-nm">' + esc(r.name) + '</span>' +
+    '<span class="mv-px">' + C.fmtNum(r.from, 2) + ' \u2192 <b>' + C.fmtNum(r.to, 2) + '</b></span>' +
+    '<span class="mv-pct ' + (up ? 'up' : 'down') + '">' + (up ? '+' : '') + r.pct.toFixed(2) + '%</span>';
+  if (asDiv) return '<div class="mv-row">' + inner + '</div>';
+  return '<button type="button" class="mv-row" data-mvopen="1">' + inner + '</button>';   // the window is named in the strip's title, so the row gives its room to the stock's name
+}
+// 6.35: the biggest move of EITHER sign is the top row, and when the other sign also moved that row is shown under it.
+// Until 6.34 the strip showed one row, so a day when the biggest move was a gainer hid every faller.
+function mvTopRows(win) {
+  var rows = mvRows(win);                       // already sorted by size of move, biggest first
+  if (!rows.length) return [];
+  var top = rows[0], out = [top];
+  var other = rows.filter(function (r) { return (r.pct >= 0) !== (top.pct >= 0); })[0];
+  if (other) out.push(other);
+  return out;
 }
 function moversStripHtml() {
   var rows = mvRows(MV_WIN);
+  var shown = mvTopRows(MV_WIN);
   var held = mvSyms().length;
   var seg = '<span class="mv-seg" role="group" aria-label="' + esc(bi('Mover window', 'मूवर अवधि')) + '">' +
     [5, 10].map(function (w) { return '<button type="button" data-mvwin="' + w + '" class="' + (w === MV_WIN ? 'on' : '') + '" aria-pressed="' + (w === MV_WIN) + '">' + esc(bi(w + ' min', w + ' मिनट')) + '</button>'; }).join('') + '</span>';
@@ -206,9 +218,9 @@ function moversStripHtml() {
   if (!held) body = '<div class="hint">' + esc(bi('No shares in your holdings yet.', 'आपकी होल्डिंग्स में अभी कोई शेयर नहीं है।')) + '</div>';
   else if (!rows.length) body = '<div class="hint mv-thin">' + esc(mvEmptyText(MV_WIN)) + '</div>';
   else {
-    // the biggest mover carries the detail; the row itself opens the full list for this window
+    // the biggest move of either sign, then the biggest of the other sign when there is one; the rows open the full list
     // no "and N more" chip in the row: at 369 px it took the room the stock's name needed. The row opens the full list.
-    body = mvRowHtml(rows[0], MV_WIN);
+    body = shown.map(function (r) { return mvRowHtml(r); }).join('');
   }
   return '<div class="card mv-strip" id="mvStrip"><div class="row between mv-top"><b>' + esc(bi('Movers · last ' + MV_WIN + ' min', 'मूवर · पिछले ' + MV_WIN + ' मिनट')) + '</b>' + seg + '</div>' + body +
     '<div class="hint mv-src">' + esc(bi('Last ' + MV_WIN + ' min · from the prices this app collected · not a signal to trade', 'पिछले ' + MV_WIN + ' मिनट · इस ऐप ने जो भाव जुटाए उनसे · खरीद-बेचने का संकेत नहीं')) + '</div></div>';
@@ -228,16 +240,19 @@ document.addEventListener('click', function (e) {
 function mvWire() {
   var strip = document.getElementById('mvStrip');
   if (!strip) return;
-  var open = document.getElementById('mvOpen');
-  if (open) open.onclick = function (e) { e.stopPropagation(); mvOpenList(); };
+  // 6.35: every row in the strip opens the full list, so the second row (the other sign) is as tappable as the first
+  $$('[data-mvopen]', strip).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); mvOpenList(); }; });
   // the warm-up is asked for here because this only runs when the strip is actually on the screen
   if (typeof mvWarmUp === 'function') setTimeout(function () { mvWarmUp(); }, 900);
 }
 function mvOpenList() {
   var rows = mvRows(MV_WIN);
+  var upN = rows.filter(function (r) { return r.pct >= 0; }).length, dnN = rows.length - upN;
   openSheet(bi('Movers · last ' + MV_WIN + ' min', 'मूवर · पिछले ' + MV_WIN + ' मिनट'), function (body) {
     if (!rows.length) { body.innerHTML = '<div class="hint">' + esc(mvEmptyText(MV_WIN)) + '</div>'; return; }
-    body.innerHTML = '<div class="mv-list">' + rows.map(function (r) { return mvRowHtml(r, MV_WIN).replace('<button type="button" class="mv-row" id="mvOpen">', '<div class="mv-row">').replace('</button>', '</div>'); }).join('') + '</div>' +
+    // 6.35: the count is built from the list underneath it, and both signs are named
+    body.innerHTML = '<div class="hint">' + esc(bi(upN + ' up · ' + dnN + ' down, biggest move first', upN + ' चढ़े · ' + dnN + ' गिरे, सबसे बड़ा बदलाव पहले')) + '</div>' +
+      '<div class="mv-list">' + rows.map(function (r) { return mvRowHtml(r, true); }).join('') + '</div>' +
       '<div class="hint mt">' + esc(bi('Each move compares the price this app collected ' + MV_WIN + ' minutes ago with the price now. From the prices this app collected, not a signal to trade.',
         'हर बदलाव ' + MV_WIN + ' मिनट पहले इस ऐप ने जो भाव जुटाया था और अब के भाव की तुलना है। इस ऐप ने जो भाव जुटाए उनसे, खरीद-बेचने का संकेत नहीं।')) + '</div>';
   }, '', { size: 'form' });

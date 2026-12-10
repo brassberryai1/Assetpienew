@@ -276,13 +276,13 @@ check('a stock with no price says so, and an older price is never shown as today
 
 check('version 6.24 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.34');
-  assert.strictEqual(v.history[0].version, '6.34');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.34'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.34'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.34') === 0);
+  assert.strictEqual(v.version, '6.35');
+  assert.strictEqual(v.history[0].version, '6.35');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.35'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.35'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.35') === 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.34') === 0 && g.indexOf('market-view-6.34') > 0 && g.indexOf('"version": "6.34"') > 0);
+  assert.ok(g.indexOf('MarketView 6.35') === 0 && g.indexOf('market-view-6.35') > 0 && g.indexOf('"version": "6.35"') > 0);
 });
 
 Promise.all(pending).then(function () { return new Promise(function (r) { setTimeout(r, 50); }); }).then(function () {

@@ -60,9 +60,10 @@ check('no Hinglish words in any user-visible string of the app', function () {
   assert.deepStrictEqual(bad, [], 'Hinglish left: ' + bad.slice(0, 5).join(' | '));
 });
 
-check('Language setting: default हिंदी, English on request, saved on the device', function () {
+check('Language setting: default English, हिंदी on request, saved on the device', function () {
   var cm = rd('js/app/common.js');
-  assert.ok(/function appLang\(\) \{ return S && S\.settings && S\.settings\.lang === 'en' \? 'en' : 'hi'; \}/.test(cm), 'appLang');
+  // 6.35: English is the default; only an explicit 'hi' renders Hindi
+  assert.ok(/function appLang\(\) \{ return S && S\.settings && S\.settings\.lang === 'hi' \? 'hi' : 'en'; \}/.test(cm), 'appLang');
   assert.ok(/function setAppLang\(l\) \{ S\.settings\.lang = \(l === 'en' \? 'en' : 'hi'\); saveUi\(\); \}/.test(cm), 'setAppLang');
   var st = rd('js/app/settings.js');
   assert.ok(st.indexOf('id="appLang"') > 0, 'select in Settings');
@@ -76,14 +77,14 @@ check('Language setting: default हिंदी, English on request, saved on t
 
 check('version 6.24 everywhere, release notes and guide', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.34');
-  assert.strictEqual(v.history[0].version, '6.34');
-  assert.ok(/APP_VERSION = '6\.34'/.test(rd('js/app.js')), 'APP_VERSION');
-  assert.ok(/var VERSION = 'b2-web-v6\.34'/.test(rd('sw.js')), 'sw.js VERSION');
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.34') === 0, 'README title');
+  assert.strictEqual(v.version, '6.35');
+  assert.strictEqual(v.history[0].version, '6.35');
+  assert.ok(/APP_VERSION = '6\.35'/.test(rd('js/app.js')), 'APP_VERSION');
+  assert.ok(/var VERSION = 'b2-web-v6\.35'/.test(rd('sw.js')), 'sw.js VERSION');
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.35') === 0, 'README title');
   assert.ok(rd('README.md').indexOf('## New in 6.24') > 0, 'README release notes');
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.34') === 0 && g.indexOf('market-view-6.34') > 0 && g.indexOf('"version": "6.34"') > 0, 'upload guide');
+  assert.ok(g.indexOf('MarketView 6.35') === 0 && g.indexOf('market-view-6.35') > 0 && g.indexOf('"version": "6.35"') > 0, 'upload guide');
 });
 
 console.log(fails ? fails + ' failed' : 'all passed');
