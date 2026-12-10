@@ -1,4 +1,4 @@
-# Dugar MarketView (web app) v6.23
+# Dugar MarketView (web app) v6.25
 
 **Dugar MarketView** · Dugar Family
 
@@ -6,6 +6,21 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 6.25
+- **Scroll position is kept, everywhere.** Rajiv (10 Dec, 7:54am): coming back from a page jumped to the top.
+- Cause 1: the sheet lock was `body.has-sheet { overflow: hidden }`. In Chrome that removes the document scroll box, so the page jumped to 0 the moment a sheet opened. It is now `position: fixed` with `--sheet-lock-top: -Ypx` set by `syncBodyLock()` in `js/app/sheets.js`, and the position is put back (with a reflow first) when the last sheet closes.
+- Cause 2: `renderContent()` scrolled to 0 whenever it was not asked to keep the scroll, and the app re-renders on refresh, on return and on tab switch. `js/app/shell.js` now has one mechanism: `scrollViewKey()` (tab + the section inside it + the family scope), `scrollMem`, `boxMem` for the lists that scroll inside their own box (`.cbox-in`, keyed by `data-cbox`), `scrollRestoreTo()` which re-applies the position as the page grows (ResizeObserver plus timed retries, up to ~3.6 s, 9 s for a reload) and stops the moment the user scrolls, and `scrollPersist()` into sessionStorage with `history.scrollRestoration = 'manual'` so a reload comes back to the same place. The screen is always rebuilt from current data first, so the position is restored onto fresh rows.
+- `js/app/boot.js` calls `scrollRestoreFromStorage()` before the first `setTab`.
+- Tests: `tests/mv625.test.js`.
+
+## New in 6.24
+- **Five themes from his five reference pictures**, in the order he sent them: `rosecream` (light), `maroonglass` (dark), `bronzepaper` (light), `navyteal` (dark), `tangerine` (light) - `css/kits-6-24.css`, plus their entries in `THEME_KITS` (`js/app/themes.js`) and `THEMES` (`js/app/shell.js`). Each carries its own palette, card surface, shadow depth, radius, button and chip shapes, and its own chart ramp in `--pal` with `--donut` and `--ring-track`, so the donut, its ring track, the bars and the sparkline follow the theme (the donut reads `--pal` from CSS and sets `Charts.PALETTE` from it).
+- **The New themes group holds exactly these five** (`NEW_THEMES` in `js/app/common.js`, his instruction of 10 Dec 7:37am). Everything else is under Older themes.
+- **The picker is shorter** (`THEME_HIDDEN` in `js/app/common.js`): sixteen of the oldest flat colour-swap themes are unlisted - Mint, Midnight, Atom, Carbon Lime, Blossom, Cobalt Paper, Harbor, Sakura Pop, Nordic Frost, Monsoon Slate, Coral Teal, Sage Productive, Vision Cream, Terminal, Forest, Ledger Paper. Their CSS and their theme entries stay in the build, so bringing one back is deleting one id from that array; every glass, 3D, neumorphic, dial and 6.10 KPI theme is still listed; and the theme a phone is using is always shown even if it is on the hidden list, so no screen can change on install.
+- **Picker previews from each theme's own colours** (`.thp-*` at the end of `css/kits-6-24.css`), two cards to a row on a phone.
+- **Charts take the theme ramp everywhere**: `js/charts.js` used to export `Charts.PALETTE` as a snapshot of the default palette taken at load, so the sector donut, the legend dots, the member split and the top-holding bars stayed blue whatever the theme. `Charts.PALETTE` is now a getter over `--pal`, read at the moment a screen asks for it.
+- Tests: `tests/mv624.test.js` (the five are listed and previewed in their own colours, `NEW_THEMES` is exactly the five, the sixteen hidden ones are out of the picker but still defined and still styled, the current theme is always listed, ramps differ per theme, version sync).
 
 ## New in 6.23
 - **The pickers stop saying "downloaded"** (`js/app/cover.js`, `js/app/v5.js`): "Only the cover you choose is downloaded" was untrue and it read as if choosing a cover saves a file. Both sheets now say the choice is remembered on this phone and shown next time, and that nothing is saved to the gallery or the files, in English and in Hindi (`bi()`).
@@ -199,7 +214,7 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## New in 4.01
 (Includes the unpublished 3.16 work; there was no 3.16 release.)
-- **Eight theme kits from 3.16** in `css/kits-3-16.css`: Forest Leaf (`forest`), Vision Cream (`vcream`), Neu Teal (`neuteal`), Pearl Glow (`pearl`), Lilac Docs (`lilac`), Ocean Glass (`ocean`), Sage Productive (`sage`), Orix (`orix`). Light, soft shadows; bundled fonts only; gain green / loss red (checked by `tests/themecontrast.test.js`, `tests/themecolors.test.js`).
+- **Eight theme kits from 3.16** in `css/kits-3-16.css`: Forest (`forest`), Vision Cream (`vcream`), Neu Teal (`neuteal`), Pearl Glow (`pearl`), Lilac Docs (`lilac`), Ocean Glass (`ocean`), Sage Productive (`sage`), Orix (`orix`). Light, soft shadows; bundled fonts only; gain green / loss red (checked by `tests/themecontrast.test.js`, `tests/themecolors.test.js`).
 - **Carved title** (`S.settings.carved = 'on'`, `html.carved-title`), opt-in, off by default (`js/themeopts.js`, `tests/themeopts.test.js`).
 - **Buy more / Sell** for stocks and MFs, **Close / sell early** for FDs. Pure logic in `js/core.js` (`buyMore`, `sellUnits`, `fdCloseEarly`, `avgCost`, `soldOut`), average-cost method. Trades are stored with the holding as `h.txns` (`{ t: 'buy'|'sell'|'close', qty, price, date, pnl, amount }`); a sell adds to `h.realizedPnl`; a full sell sets `h.soldOut` (date) and the holding leaves the totals but stays in the data (*Sold holdings* block, Reports › Realised). Old holdings without `txns` work unchanged. Tests: `tests/buysell.test.js`.
 - **UI rules (see CLAUDE.md):** “new” dots (`NEW_IDS`, `newDot`, `markSeen`, seen ids in `localStorage` `fp_seen_new`), closed blocks (`blockHtml`), compact holdings boxes (`cboxHtml`), all in `js/app/common.js` (start-up).

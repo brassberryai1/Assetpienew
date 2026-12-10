@@ -269,15 +269,15 @@ check('a stock with no price says so, and an older price is never shown as today
   assert.ok(rd('js/app/detail.js').indexOf('priceStamp(q, ys)') > 0);
 });
 
-check('version 6.23 everywhere', function () {
+check('version 6.24 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.23');
-  assert.strictEqual(v.history[0].version, '6.23');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.23'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.23'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.23') === 0);
+  assert.strictEqual(v.version, '6.25');
+  assert.strictEqual(v.history[0].version, '6.25');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.25'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.25'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.23') === 0 && g.indexOf('market-view-6.23') > 0 && g.indexOf('"version": "6.23"') > 0);
+  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0);
 });
 
 Promise.all(pending).then(function () { return new Promise(function (r) { setTimeout(r, 50); }); }).then(function () {

@@ -3,7 +3,28 @@
  * the other js/app/*.js files (load order is in index.html; screens marked "on demand" are loaded by js/app/lazy.js). */
 'use strict';
 // ---------------- modal picker (bottom sheet on phones, dialog on desktop) ----------------
-function syncBodyLock() { document.body.classList.toggle('has-sheet', sheetStack.length > 0); }
+// 6.25: locking the page for a sheet used to be `body { overflow: hidden }`, and in Chrome that removes the document's
+// scroll box, so the page jumped to the top the moment a sheet opened - which is what he saw when he tapped share and
+// came back, and on every other sheet. The page is now pinned where it is (body fixed at minus the current offset) and
+// put back when the last sheet closes, so nothing moves behind the sheet and nothing moves after it.
+var lockY = 0, lockOn = false;
+function pageLocked() { return lockOn; }
+function syncBodyLock() {
+  var want = sheetStack.length > 0;
+  if (want && !lockOn) {
+    lockY = Math.round(window.scrollY);
+    document.documentElement.style.setProperty('--sheet-lock-top', (-lockY) + 'px');
+    document.body.classList.add('has-sheet');
+    lockOn = true;
+  } else if (!want && lockOn) {
+    document.body.classList.remove('has-sheet');
+    document.documentElement.style.setProperty('--sheet-lock-top', '0px');
+    lockOn = false;
+    void document.body.offsetHeight; // let the page have its height back before the position is put back
+    window.scrollTo(0, lockY);
+    if (typeof scrollRestoreTo === 'function') scrollRestoreTo(lockY);
+  }
+}
 function picker(title, options, cb) {
   const bg = document.createElement('div'); bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="sheet-grab"></div><h3>${esc(title)}</h3><div class="opts">${options.map((o, i) => {

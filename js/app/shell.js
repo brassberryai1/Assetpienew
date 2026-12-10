@@ -139,7 +139,13 @@ var THEMES = [
   ['clay', 'Clay Icons', false, '#eceef1', ['#eceef1', '#2b3240', '#3a56c8']],
   ['neonring', 'Neon Ring', true, '#1e2130', ['#1e2130', '#a78bfa', '#2dd4bf']],
   ['dusk', 'Lavender Dusk', true, '#24253a', ['#2b2d42', '#9dbbff', '#e7e2fd']],
-  ['chgold', 'Charcoal Gold', true, '#1f2124', ['#1f2124', '#e2b552', '#2c4a7c']]
+  ['chgold', 'Charcoal Gold', true, '#1f2124', ['#1f2124', '#e2b552', '#2c4a7c']],
+  // 6.24: the five from his reference pictures
+  ['rosecream', 'Rose & Cream (light)', false, '#fdf6f3', ['#fdf6f3', '#b02a4a', '#d9556f']],
+  ['maroonglass', 'Maroon Glass (dark)', true, '#0d0507', ['#0d0507', '#ff3b52', '#a3142b']],
+  ['bronzepaper', 'Bronze Paper (light)', false, '#f6efe2', ['#f6efe2', '#a8722d', '#c99a5b']],
+  ['navyteal', 'Navy Teal (dark)', true, '#0a1626', ['#0a1626', '#14b8c4', '#3b82f6']],
+  ['tangerine', 'Tangerine (light)', false, '#fdf8f2', ['#fdf8f2', '#ea580c', '#fb923c']]
 ];
 var FX3D = ['neon3d', 'dialglow', 'lav3d'];
 function themeInfo(id) { return THEMES.filter(t => { return t[0] === id; })[0] || THEMES[0]; }
@@ -387,6 +393,127 @@ function summarizeForRender(opts) {
   if (!Object.prototype.hasOwnProperty.call(renderSummaryMemo, key)) renderSummaryMemo[key] = C.summarize(S, ctx(), options);
   return renderSummaryMemo[key];
 }
+// ---------------- 6.25: the page keeps his place ----------------
+// Rajiv (10 Dec, 7:54am): coming back from a page jumps to the top instead of returning where he was - tapping share and
+// coming back, and then everywhere else. One mechanism for every screen, instead of a patch per screen:
+//  - every view is identified by its tab and the section inside it (Analysis sector/industry/mcap, Reports, Signals,
+//    Scans, Breadth) plus the family scope, and remembers the scroll position it was left at;
+//  - a render always rebuilds the screen from current data first and then puts the position back, so a list that changed
+//    under him shows fresh rows at his old place, never old rows;
+//  - the position is stored in sessionStorage, so a reload comes back to it too (with history.scrollRestoration set to
+//    manual, so the browser's own guess cannot fight it);
+//  - after the render, the position is re-applied for about a second and a half as lazy screens, charts and price lines
+//    add height, and it stops the moment he scrolls himself.
+var scrollMem = {}, boxMem = {}, scrollKey = '', scrollWant = null, scrollUserMoved = false, scrollRetryT = [], scrollSaveT = null;
+function scrollViewKey() {
+  var k = tab || 'dashboard';
+  if (k === 'analysis') k += ':' + ((typeof anSec === 'string' && anSec) || 'sector');
+  else if (k === 'reports') k += ':' + ((typeof rpSec === 'string' && rpSec) || '');
+  else if (k === 'signals') k += ':' + ((typeof sigSec === 'string' && sigSec) || '');
+  else if (k === 'scans') k += ':' + ((window.SCN && SCN.sel) || '');
+  else if (k === 'breadth') k += ':' + ((window.SCN && SCN.brSel) || '');
+  if (typeof isScoped === 'function' && isScoped()) { try { k += '|' + scopeName(); } catch (e) { } }
+  return k;
+}
+function scrollRemember(y) {
+  if (!scrollKey) return;
+  scrollMem[scrollKey] = Math.round(typeof y === 'number' ? y : window.scrollY);
+}
+function scrollPersist() {
+  try { sessionStorage.setItem('b2_scroll', JSON.stringify({ k: scrollKey, y: scrollMem[scrollKey] || 0 })); } catch (e) { }
+}
+function scrollRestoreFromStorage() {
+  try {
+    var v = JSON.parse(sessionStorage.getItem('b2_scroll') || 'null');
+    if (v && v.k && typeof v.y === 'number') { scrollMem[v.k] = v.y; scrollBootPending = true; }
+  } catch (e) { }
+}
+// 6.25: some lists scroll inside their own box instead of the page (the holdings list in a compact box is 330 px tall and
+// scrolls itself, keyed by data-cbox). A render replaces that box, so its scrollTop is put back the same way as the page:
+// the boxes are keyed by data-cbox where there is one, otherwise by their place in the tree.
+function scrollBoxKey(el, main) {
+  var box = el.closest && el.closest('[data-cbox]');
+  if (box) return 'cbox:' + box.getAttribute('data-cbox');
+  var parts = [], n = el;
+  while (n && n !== main && n.parentNode) {
+    var i = 0, c = n;
+    while ((c = c.previousElementSibling)) i++;
+    parts.unshift(n.tagName.toLowerCase() + ':' + i);
+    n = n.parentNode;
+  }
+  return 'path:' + parts.join('>');
+}
+function scrollBoxes(main) {
+  var out = [];
+  if (!main) return out;
+  Array.prototype.forEach.call(main.querySelectorAll('*'), function (el) {
+    if (el.scrollHeight <= el.clientHeight + 4) return;
+    var oy = getComputedStyle(el).overflowY;
+    if (oy !== 'auto' && oy !== 'scroll') return;
+    out.push({ k: scrollBoxKey(el, main), top: el.scrollTop });
+  });
+  return out;
+}
+function scrollBoxesRestore(main, saved) {
+  if (!main || !saved || !saved.length) return;
+  saved.forEach(function (s) {
+    if (!(s.top > 0)) return;
+    var el = null;
+    if (s.k.indexOf('cbox:') === 0) {
+      var b = main.querySelector('[data-cbox="' + s.k.slice(5).replace(/"/g, '\\"') + '"]');
+      el = b ? b.querySelector('.cbox-in') : null;
+    } else {
+      var parts = s.k.slice(5).split('>'), n = main;
+      for (var i = 0; i < parts.length && n; i++) { n = n.children[+parts[i].split(':')[1]] || null; }
+      el = n;
+    }
+    if (el) el.scrollTop = s.top;
+  });
+}
+var scrollApplyFn = null, scrollDeadline = 0, scrollRO = null, scrollBootPending = false;
+function scrollRestoreTo(y, holdMs) {
+  scrollRetryT.forEach(clearTimeout); scrollRetryT = [];
+  scrollUserMoved = false; // a fresh restore: what he did before this moment must not block it
+  scrollWant = y > 0 ? Math.round(y) : 0;
+  var hold = holdMs || 3600;
+  scrollDeadline = Date.now() + hold;
+  scrollApplyFn = function () {
+    if (scrollUserMoved) return;
+    var max = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+    window.scrollTo(0, Math.min(scrollWant || 0, max));
+  };
+  scrollApplyFn();
+  // a lazy screen, a chart or a price line adds height after this render, and a reload has a whole boot to get through:
+  // the position is put back as the page grows, and the moment he scrolls himself it stops
+  if (window.ResizeObserver) {
+    if (!scrollRO) {
+      scrollRO = new ResizeObserver(function () {
+        if (scrollWant === null || scrollUserMoved || Date.now() > scrollDeadline) return;
+        if (scrollApplyFn) scrollApplyFn();
+      });
+      try { scrollRO.observe(document.body); } catch (e) { }
+    }
+  }
+  [80, 200, 450, 900, 1600, 2400, 3400].forEach(function (ms) { if (ms < hold) scrollRetryT.push(setTimeout(function () { if (scrollApplyFn) scrollApplyFn(); }, ms)); });
+  scrollRetryT.push(setTimeout(function () { scrollWant = null; }, hold));
+}
+(function () {
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { }
+  window.addEventListener('scroll', function () {
+    if (!scrollKey) return;
+    // while a restore is still settling, the page's own position is not his position: do not record it
+    if (scrollWant !== null && !scrollUserMoved) return;
+    scrollMem[scrollKey] = Math.round(window.scrollY);
+    clearTimeout(scrollSaveT); scrollSaveT = setTimeout(scrollPersist, 120);
+  }, { passive: true });
+  ['touchstart', 'wheel', 'keydown', 'pointerdown'].forEach(function (ev) {
+    window.addEventListener(ev, function () {
+      scrollUserMoved = true; scrollWant = null;
+      scrollRetryT.forEach(clearTimeout); scrollRetryT = [];
+      scrollRemember();
+    }, { passive: true });
+  });
+})();
 function render(keepScroll) {
   const previousSummaryMemo = renderSummaryMemo;
   renderSummaryMemo = {};
@@ -409,8 +536,15 @@ function todayStrip(main) {
 function renderContent(keepScroll) {
   if (mfReclassify()) save();
   updateHeader();
-  const y = window.scrollY;
   const main = $('#main');
+  const boxes = scrollBoxes(main); // 6.25: the lists that scroll inside their own box
+  if (scrollKey) boxMem[scrollKey] = boxes; // ... remembered for the view they belong to
+  // 6.25: while a sheet is open the page is pinned, so window.scrollY is 0 and the real position is the locked one
+  const y = (typeof pageLocked === 'function' && pageLocked()) ? lockY : window.scrollY;
+  // every render path remembers where the screen it is replacing was, not just a tab switch (a section switch inside
+  // Analysis or Reports is a render too), and keeps the stored copy current for a reload
+  // ...but a position measured while a restore is still settling is not his position, so it is not recorded
+  if (scrollKey && !(scrollWant !== null && !scrollUserMoved)) { scrollMem[scrollKey] = Math.round(y); scrollPersist(); }
   const lzg = lazyGroupOf(tab); if (lzg && !needReady(lzg)) lazyScreen(main, lzg); /* 3.13: a screen whose code is not loaded yet shows Loading… and renders when it arrives */ else if (tab === 'dashboard') renderDashboard(main);
   else if (tab === 'holdings') renderHoldings(main);
   else if (tab === 'stocks') renderStocks(main);
@@ -440,7 +574,15 @@ function renderContent(keepScroll) {
   syncFab();
   syncDebtNav();
   debtMigNotice();
-  if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
+  // 6.25: keep the place. A render is never a reason to jump to the top: with keepScroll the position is the one the
+  // screen had before this render (or the one still being restored), otherwise the position this view was left at.
+  const vk = scrollViewKey();
+  const want = keepScroll ? ((scrollWant !== null && !scrollUserMoved && scrollKey === vk) ? scrollWant : y) : (scrollMem[vk] || 0);
+  scrollKey = vk;
+  scrollMem[vk] = Math.round(want);
+  scrollBoxesRestore(main, boxMem[vk] || []);
+  if (typeof pageLocked === 'function' && pageLocked()) scrollWant = Math.round(want);
+  else { scrollRestoreTo(want, scrollBootPending ? 9000 : 0); scrollBootPending = false; }
   const top = sheetStack[sheetStack.length - 1];
   if (top && top.refresh) top.refresh();
   syncBackGuard();
@@ -448,6 +590,7 @@ function renderContent(keepScroll) {
 
 var tabHist = [];
 function setTab(t, fromBack) {
+  scrollRemember(); // 6.25: remember where this screen was before it is replaced
   if (t === 'stockanalysis') { t = 'fundamentals'; fundamentalSection = 'stock'; }
   else if (t === 'candles') { t = 'fundamentals'; fundamentalSection = 'candles'; }
   if (!fromBack && t !== tab) { tabHist.push(tab); if (tabHist.length > 30) tabHist.shift(); }

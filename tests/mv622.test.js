@@ -1,4 +1,4 @@
-/* node tests/mv622.test.js - 6.23: the price lines on Home could contradict each other.
+/* node tests/mv622.test.js - 6.22: the price lines on Home could contradict each other.
  * 1. one price state: a failed attempt's message is cleared the moment the token opens and before every attempt,
  *    and no verdict is shown while a call is in flight;
  * 2. the footer reports the age of the newest stored price, and the card says when the prices are from another day;
@@ -96,17 +96,17 @@ check('tap to retry says what it is doing and what came of it', function () {
   assert.ok(/upstoxDue\(only, force\)/.test(px), 'and force reaches it');
 });
 
-check('version 6.23 everywhere, with the price fix in the notes', function () {
+check('version 6.24 everywhere, with the price fix in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.23');
-  assert.strictEqual(v.history[0].version, '6.23');
+  assert.strictEqual(v.version, '6.25');
+  assert.strictEqual(v.history[0].version, '6.25');
   assert.ok(/Upstox warning/.test(JSON.stringify(v.history)) && /gallery/.test(JSON.stringify(v.history)), 'the 6.22 note covers both fixes');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.23'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.23'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.23') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.23') > 0 && rd('README.md').indexOf('## New in 6.21') > 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.25'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.25'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0);
+  assert.ok(rd('README.md').indexOf('## New in 6.24') > 0 && rd('README.md').indexOf('## New in 6.21') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.23') === 0 && g.indexOf('market-view-6.23') > 0 && g.indexOf('"version": "6.23"') > 0);
+  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0);
 });
 
 console.log(fails ? ('\n' + fails + ' failed') : '\nall passed');

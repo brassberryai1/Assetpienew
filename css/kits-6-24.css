@@ -1,0 +1,157 @@
+/* MarketView · four theme previews for Rajiv, from his four reference images (11:31 pm, 9 Dec 2026).
+   PREVIEW ONLY: nothing here is wired into the theme picker, nothing is selected, his current theme is untouched.
+   Loaded only by the render script, applied with data-theme="rosecream|maroonglass|bronzepaper|navyteal".
+   Each theme carries its own card treatment, shadow depth, accent behaviour and chart ramp (--pal, --donut). */
+
+/* ---------------- 1. Rose & cream (reference 1: light, warm, editorial) ---------------- */
+html[data-theme="rosecream"] {
+  --bg: #fdf6f3; --card: #ffffff; --card2: #fbeff0; --text: #3a1b23; --muted: #96707a; --line: #f1dfe2;
+  --accent: #b02a4a; --accent2: #e0718a; --gain: #2f7d5d; --loss: #c0392b; --warn: #a4611a;
+  --radius: 22px;
+  --shadow: 0 10px 26px rgba(150, 40, 66, .10), 0 1px 2px rgba(150, 40, 66, .06);
+  --grad: linear-gradient(135deg, #b02a4a, #d9556f 60%, #e88a9c);
+  --head-grad: linear-gradient(120deg, #a01f3d, #c93f5c 55%, #e0718a);
+  --donut: glass; --chart-glow: 4; --ring-track: #f4e2e6;
+  --pal: #b02a4a, #d9556f, #e88a9c, #f2b8c2, #8c1d3a, #c96a7e, #e6a89b, #7a1730;
+}
+html[data-theme="rosecream"] body { background: radial-gradient(1200px 500px at 50% -10%, #fde7e6 0%, #fdf6f3 55%, #fbf1ee 100%) fixed; color: var(--text); }
+html[data-theme="rosecream"] .topbar { background: linear-gradient(120deg, #8c1d3a, #a82647 55%, #c93f5c); border-bottom: 0; }
+html[data-theme="rosecream"] .card, html[data-theme="rosecream"] .kpi, html[data-theme="rosecream"] .sheet .card {
+  background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); }
+html[data-theme="rosecream"] .card.hero { background: linear-gradient(150deg, #8c1d3a 0%, #b02a4a 55%, #d9556f 100%); color: #fff; border-color: transparent; }
+html[data-theme="rosecream"] .card.hero .muted, html[data-theme="rosecream"] .card.hero small { color: rgba(255, 255, 255, .82); }
+html[data-theme="rosecream"] .btn { border-radius: 999px; background: var(--grad); color: #fff; box-shadow: 0 6px 16px rgba(176, 42, 74, .28); }
+html[data-theme="rosecream"] .btn.ghost { background: #fff; color: var(--accent); border: 1px solid #f0d2d9; box-shadow: none; }
+html[data-theme="rosecream"] .pstat { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 8px rgba(150, 40, 66, .05); }
+html[data-theme="rosecream"] .pstat.warn { background: #fff4f5; border-color: #f3ccd3; color: #8c1d3a; }
+html[data-theme="rosecream"] .bottom-nav { background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(150, 40, 66, .06); }
+
+/* ---------------- 2. Maroon glass (reference 2: near-black, deep red glass, one big gauge) ---------------- */
+html[data-theme="maroonglass"] {
+  --bg: #0d0507; --card: rgba(140, 20, 40, .30); --card2: rgba(90, 12, 26, .45); --text: #f7e9ec; --muted: #b58f97; --line: rgba(255, 90, 110, .22);
+  --accent: #ff3b52; --accent2: #ff8a97; --gain: #4ade80; --loss: #ff6b6b; --warn: #ffb45c;
+  --radius: 28px;
+  --shadow: 0 18px 40px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 255, 255, .10);
+  --grad: linear-gradient(140deg, #ff3b52, #a3142b);
+  --head-grad: linear-gradient(120deg, #7c0f22, #b3162e 60%, #ff3b52);
+  --donut: glass; --chart-glow: 18; --ring-track: rgba(255, 90, 110, .18);
+  --pal: #ff3b52, #c81e37, #8e1128, #ff7a86, #ffb3ba, #5c0d1c, #ff5566, #a3142b;
+}
+html[data-theme="maroonglass"] body { background: radial-gradient(900px 600px at 70% -10%, #3a0710 0%, #14060a 45%, #0d0507 100%) fixed; color: var(--text); }
+html[data-theme="maroonglass"] .topbar { background: rgba(20, 6, 10, .72); backdrop-filter: blur(18px) saturate(1.2); border-bottom: 1px solid rgba(255, 90, 110, .16); }
+html[data-theme="maroonglass"] .topbar .tb-title { color: #fff; letter-spacing: -.4px; }
+html[data-theme="maroonglass"] .topbar .icon-btn { background: rgba(255, 60, 82, .14); color: #ffd7dc; border: 1px solid rgba(255, 90, 110, .22); }
+html[data-theme="maroonglass"] .card, html[data-theme="maroonglass"] .kpi, html[data-theme="maroonglass"] .sheet .card {
+  background: linear-gradient(150deg, rgba(160, 24, 46, .38), rgba(70, 8, 18, .55));
+  border: 1px solid rgba(255, 90, 110, .22); border-radius: 28px; box-shadow: var(--shadow);
+  backdrop-filter: blur(16px) saturate(1.15); }
+html[data-theme="maroonglass"] .card.hero { background: linear-gradient(150deg, rgba(200, 30, 55, .45), rgba(60, 6, 16, .7)); }
+html[data-theme="maroonglass"] .btn { border-radius: 999px; background: linear-gradient(140deg, #ff3b52, #a3142b); color: #fff; box-shadow: 0 10px 26px rgba(255, 59, 82, .35); }
+html[data-theme="maroonglass"] .pstat { background: rgba(255, 60, 82, .10); border: 1px solid rgba(255, 90, 110, .20); border-radius: 999px; color: #ffd7dc; }
+html[data-theme="maroonglass"] .pstat.warn { background: rgba(255, 140, 60, .14); border-color: rgba(255, 160, 90, .35); color: #ffd9b0; }
+html[data-theme="maroonglass"] .bottom-nav { background: rgba(18, 5, 9, .92); border-top: 1px solid rgba(255, 90, 110, .18); }
+
+/* ---------------- 3. Cream & bronze (reference 3: printed financial report, warm paper) ---------------- */
+html[data-theme="bronzepaper"] {
+  --bg: #f6efe2; --card: #fffdf7; --card2: #f1e7d6; --text: #2e2a3f; --muted: #857a63; --line: #e3d6bf;
+  --accent: #a8722d; --accent2: #c99a5b; --gain: #4a7c59; --loss: #a4442f; --warn: #8a5a1a;
+  --radius: 6px;
+  --shadow: 0 2px 0 #e6dbc6, 0 10px 22px rgba(120, 95, 55, .10);
+  --grad: linear-gradient(140deg, #a8722d, #c99a5b);
+  --head-grad: linear-gradient(120deg, #8a5a2b, #a8722d 60%, #c99a5b);
+  --donut: ring; --chart-glow: 0; --ring-track: #e9dcc4;
+  --pal: #a8722d, #c99a5b, #8a5a2b, #dcc09a, #6b4a24, #b8863f, #e0cbaa, #7a5730;
+}
+html[data-theme="bronzepaper"] body { background: #f6efe2; color: var(--text); }
+html[data-theme="bronzepaper"] .topbar { background: #fffdf7; border-bottom: 2px solid #e3d6bf; box-shadow: none; }
+html[data-theme="bronzepaper"] .topbar .tb-title { color: #2e2a3f; font-family: Georgia, "Times New Roman", serif; letter-spacing: -.2px; }
+html[data-theme="bronzepaper"] .topbar .icon-btn { background: #f1e7d6; color: #8a5a2b; border-radius: 6px; }
+html[data-theme="bronzepaper"] .card, html[data-theme="bronzepaper"] .kpi, html[data-theme="bronzepaper"] .sheet .card {
+  background: #fffdf7; border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
+html[data-theme="bronzepaper"] .card h3, html[data-theme="bronzepaper"] .card b { font-family: Georgia, "Times New Roman", serif; }
+html[data-theme="bronzepaper"] .card.hero { background: linear-gradient(150deg, #2b2436 0%, #3f3428 60%, #5c4a2f 100%); color: #f7efdf; border-top: 3px solid #a8722d; }
+html[data-theme="bronzepaper"] .card.hero .muted, html[data-theme="bronzepaper"] .card.hero small { color: rgba(247, 239, 223, .78); }
+html[data-theme="bronzepaper"] .btn { border-radius: 6px; background: var(--grad); color: #fffdf7; box-shadow: none; }
+html[data-theme="bronzepaper"] .pstat { background: #fffdf7; border: 1px solid var(--line); border-radius: 4px; box-shadow: none; }
+html[data-theme="bronzepaper"] .pstat.warn { background: #fdf3e2; border-color: #e5c99a; color: #7a4a12; }
+html[data-theme="bronzepaper"] .bottom-nav { background: #fffdf7; border-top: 2px solid #e3d6bf; }
+
+/* ---------------- 4. Navy & teal (reference 4, dark form) ---------------- */
+html[data-theme="navyteal"] {
+  --bg: #0a1626; --card: #122437; --card2: #0e1d2e; --text: #e8f4f8; --muted: #8fa9bd; --line: #1d3448;
+  --accent: #14b8c4; --accent2: #3b82f6; --gain: #2ee6a8; --loss: #ff6b81; --warn: #ffc46b;
+  --radius: 18px;
+  --shadow: 0 14px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(80, 220, 230, .10);
+  --grad: linear-gradient(135deg, #14b8c4, #3b82f6);
+  --head-grad: linear-gradient(120deg, #0d2b3d, #14495c 60%, #14b8c4);
+  --donut: glass; --chart-glow: 10; --ring-track: #16303f;
+  --pal: #14b8c4, #0ea5b7, #38d6d0, #7de3e0, #1e7f9c, #3b82f6, #22d3ee, #0f6f86;
+}
+html[data-theme="navyteal"] body { background: radial-gradient(1000px 600px at 20% -10%, #123246 0%, #0a1626 50%, #08121e 100%) fixed; color: var(--text); }
+html[data-theme="navyteal"] .topbar { background: rgba(10, 22, 38, .85); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+html[data-theme="navyteal"] .topbar .tb-title { color: #e8f4f8; }
+html[data-theme="navyteal"] .topbar .icon-btn { background: rgba(20, 184, 196, .14); color: #9ff0f4; border: 1px solid rgba(20, 184, 196, .25); }
+html[data-theme="navyteal"] .card, html[data-theme="navyteal"] .kpi, html[data-theme="navyteal"] .sheet .card {
+  background: linear-gradient(160deg, #14293d, #0f1f30); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+html[data-theme="navyteal"] .card.hero { background: linear-gradient(150deg, #143a4d, #102a3d 70%, #0d2233); border-color: rgba(20, 184, 196, .28); }
+html[data-theme="navyteal"] .btn { border-radius: 12px; background: var(--grad); color: #04121b; font-weight: 700; box-shadow: 0 8px 20px rgba(20, 184, 196, .22); }
+html[data-theme="navyteal"] .pstat { background: #0f1f30; border: 1px solid var(--line); border-radius: 12px; color: #cfe6ee; }
+html[data-theme="navyteal"] .pstat.warn { background: #1d2a1f; border-color: #3c5a35; color: #d6f0c0; }
+html[data-theme="navyteal"] .bottom-nav { background: #0b1a29; border-top: 1px solid var(--line); }
+
+/* ---------------- 5. Tangerine & white (reference 5, the Cello UI kit: flat but soft, warm orange on white) ---------------- */
+html[data-theme="tangerine"] {
+  --bg: #fdf8f2; --card: #ffffff; --card2: #fff3e6; --text: #2c2419; --muted: #9a8a76; --line: #f3e7d8;
+  --accent: #ea580c; --accent2: #fb923c; --gain: #1f9d6b; --loss: #d13b2e; --warn: #b45309;
+  --radius: 20px;
+  --shadow: 0 8px 22px rgba(196, 120, 40, .12), 0 1px 2px rgba(196, 120, 40, .06);
+  --grad: linear-gradient(135deg, #f97316, #ea580c);
+  --head-grad: linear-gradient(120deg, #c2410c, #ea580c 60%, #fb923c);
+  --donut: ring; --chart-glow: 0; --ring-track: #f6ead9;
+  --pal: #ea580c, #f59e0b, #fb923c, #fdba74, #b45309, #d97706, #a16207, #78716c, #fed7aa;
+}
+html[data-theme="tangerine"] body { background: radial-gradient(1100px 480px at 50% -8%, #fff1e2 0%, #fdf8f2 55%, #fbf6ef 100%) fixed; color: var(--text); }
+html[data-theme="tangerine"] .topbar { background: #ffffff; border-bottom: 1px solid var(--line); box-shadow: 0 6px 18px rgba(196, 120, 40, .07); }
+html[data-theme="tangerine"] .topbar .icon-btn { background: #fff3e6; color: #c2410c; border-radius: 999px; }
+html[data-theme="tangerine"] .card, html[data-theme="tangerine"] .kpi, html[data-theme="tangerine"] .sheet .card {
+  background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+html[data-theme="tangerine"] .card.hero { background: linear-gradient(160deg, #f97316 0%, #ea580c 55%, #d24a06 100%); color: #fff; border-color: transparent; }
+html[data-theme="tangerine"] .card.hero .muted, html[data-theme="tangerine"] .card.hero small { color: rgba(255, 255, 255, .85); }
+html[data-theme="tangerine"] .btn { border-radius: 999px; background: var(--grad); color: #fff; box-shadow: 0 8px 18px rgba(234, 88, 12, .28); }
+html[data-theme="tangerine"] .btn.ghost { background: #fff; color: #c2410c; border: 1px solid #f6dcc2; box-shadow: none; }
+html[data-theme="tangerine"] .pstat { background: #fff; border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 2px 8px rgba(196, 120, 40, .06); }
+html[data-theme="tangerine"] .pstat.warn { background: #fff5e9; border-color: #f5d6b3; color: #9a3412; }
+html[data-theme="tangerine"] .bottom-nav { background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(196, 120, 40, .06); }
+
+
+/* ---------------- picker previews, drawn from each theme's own colours ---------------- */
+.thp-rosecream .thp-m { background: #fdf6f3; } .thp-rosecream .h { background: #a01f3d; height: 18px; } .thp-rosecream .c { background: linear-gradient(145deg,#d9556f,#b02a4a); border-radius: 12px; top: 28px; height: 40px; box-shadow: 3px 3px 7px rgba(150,40,66,.25); } .thp-rosecream .l1, .thp-rosecream .l2 { background: #3a1b23; opacity: .3; border-radius: 6px; } .thp-rosecream .s { background: #b02a4a; border-radius: 999px; }
+.thp-maroonglass .thp-m { background: #0d0507; } .thp-maroonglass .h { background: #7c0f22; height: 18px; } .thp-maroonglass .c { background: linear-gradient(145deg,#ff3b52,#a3142b); border-radius: 16px; top: 28px; height: 40px; box-shadow: 0 0 14px rgba(255,59,82,.45); } .thp-maroonglass .l1, .thp-maroonglass .l2 { background: #f7e9ec; opacity: .35; border-radius: 6px; } .thp-maroonglass .s { background: #ff3b52; border-radius: 999px; }
+.thp-bronzepaper .thp-m { background: #f6efe2; } .thp-bronzepaper .h { background: #fffdf7; height: 18px; } .thp-bronzepaper .c { background: linear-gradient(145deg,#c99a5b,#a8722d); border-radius: 4px; top: 28px; height: 40px; box-shadow: 2px 2px 0 #e6dbc6; } .thp-bronzepaper .l1, .thp-bronzepaper .l2 { background: #2e2a3f; opacity: .3; border-radius: 3px; } .thp-bronzepaper .s { background: #a8722d; border-radius: 3px; }
+.thp-navyteal .thp-m { background: #0a1626; } .thp-navyteal .h { background: #0d2b3d; height: 18px; } .thp-navyteal .c { background: linear-gradient(145deg,#14b8c4,#3b82f6); border-radius: 10px; top: 28px; height: 40px; box-shadow: 0 0 12px rgba(20,184,196,.35); } .thp-navyteal .l1, .thp-navyteal .l2 { background: #e8f4f8; opacity: .32; border-radius: 6px; } .thp-navyteal .s { background: #14b8c4; border-radius: 999px; }
+.thp-tangerine .thp-m { background: #fdf8f2; } .thp-tangerine .h { background: #ffffff; height: 18px; } .thp-tangerine .c { background: linear-gradient(160deg,#f97316,#ea580c); border-radius: 10px; top: 28px; height: 40px; box-shadow: 2px 2px 8px rgba(196,120,40,.22); } .thp-tangerine .l1, .thp-tangerine .l2 { background: #2c2419; opacity: .28; border-radius: 6px; } .thp-tangerine .s { background: #ea580c; border-radius: 999px; }
+
+/* 6.24: the theme cards sit two to a row on a phone, so the five new themes are all in one screen and the older list is
+   half as long to scroll. The mock inside each card keeps its own fixed heights, so it stays readable at this width. */
+.blk-b .thp-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+@media (max-width: 400px) { .blk-b .thp { padding: 8px; } .blk-b .thp small { font-size: 11px; line-height: 1.25; } .blk-b .thp b { font-size: 12.5px; } }
+
+/* 6.24: the header text of the five themes, measured not guessed.
+   The app draws the title on Home with a gradient of the theme's own accent colours (body.on-home .tb-title), so on a
+   band that is already that colour the title disappears: on Rose & Cream it measured 1.0:1, and the sub-line and the
+   member chip measured 1.1:1 and 1.2:1. Each theme now sets its own header text, sub-line, chip, buttons and hamburger,
+   with the measured ratio noted so a later change can be checked against it. */
+html[data-theme="rosecream"] .topbar .tb-title { color: #fff; background: none; -webkit-text-fill-color: currentColor; } /* 5.0:1 at the lightest point of the band, 9.9:1 at the left */
+html[data-theme="rosecream"] .topbar .tb-sub { color: #fff; } /* 5.0:1 at the lightest point of the band */
+html[data-theme="rosecream"] .topbar .member-chip { color: #fff; } /* 4.8:1 at the lightest point, 9.9:1 at the left */
+html[data-theme="rosecream"] .topbar .icon-btn { background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .30); box-shadow: none; }
+html[data-theme="rosecream"] .topbar .hamburger span { background: #fff; }
+html[data-theme="rosecream"] .topbar .mkt { background: rgba(255, 255, 255, .16); color: #fff; }
+
+html[data-theme="tangerine"] .topbar .tb-title { color: #c2410c; background: none; -webkit-text-fill-color: currentColor; } /* 4.9:1 on white */
+html[data-theme="tangerine"] .topbar .tb-sub { color: #6b5b47; } /* 6.4:1 */
+html[data-theme="tangerine"] .topbar .member-chip { color: #c2410c; } /* 4.9:1 */
+html[data-theme="tangerine"] .topbar .hamburger span { background: #2c2419; }
+
+html[data-theme="bronzepaper"] .topbar .tb-sub { color: #6b5f4a; } /* 5.6:1 on #fffdf7 */
+html[data-theme="bronzepaper"] .topbar .member-chip { color: #8a5a2b; } /* 5.2:1 */

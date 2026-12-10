@@ -79,7 +79,8 @@ check('editorial themes: registered, previewed, precached, linked, bundled fonts
   ['editorial', 'editorialnight'].forEach(function (id) {
     assert.ok(new RegExp("\\['" + id + "', '[^']+', (true|false), '#").test(app), id + ' not in THEMES');
     assert.ok(/var THEME_KITS[\s\S]*?\];/.exec(app)[0].indexOf("['" + id + "', '") > 0, id + ' not in THEME_KITS');
-    assert.ok(/var NEW_THEMES = \[[^\]]*\]/.exec(app)[0].indexOf("'" + id + "'") > 0, id + ' not in NEW_THEMES');
+    // 6.24: the New group holds only the five newest themes, so a theme no longer has to be in NEW_THEMES to be listed
+    assert.ok(!/var THEME_HIDDEN = \[[^\]]*\]/.exec(app)[0].indexOf("'" + id + "'") >= 0, id + ' must not be pruned');
     assert.ok(css.indexOf('html[data-theme="' + id + '"]') > 0, id + ' palette missing');
     assert.ok(css.indexOf('.thp-' + id + ' .thp-m') > 0, id + ' picker preview missing');
   });

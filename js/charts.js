@@ -5,6 +5,13 @@
   let PALETTE = PALETTE_DEF;
 
   function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  // 6.24: the theme's chart ramp, read from the stylesheet every time it is asked for. Before this, Charts.PALETTE was a
+  // snapshot of the default palette taken when the file loaded, so the bars, the legends and the donut items drawn by the
+  // screens (sector allocation, member split, top holdings) stayed in the old blue palette even when a theme set its own.
+  function themePalette() {
+    const pal = (cssVar('--pal') || '').split(',').map((x) => { return x.trim(); }).filter(Boolean);
+    return pal.length ? pal : PALETTE_DEF;
+  }
 
   function setup(canvas, w, h) {
     const dpr = window.devicePixelRatio || 1;
@@ -32,8 +39,7 @@
     let a = -Math.PI / 2;
     const style = cssVar('--donut');
     const glow = parseFloat(cssVar('--chart-glow')) || 0;
-    const pal = (cssVar('--pal') || '').split(',').map((x) => x.trim()).filter(Boolean); // 4.17: Soft Glass palette
-    PALETTE = pal.length ? pal : PALETTE_DEF;
+    PALETTE = themePalette(); // 4.17: Soft Glass palette, 6.24: any theme's own ramp
     if (style === 'glass') {
       const gl = size * 0.2, gr = size / 2 - gl / 2 - 3, gn = items.filter((it) => it.value > 0).length, gg = gn > 1 ? 0.07 : 0;
       ctx.lineWidth = gl; ctx.lineCap = 'butt';
@@ -160,5 +166,7 @@
     if (tip) tip.textContent = opts.defaultTip || '';
   }
 
-  window.Charts = { donut: donut, line: line, PALETTE: PALETTE };
+  window.Charts = { donut: donut, line: line };
+  // a getter, so every screen that asks Charts.PALETTE gets the ramp of the theme that is on screen now
+  Object.defineProperty(window.Charts, 'PALETTE', { get: themePalette, enumerable: true });
 }))();

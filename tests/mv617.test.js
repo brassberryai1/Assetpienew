@@ -74,16 +74,16 @@ check('Language setting: default हिंदी, English on request, saved on t
   assert.ok(sc.indexOf('advance ya declines') < 0, 'no Roman-script Hindi left in the scan screen source');
 });
 
-check('version 6.23 everywhere, release notes and guide', function () {
+check('version 6.24 everywhere, release notes and guide', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.23');
-  assert.strictEqual(v.history[0].version, '6.23');
-  assert.ok(/APP_VERSION = '6\.23'/.test(rd('js/app.js')), 'APP_VERSION');
-  assert.ok(/var VERSION = 'b2-web-v6\.23'/.test(rd('sw.js')), 'sw.js VERSION');
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.23') === 0, 'README title');
-  assert.ok(rd('README.md').indexOf('## New in 6.23') > 0, 'README release notes');
+  assert.strictEqual(v.version, '6.25');
+  assert.strictEqual(v.history[0].version, '6.25');
+  assert.ok(/APP_VERSION = '6\.25'/.test(rd('js/app.js')), 'APP_VERSION');
+  assert.ok(/var VERSION = 'b2-web-v6\.25'/.test(rd('sw.js')), 'sw.js VERSION');
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0, 'README title');
+  assert.ok(rd('README.md').indexOf('## New in 6.24') > 0, 'README release notes');
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.23') === 0 && g.indexOf('market-view-6.23') > 0 && g.indexOf('"version": "6.23"') > 0, 'upload guide');
+  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0, 'upload guide');
 });
 
 console.log(fails ? fails + ' failed' : 'all passed');

@@ -120,6 +120,7 @@ function boot() {
   const qt = (location.search.match(/[?&]tab=(\w+)/) || [])[1];
   if (qt && /^(dashboard|holdings|stocks|fundamentals|stockanalysis|mfs|fds|sgbs|bonds|reports|signals|news|import|settings|family|analysis|profiles|docs|apikeys|downloads|themes|candles|reminders)$/.test(qt)) tab = qt;
   else { let lt = ''; try { lt = sessionStorage.getItem('b2_tab') || ''; } catch (e) { } if (lt && /^(dashboard|holdings|stocks|fundamentals|stockanalysis|mfs|fds|sgbs|bonds|reports|signals|news|import|settings|family|analysis|profiles|docs|apikeys|downloads|themes|candles|reminders)$/.test(lt)) tab = lt; } // 2.19.7: stay on the same screen after a reload
+  scrollRestoreFromStorage(); // 6.25: a reload comes back to the screen and to the place on it
   setTab(tab);const stale = !CACHE.lastRefresh || Date.now() - CACHE.lastRefresh > 60000;exposeBridge();if (stale) refreshAll();/* 3.13: prices start right after the first render */ renderDrawerScope();renderInstallTop();
   acctBoot(); // 2.9.0: account sign-in screen when this device has an account
   hideSplash(false, showAppLock); // show the app PIN / fingerprint prompt only after the opening screen

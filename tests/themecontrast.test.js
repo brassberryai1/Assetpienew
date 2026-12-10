@@ -67,7 +67,8 @@ check('4.02: new kits use bundled fonts only, are precached and linked', functio
   var k = fs.readFileSync(path.join(root, 'css/kits-4-02.css'), 'utf8'), sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(!/fonts\.(googleapis|gstatic)\.com|@import|url\(\s*['"]?https?:/.test(k));
   assert.ok(sw.indexOf("'css/kits-4-02.css'") > 0 && html.indexOf('href="css/kits-4-02.css"') > 0);
-  KITS402.forEach(function (id) { assert.ok(app.indexOf("'" + id + "'") > 0 && /var NEW_THEMES = \[[^\]]*/.exec(app)[0].indexOf("'" + id + "'") > 0, id + ' in NEW_THEMES'); });
+  // 6.24: the New group holds only the five newest themes, so these are listed under Older themes instead
+  KITS402.forEach(function (id) { assert.ok(app.indexOf("'" + id + "'") > 0 && !/var THEME_HIDDEN = \[[^\]]*\]/.exec(app)[0].indexOf("'" + id + "'") >= 0, id + ' still listed'); });
 });
 check('3.15: new kits use bundled fonts only (no Google Fonts / external font requests)', function () {
   var k = fs.readFileSync(path.join(root, 'css/kits-3-15.css'), 'utf8');

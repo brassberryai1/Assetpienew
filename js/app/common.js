@@ -97,8 +97,12 @@ function titleCase(s) { return String(s || '').toLowerCase().replace(/\b[a-z]/g,
 // =====================================================================
 // New dot: each release lists its new item ids here. A dot shows on the item until it is opened or used once
 // (any element with data-seen="<id>"), then never again; seen ids are kept on this device (fp_seen_new).
-var NEW_THEMES = ['mintneu', 'frostglass', 'grglow', 'clay', 'neonring', 'dusk', 'chgold', 'forest', 'vcream', 'neuteal', 'pearl', 'lilac', 'ocean', 'sage', 'orix', 'softglass', 'softglassnight', 'softglassrose', 'softglassrosenight', 'softglassjade', 'softglassjadenight', 'editorial', 'editorialnight', 'railday', 'emberglass', 'greenglass', 'amber3d', 'neoblocks', 'silveredge', 'icedial', 'sandring', 'mintarc', 'lavpill', 'graphiteknob', 'icesquircle', 'onyxgold', 'slatenavy', 'dusksunset', 'harborbeige', 'prismdark', 'meadowcoral']; // 3.16, 4.02, 4.17, 4.21 (list later releases' new theme ids here too)
+var NEW_THEMES = ['rosecream', 'maroonglass', 'bronzepaper', 'navyteal', 'tangerine']; // 6.24: the New group holds only the themes from the last two rounds (his instruction, 10 Dec 7:37am)
 var NEW_IDS = NEW_THEMES.map(t => { return `th-${t}`; }).concat(['carved', 'buy', 'sell', 'fdearly', 'cbox', 'blk-newthemes', 'blk-oldthemes', 'blk-allthemes', 'blk-set-look', 'blk-set-people', 'blk-set-tools', 'blk-set-data', 'blk-set-safe', 'blk-set-app', 'blk-sold']);
+// 6.24: unlisted, not deleted. The oldest flat colour-swap themes (the same layout in different hex values, which he
+// called "old look" on 7 Dec) are hidden from the picker. Their CSS and their THEME_KITS / THEMES entries stay in the
+// build, so any of them can come back by deleting one id here, and a phone already using one keeps it.
+var THEME_HIDDEN = ['mint', 'navy', 'atom', 'carbon', 'blossom', 'cobalt', 'harbor', 'sakura', 'nordic', 'slate', 'coral', 'sage', 'vcream', 'terminal', 'forest', 'ledger'];
 var SEEN_KEY = 'fp_seen_new';
 function seenNew() { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch (e) { return {}; } }
 function newDot(id) { return NEW_IDS.indexOf(id) >= 0 && !seenNew()[id] ? `<i class="new-dot" data-newdot="${id}" role="img" aria-label="New" title="New"></i>` : ''; }

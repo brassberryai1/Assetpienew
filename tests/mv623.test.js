@@ -30,17 +30,17 @@ check('a row he does not care about can be hidden, never deleted', function () {
   assert.ok(!/delete S\.holdings|S\.holdings = S\.holdings\.filter/.test(px.slice(px.indexOf('function showUpstoxMisses('), px.indexOf('function showUpstoxMisses(') + 4000)), 'hiding never edits the holdings');
 });
 
-check('version 6.23 everywhere', function () {
+check('version 6.24 everywhere', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.23');
-  assert.strictEqual(v.history[0].version, '6.23');
-  assert.ok(/downloaded/.test(v.notes[0]), 'the note explains the picker copy');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.23'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.23'") > 0);
-  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.23') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.23') > 0);
+  assert.strictEqual(v.version, '6.25');
+  assert.strictEqual(v.history[0].version, '6.25');
+  assert.ok(/downloaded/.test(v.notes.join(' ')), 'the note explains the picker copy'); // 6.24: the notes carry this build first, then 6.23's paragraph
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.25'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.25'") > 0);
+  assert.ok(rd('README.md').indexOf('# Dugar MarketView (web app) v6.25') === 0);
+  assert.ok(rd('README.md').indexOf('## New in 6.24') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketView 6.23') === 0 && g.indexOf('market-view-6.23') > 0 && g.indexOf('"version": "6.23"') > 0);
+  assert.ok(g.indexOf('MarketView 6.25') === 0 && g.indexOf('market-view-6.25') > 0 && g.indexOf('"version": "6.25"') > 0);
 });
 
 console.log(fails ? ('\n' + fails + ' failed') : '\nall passed');

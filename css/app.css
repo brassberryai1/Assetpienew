@@ -317,7 +317,7 @@ html.dark .heat-legend i { background: linear-gradient(90deg, rgb(224,56,74), rg
    v2.0 MarketView: drawer navigation, sheets/dialogs, mobile cards
    ===================================================================== */
 :root { --top-h: 56px; --side-w: 260px; --ease: cubic-bezier(.2, .8, .2, 1); }
-body.has-sheet { overflow: hidden; }
+body.has-sheet { overflow: hidden; position: fixed; left: 0; right: 0; top: var(--sheet-lock-top, 0px); width: 100%; }
 .mt { margin-top: 10px; }
 .grow { flex: 1; min-width: 0; }
 .row.wrap-gap { flex-wrap: wrap; gap: 10px; margin: 4px 0 16px; }

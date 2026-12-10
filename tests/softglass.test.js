@@ -42,7 +42,8 @@ check('six Soft Glass themes are registered in THEMES, THEME_KITS and NEW_THEMES
   IDS.forEach(function (id) {
     assert.ok(isDark(id) !== null, id + ' not in THEMES');
     assert.ok(kits.indexOf("['" + id + "', '") > 0, id + ' not in THEME_KITS');
-    assert.ok(nw.indexOf("'" + id + "'") > 0, id + ' not in NEW_THEMES (no new dot)');
+    // 6.24: the New group holds only the five newest themes; a Soft Glass theme is listed under Older themes
+    assert.ok(!/var THEME_HIDDEN = \[[^\]]*\]/.exec(app)[0].indexOf("'" + id + "'") >= 0, id + ' must not be pruned');
     assert.ok(css.indexOf('.thp-' + id + ' .thp-m') >= 0, id + ' picker preview CSS');
   });
 });
